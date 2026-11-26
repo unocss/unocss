@@ -306,8 +306,14 @@
       "#integration/utils": [
         "./virtual-shared/integration/src/utils.ts"
       ],
-      "#integration/vite": [
-        "./virtual-shared/integration/src/vite/"
+      "#integration/vite/global/dev": [
+        "./virtual-shared/integration/src/vite/global/dev.ts"
+      ],
+      "#integration/vite/types": [
+        "./virtual-shared/integration/src/vite/types.ts"
+      ],
+      "#integration/vite/virtual": [
+        "./virtual-shared/integration/src/vite/virtual.ts"
       ],
       "unocss": [
         "./packages-presets/unocss/src/"
