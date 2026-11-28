@@ -238,7 +238,10 @@ export default async function init(inlineConfig: RuntimeOptions = {}): Promise<v
     const result = await uno.generate(currentToken)
 
     result.layers.reduce((previous: string | undefined, current) => {
-      getStyleElement(current, previous).innerHTML = result.getLayer(current) ?? ''
+      const el = getStyleElement(current, previous)
+      const css = result.getLayer(current) ?? ''
+      if (el.textContent !== css)
+        el.textContent = css
       return current
     }, undefined)
 
