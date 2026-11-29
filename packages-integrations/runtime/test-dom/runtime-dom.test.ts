@@ -45,6 +45,31 @@ describe('runtime dom manipulation', async () => {
     })
   })
 
+  it('runtime writes only changed style layers', async () => {
+    const runtime = await initRuntime()
+
+    await runtime?.extract('ring-red')
+    const result = await runtime?.update()
+    const preflights = result?.getStyleElement('preflights')
+    const defaultStyle = result?.getStyleElement('default')
+
+    const setPreflights = vi.spyOn(preflights!, 'textContent', 'set')
+    const setDefault = vi.spyOn(defaultStyle!, 'textContent', 'set')
+    try {
+      await runtime?.update()
+      expect(setDefault).not.toHaveBeenCalled()
+
+      await runtime?.extract('m-1')
+      expect(setPreflights).not.toHaveBeenCalled()
+      expect(setDefault).toHaveBeenCalledTimes(1)
+      expect(defaultStyle?.textContent).toContain('.m-1{margin:0.25rem;}')
+    }
+    finally {
+      setPreflights.mockRestore()
+      setDefault.mockRestore()
+    }
+  })
+
   it('runtime can retrieve styles ordered by layer', async () => {
     const runtime = await initRuntime({
       layers: {
