@@ -20,6 +20,9 @@ export function registerReferences(
       return null
 
     const id = uriToFsPath(params.textDocument.uri)
+    if (!contextManager.isTarget(id))
+      return null
+
     const code = doc.getText()
     const ctx = await contextManager.resolveClosestContext(code, id)
     if (!ctx || !ctx.filter(code, id))

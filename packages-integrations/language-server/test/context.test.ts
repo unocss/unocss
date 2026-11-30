@@ -313,3 +313,30 @@ it('matches a root with a trailing separator', async () => {
 
   await expect(manager.resolveClosestContext(sourceCode, sourceFile)).resolves.toBeTruthy()
 })
+
+it('filters targets and context resolution with setFilter and updates bases on setRoots', async () => {
+  const tempDir = await createTempWorkspace()
+  const pkg = path.join(tempDir, 'pkg')
+  const scssFile = path.join(pkg, 'src', 'styles', 'main.scss')
+  const tsxFile = path.join(pkg, 'src', 'App.tsx')
+  const otherFile = path.join(pkg, 'other', 'Ignored.tsx')
+  const scssCode = '.btn { @apply p-1; }\n'
+  const tsxCode = await writeSourceFile(tsxFile)
+  const otherCode = await writeSourceFile(otherFile)
+  await mkdir(path.dirname(scssFile), { recursive: true })
+  await writeFile(scssFile, scssCode)
+  await writeFile(path.join(pkg, 'uno.config.mjs'), 'export default {}\n')
+
+  const manager = new ContextManager(tempDir, connection)
+  await manager.ready
+  await manager.setRoots([pkg])
+
+  manager.setFilter(['src'], ['*.scss'])
+
+  expect(manager.isTarget(tsxFile)).toBe(true)
+  expect(manager.isTarget(scssFile)).toBe(false)
+  expect(manager.isTarget(otherFile)).toBe(false)
+  await expect(manager.resolveClosestContext(tsxCode, tsxFile)).resolves.toBeTruthy()
+  await expect(manager.resolveClosestContext(scssCode, scssFile)).resolves.toBeUndefined()
+  await expect(manager.resolveClosestContext(otherCode, otherFile)).resolves.toBeUndefined()
+})
