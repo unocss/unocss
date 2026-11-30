@@ -337,6 +337,7 @@ describe('transformerAttributifyJsx VS Code env', () => {
   afterEach(() => {
     vi.unstubAllEnvs()
     delete process.env.VSCODE_CWD
+    delete process.env.VSCODE_ESM_ENTRYPOINT
     delete process.env.ELECTRON_RUN_AS_NODE
   })
 
@@ -351,13 +352,23 @@ describe('transformerAttributifyJsx VS Code env', () => {
     expect(code.toString()).toContain('text-red=""')
   })
 
-  it('skips transform in extension host (ELECTRON_RUN_AS_NODE)', async () => {
-    vi.stubEnv('ELECTRON_RUN_AS_NODE', '1')
+  it('skips transform in the extension host', async () => {
+    vi.stubEnv('VSCODE_ESM_ENTRYPOINT', 'vs/workbench/api/node/extensionHostProcess')
     const uno = await createGenerator({
       presets: [presetWind3(), presetAttributify()],
     })
     const code = new MagicString(minimalCode)
     await transformerAttributifyJsx().transform(code, 'app.tsx', { uno, tokens: new Set() } as any)
     expect(code.toString()).toBe(minimalCode)
+  })
+
+  it('transforms under Electron node mode outside VS Code', async () => {
+    vi.stubEnv('ELECTRON_RUN_AS_NODE', '1')
+    const uno = await createGenerator({
+      presets: [presetWind3(), presetAttributify()],
+    })
+    const code = new MagicString(minimalCode)
+    await transformerAttributifyJsx().transform(code, 'app.tsx', { uno, tokens: new Set() } as any)
+    expect(code.toString()).toContain('flex=""')
   })
 })

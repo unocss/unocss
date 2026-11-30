@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 function clearVscodeEnv() {
   vi.unstubAllEnvs()
   delete process.env.VSCODE_CWD
+  delete process.env.VSCODE_ESM_ENTRYPOINT
   delete process.env.ELECTRON_RUN_AS_NODE
   delete process.env.ESLINT
 }
@@ -30,13 +31,22 @@ describe('preset-icons VS Code env', () => {
     expect(parsed?.name).toBe('alarm')
   })
 
-  it('skips node resolution in extension host (ELECTRON_RUN_AS_NODE)', async () => {
+  it('skips node resolution in the extension host', async () => {
+    clearVscodeEnv()
+    vi.stubEnv('VSCODE_ESM_ENTRYPOINT', 'vs/workbench/api/node/extensionHostProcess')
+    const uno = await createIconsGenerator()
+    const api = uno.config.presets.find(p => p.name === '@unocss/preset-icons')?.api as IconsAPI
+    const parsed = await api.parseIcon('mdi:alarm')
+    expect(parsed).toBeFalsy()
+  })
+
+  it('loads icons from node under Electron node mode outside VS Code', async () => {
     clearVscodeEnv()
     vi.stubEnv('ELECTRON_RUN_AS_NODE', '1')
     const uno = await createIconsGenerator()
     const api = uno.config.presets.find(p => p.name === '@unocss/preset-icons')?.api as IconsAPI
     const parsed = await api.parseIcon('mdi:alarm')
-    expect(parsed).toBeFalsy()
+    expect(parsed?.name).toBe('alarm')
   })
 
   it('eSLint negative control skips node resolution', async () => {

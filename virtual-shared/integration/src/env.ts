@@ -1,24 +1,19 @@
+const VSCODE_EXTENSION_HOST_ENTRYPOINT = 'vs/workbench/api/node/extensionHostProcess'
+
 /**
- * Detect the VS Code **extension host** process (and its children, e.g. the language
- * server). This must not match the integrated terminal, which may still expose
- * `VSCODE_CWD` but has `ELECTRON_*` stripped from its environment.
+ * Detect the VS Code **extension host** process and its children, such as the
+ * UnoCSS language server. Both the local and the remote extension host are
+ * started with this entry point, and child processes inherit it. It must not
+ * match the integrated terminal, which may still expose `VSCODE_CWD`, or
+ * Electron running in Node mode outside VS Code (`ELECTRON_RUN_AS_NODE`).
  *
- * @see https://github.com/microsoft/vscode/blob/main/src/vs/workbench/api/node/extensionHostProcess.ts
- * @see https://github.com/microsoft/vscode/blob/main/src/vs/workbench/services/extensions/common/extensionHostEnv.ts
+ * @see https://github.com/microsoft/vscode/blob/main/src/vs/workbench/services/extensions/electron-browser/localProcessExtensionHost.ts
+ * @see https://github.com/microsoft/vscode/blob/main/src/vs/server/node/extensionHostConnection.ts
  */
 export function isVSCodeExtensionHostEnv(
   env: Record<string, string | undefined>,
 ): boolean {
-  if (env.ELECTRON_RUN_AS_NODE === '1')
-    return true
-
-  if (env.VSCODE_EXTHOST_WILL_SEND_SOCKET === '1')
-    return true
-
-  if (env.VSCODE_WILL_SEND_MESSAGE_PORT === '1')
-    return true
-
-  return false
+  return env.VSCODE_ESM_ENTRYPOINT === VSCODE_EXTENSION_HOST_ENTRYPOINT
 }
 
 export function getEnvFlags() {

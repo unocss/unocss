@@ -1,9 +1,12 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { getEnvFlags } from '#integration/env'
 
+const EXTENSION_HOST_ENTRYPOINT = 'vs/workbench/api/node/extensionHostProcess'
+
 function clearVscodeEnv() {
   vi.unstubAllEnvs()
   delete process.env.VSCODE_CWD
+  delete process.env.VSCODE_ESM_ENTRYPOINT
   delete process.env.ELECTRON_RUN_AS_NODE
   delete process.env.VSCODE_EXTHOST_WILL_SEND_SOCKET
   delete process.env.VSCODE_WILL_SEND_MESSAGE_PORT
@@ -32,18 +35,33 @@ describe('getEnvFlags / VS Code extension host detection', () => {
     expect(!!flags.isNode && !flags.isVSCode && !flags.isESLint).toBe(true)
   })
 
-  it('extension host (ELECTRON_RUN_AS_NODE): skip node-only integrations', () => {
+  it('extension host after startup: entry point set, connection markers already cleared', () => {
     clearVscodeEnv()
-    vi.stubEnv('ELECTRON_RUN_AS_NODE', '1')
+    vi.stubEnv('VSCODE_CWD', '/workspace/project')
+    vi.stubEnv('VSCODE_ESM_ENTRYPOINT', EXTENSION_HOST_ENTRYPOINT)
     const flags = getEnvFlags()
     expect(flags.isVSCode).toBe(true)
     expect(!!flags.isNode && !flags.isVSCode && !flags.isESLint).toBe(false)
   })
 
-  it('extension host bootstrap (VSCODE_EXTHOST_WILL_SEND_SOCKET)', () => {
+  it('unoCSS language server forked from the extension host', () => {
     clearVscodeEnv()
-    vi.stubEnv('VSCODE_EXTHOST_WILL_SEND_SOCKET', '1')
+    vi.stubEnv('VSCODE_ESM_ENTRYPOINT', EXTENSION_HOST_ENTRYPOINT)
+    vi.stubEnv('ELECTRON_RUN_AS_NODE', '1')
     expect(getEnvFlags().isVSCode).toBe(true)
+  })
+
+  it('electron in node mode outside VS Code is not the extension host', () => {
+    clearVscodeEnv()
+    vi.stubEnv('ELECTRON_RUN_AS_NODE', '1')
+    expect(getEnvFlags().isVSCode).toBe(false)
+  })
+
+  it('other VS Code processes (e.g. the pty host) are not the extension host', () => {
+    clearVscodeEnv()
+    vi.stubEnv('VSCODE_ESM_ENTRYPOINT', 'vs/platform/terminal/node/ptyHostMain')
+    vi.stubEnv('ELECTRON_RUN_AS_NODE', '1')
+    expect(getEnvFlags().isVSCode).toBe(false)
   })
 
   it('eSLint negative control: still skips node icon loader, not treated as vscode', () => {
