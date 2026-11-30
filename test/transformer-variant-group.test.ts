@@ -123,4 +123,27 @@ describe('transformer-variant-group', () => {
       }
     `)
   })
+
+  it('ignore minified ternary operator (#4388)', async () => {
+    const cases = [
+      'const result = cond ? successMsg:(errorMsg)',
+      'time=time?time:(new Date).getTime()',
+      'const x = a?b?c:d:(e)',
+    ]
+    for (const code of cases) {
+      const result = await transform(code)
+      expect(result).toEqual({
+        transformed: code,
+        annotations: [],
+      })
+    }
+
+    const withValidGroups = await transform(
+      'const cls = cond ? \'hover:(text-red bg-blue)\' : \'focus:(text-blue)\'',
+    )
+    expect(withValidGroups.transformed).toBe(
+      'const cls = cond ? \'hover:text-red hover:bg-blue\' : \'focus:text-blue\'',
+    )
+    expect(withValidGroups.annotations).toHaveLength(3)
+  })
 })

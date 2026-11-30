@@ -142,6 +142,87 @@ describe('variant-group', () => {
     expect(expandVariantGroup('a:(b-[c]=d)')).toEqual('a:(b-[c]=d)')
     expect(expandVariantGroup('a:(b-[c]=d e[f])')).toEqual('a:(b-[c]=d e[f])')
   })
+
+  it.each(Object.entries(expanders))('ignores minified ternary operators (#4388) (%s)', (_name, expand) => {
+    const cases = [
+      'const result = cond ? successMsg:(errorMsg)',
+      'time=time?time:(new Date).getTime()',
+      'const result = cond ? visible:(errorMsg)',
+      'a?b:(c)',
+      'a?b:(c,d)',
+      'cond ? a.b:(c)',
+      'cond ? a?.b:(c)',
+      'cond ? a ?? b:(c)',
+      'cond ? a && b:(c)',
+      'cond ? a + b:(c)',
+      'cond ? !a:(b)',
+      'cond ? -1:(2)',
+      'cond ? (a)+b:(c)',
+      'cond ? $val:(fallback)',
+      'cond ? arr[0]:(fallback)',
+      'cond ? typeof x:(y)',
+      'cond ? fn(x).prop:(fallback)',
+      'a?b?c:d:(e)',
+      'a ? b ? c : d:(e)',
+      'a?b:c?d:(e)',
+      'cond1?cond2?(a):b:(c)',
+      'cond ? (a ? b : c) + d:(e)',
+      'cond ? \'foo\'+bar:(baz)',
+      'cond ? "don\'t" + a:(b)',
+      // eslint-disable-next-line no-template-curly-in-string
+      'cond ? `a ${b}` + c:(d)',
+      'cond ? \'a?\' + bar:(baz)',
+      'const x = "a" ? b:(c)',
+      'a?.5:(b)',
+      'cond ? 1.5:(2)',
+      'cond ?\n  successMsg:(errorMsg)',
+      // eslint-disable-next-line no-template-curly-in-string
+      '`${a?b:(c)}`',
+    ]
+    for (const input of cases)
+      expect(expand(input)).toBe(input)
+  })
+
+  it('does not mutate MagicString for minified ternary operators', () => {
+    const s = new MagicString('time=time?time:(new Date).getTime()')
+    expandVariantGroup(s)
+    expect(s.hasChanged()).toBe(false)
+    expect(s.toString()).toBe('time=time?time:(new Date).getTime()')
+  })
+
+  it.each(Object.entries(expanders))('expands valid variant groups around ternaries and question marks (%s)', (_name, expand) => {
+    const cases = [
+      ['sm:(p-1 p-2)', 'sm:p-1 sm:p-2'],
+      ['dark:lg:(p-1 p-2)', 'dark:lg:p-1 dark:lg:p-2'],
+      ['[&]:(w-4 h-4)', '[&]:w-4 [&]:h-4'],
+      ['font-(light mono)', 'font-light font-mono'],
+      ['const cls = cond ? \'hover:(text-red bg-blue)\' : \'focus:(text-blue)\'', 'const cls = cond ? \'hover:text-red hover:bg-blue\' : \'focus:text-blue\''],
+      ['const cls = cond ? "sm:(p-1 p-2)" : "lg:(p-3 p-4)"', 'const cls = cond ? "sm:p-1 sm:p-2" : "lg:p-3 lg:p-4"'],
+      // eslint-disable-next-line no-template-curly-in-string
+      ['const cls = `${a ? \'hover:(text-red)\' : \'focus:(text-blue)\'}`', 'const cls = `${a ? \'hover:text-red\' : \'focus:text-blue\'}`'],
+      // eslint-disable-next-line no-template-curly-in-string
+      ['const cls = `${a ? `hover:(text-red)` : `focus:(text-blue)`}`', 'const cls = `${a ? `hover:text-red` : `focus:text-blue`}`'],
+      ['const cls = cond ? \'p-2 hover:(text-red bg-blue)\' : \'m-2 focus:(text-blue)\'', 'const cls = cond ? \'p-2 hover:text-red hover:bg-blue\' : \'m-2 focus:text-blue\''],
+      ['const cls = cond ? \'new hover:(text-red)\' : \'focus:(text-blue)\'', 'const cls = cond ? \'new hover:text-red\' : \'focus:text-blue\''],
+      ['const cls = cond ? \'p-1\' : \'*:(p-1 p-2)\'', 'const cls = cond ? \'p-1\' : \'*:p-1 *:p-2\''],
+      ['const cls = cond ? \'p-1\' : \'<sm:(p-1 p-2)\'', 'const cls = cond ? \'p-1\' : \'<sm:p-1 <sm:p-2\''],
+      ['const cls = cond ? \'p-1\' : \'[&]:(w-4 h-4)\'', 'const cls = cond ? \'p-1\' : \'[&]:w-4 [&]:h-4\''],
+      ['const a = \'x\', cls = cond ? \'?\' : \'*:(p-1 p-2)\'', 'const a = \'x\', cls = cond ? \'?\' : \'*:p-1 *:p-2\''],
+      ['const a = \'x\', cls = cond ? \'a?\' : \'<sm:(p-1 p-2)\'', 'const a = \'x\', cls = cond ? \'a?\' : \'<sm:p-1 <sm:p-2\''],
+      ['const cls = cond ? \'a?\' : \'[&]:(w-4 h-4)\'', 'const cls = cond ? \'a?\' : \'[&]:w-4 [&]:h-4\''],
+      // eslint-disable-next-line no-template-curly-in-string
+      ['const cls = `${cond ? \'a?\' : \'*:(p-1 p-2)\'}`', 'const cls = `${cond ? \'a?\' : \'*:p-1 *:p-2\'}`'],
+      ['const a = \'x\', cls = "? sm:(p-1 p-2)"', 'const a = \'x\', cls = "? sm:p-1 sm:p-2"'],
+      ['<div :class="cond ? \'hover:(text-red bg-blue)\' : \'focus:(text-blue)\'">', '<div :class="cond ? \'hover:text-red hover:bg-blue\' : \'focus:text-blue\'">'],
+      ['<div :class="cond ? \'a?\' : \'*:(p-1 p-2)\'">', '<div :class="cond ? \'a?\' : \'*:p-1 *:p-2\'">'],
+      ['<a href="https://example.com?a=1&b=2" class="hover:(text-red bg-blue)">', '<a href="https://example.com?a=1&b=2" class="hover:text-red hover:bg-blue">'],
+      ['bg-[url(https://example.com/a.png?v=1)] hover:(text-red bg-blue)', 'bg-[url(https://example.com/a.png?v=1)] hover:text-red hover:bg-blue'],
+      ['a:(b?c d:(e f))', 'a:b?c a:d:e a:d:f'],
+      ['const x = cond ? a:(b), cls = cond ? \'hover:(text-red bg-blue)\' : \'focus:(text-blue)\'', 'const x = cond ? a:(b), cls = cond ? \'hover:text-red hover:bg-blue\' : \'focus:text-blue\''],
+    ]
+    for (const [input, expected] of cases)
+      expect(expand(input)).toBe(expected)
+  })
 })
 
 describe('collapse-variant-group', () => {
