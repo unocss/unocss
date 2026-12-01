@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { readFile, writeFile } from 'node:fs/promises'
+import { execPath } from 'node:process'
 import { fileURLToPath } from 'node:url'
 import { relative } from 'pathe'
 import { x } from 'tinyexec'
@@ -141,12 +142,13 @@ async function updateTsconfig() {
 }
 
 async function prepare() {
+  const gitHooksCli = fileURLToPath(import.meta.resolve('simple-git-hooks/cli.js'))
   await Promise.all([
     x('pnpm', ['run', 'update:iconify-collections'], { throwOnError: true }),
     fixVSCodePackage(),
     preparePackagesBundle(),
     updateTsconfig(),
-    x('npx', ['simple-git-hooks'], { throwOnError: true }),
+    x(execPath, [gitHooksCli], { throwOnError: true }),
   ])
 }
 
