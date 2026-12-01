@@ -142,6 +142,41 @@ describe('preset-wind4', () => {
     expect(css).toContain('mix-blend-mode:unset')
   })
 
+  it('sorts max-width container queries before min-width ones, with theme keys largest first', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4({ preflights: { reset: false } }),
+      ],
+    })
+
+    const { css } = await uno.generate('@lg:flex @sm:flex @max-sm:flex @min-md:flex @max-lg:flex @max-[500px]:flex', { preflights: false })
+
+    const blocks = [
+      '@container (width < 32rem){',
+      '@container (width < 24rem){',
+      '@container (width < 500px){',
+      '@container (width >= 24rem){',
+      '@container (width >= 28rem){',
+      '@container (width >= 32rem){',
+    ].map(block => css.indexOf(block))
+    expect(blocks).not.toContain(-1)
+    expect(blocks).toEqual([...blocks].sort((a, b) => a - b))
+  })
+
+  it('keeps max-[...] as a media query when container queries are matched first', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4({ preflights: { reset: false } }),
+      ],
+    })
+
+    const { css } = await uno.generate('max-[500px]:flex hover:max-[500px]:flex', { preflights: false })
+
+    expect(css).toContain('@media (max-width: 500px){')
+    expect(css).toContain(`.${escapeSelector('hover:max-[500px]:flex')}:hover{display:flex;}`)
+    expect(css).not.toContain('@container')
+  })
+
   it('scrollbar gutter utilities', async () => {
     const uno = await createGenerator({
       envMode: 'dev',
@@ -1266,6 +1301,138 @@ describe('preset-wind4', () => {
       .h-screen-md{height:500px;}
       .h-screen-sm{height:400px;}
       .w-screen-sm{width:640px;}"
+    `)
+  })
+
+  it('gradient angles keep a single declaration terminator', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4({
+          preflights: { reset: false, theme: false, property: false },
+        }),
+      ],
+    })
+
+    const { getLayer } = await uno.generate([
+      'bg-linear-45',
+      'bg-conic-90/srgb',
+      '!bg-linear-30',
+    ])
+
+    expect(getLayer('default')).toMatchInlineSnapshot(`
+      "/* layer: default */
+      .\\!bg-linear-30{--un-gradient-position:30deg in oklab !important;background-image:linear-gradient(var(--un-gradient-stops)) !important;}
+      .bg-conic-90\\/srgb{--un-gradient-position:from 90deg in srgb;background-image:conic-gradient(var(--un-gradient-stops));}
+      .bg-linear-45{--un-gradient-position:45deg in oklab;background-image:linear-gradient(var(--un-gradient-stops));}"
+    `)
+  })
+
+  it('radial gradients take a bracket position, not an angle', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4({
+          preflights: { reset: false, theme: false, property: false },
+        }),
+      ],
+    })
+
+    const { matched, getLayer } = await uno.generate([
+      'bg-radial-30',
+      'bg-radial-45/srgb',
+      '!bg-radial-30',
+      'bg-radial',
+      'bg-radial-[at_50%_75%]',
+    ])
+
+    expect([...matched].sort()).toEqual(['bg-radial', 'bg-radial-[at_50%_75%]'])
+    expect(getLayer('default')).toMatchInlineSnapshot(`
+      "/* layer: default */
+      .bg-radial-\\[at_50\\%_75\\%\\]{--un-gradient-position:at 50% 75%;background-image:radial-gradient(var(--un-gradient-stops));}
+      .bg-radial{--un-gradient-position: in oklab;background-image:radial-gradient(var(--un-gradient-stops));}"
+    `)
+  })
+
+  it('touch-action utilities use empty fallbacks for custom properties', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4({
+          preflights: { reset: false, theme: false },
+        }),
+      ],
+    })
+
+    const { getLayer } = await uno.generate([
+      'touch-pan-x',
+      'touch-pan-left',
+      'touch-pan-right',
+      'touch-pan-y',
+      'touch-pan-up',
+      'touch-pan-down',
+      'touch-pinch-zoom',
+      '!touch-pan-x',
+    ])
+
+    expect(getLayer('properties')).toMatchInlineSnapshot(`
+      "/* layer: properties */
+      @supports ((-webkit-hyphens: none) and (not (margin-trim: inline))) or ((-moz-orient: inline) and (not (color:rgb(from red r g b)))){*, ::before, ::after, ::backdrop{--un-pan-x:initial;--un-pan-y:initial;--un-pinch-zoom:initial;}}
+      @property --un-pan-x{syntax:"*";inherits:false;}
+      @property --un-pan-y{syntax:"*";inherits:false;}
+      @property --un-pinch-zoom{syntax:"*";inherits:false;}"
+    `)
+
+    expect(getLayer('default')).toMatchInlineSnapshot(`
+      "/* layer: default */
+      .\\!touch-pan-x{--un-pan-x:pan-x !important;touch-action:var(--un-pan-x,) var(--un-pan-y,) var(--un-pinch-zoom,) !important;}
+      .touch-pan-left{--un-pan-x:pan-left;touch-action:var(--un-pan-x,) var(--un-pan-y,) var(--un-pinch-zoom,);}
+      .touch-pan-right{--un-pan-x:pan-right;touch-action:var(--un-pan-x,) var(--un-pan-y,) var(--un-pinch-zoom,);}
+      .touch-pan-x{--un-pan-x:pan-x;touch-action:var(--un-pan-x,) var(--un-pan-y,) var(--un-pinch-zoom,);}
+      .touch-pan-down{--un-pan-y:pan-down;touch-action:var(--un-pan-x,) var(--un-pan-y,) var(--un-pinch-zoom,);}
+      .touch-pan-up{--un-pan-y:pan-up;touch-action:var(--un-pan-x,) var(--un-pan-y,) var(--un-pinch-zoom,);}
+      .touch-pan-y{--un-pan-y:pan-y;touch-action:var(--un-pan-x,) var(--un-pan-y,) var(--un-pinch-zoom,);}
+      .touch-pinch-zoom{--un-pinch-zoom:pinch-zoom;touch-action:var(--un-pan-x,) var(--un-pan-y,) var(--un-pinch-zoom,);}"
+    `)
+
+    const staticUno = await createGenerator({
+      presets: [
+        presetWind4({
+          preflights: { reset: false, theme: false },
+        }),
+      ],
+    })
+
+    const { css: staticCSS } = await staticUno.generate([
+      'touch-auto',
+      'touch-manipulation',
+      'touch-none',
+      'touch-inherit',
+    ])
+
+    expect(staticCSS).toMatchInlineSnapshot(`
+      "/* layer: default */
+      .touch-auto{touch-action:auto;}
+      .touch-manipulation{touch-action:manipulation;}
+      .touch-none{touch-action:none;}
+      .touch-inherit{touch-action:inherit;}"
+    `)
+
+    const prefixedUno = await createGenerator({
+      presets: [
+        presetWind4({
+          variablePrefix: 'custom-',
+          preflights: { reset: false, theme: false },
+        }),
+      ],
+    })
+
+    const { css: prefixedCSS } = await prefixedUno.generate(['touch-pan-x'])
+    expect(prefixedCSS).toMatchInlineSnapshot(`
+      "/* layer: properties */
+      @supports ((-webkit-hyphens: none) and (not (margin-trim: inline))) or ((-moz-orient: inline) and (not (color:rgb(from red r g b)))){*, ::before, ::after, ::backdrop{--custom-pan-x:initial;--custom-pan-y:initial;--custom-pinch-zoom:initial;}}
+      @property --custom-pan-x{syntax:"*";inherits:false;}
+      @property --custom-pan-y{syntax:"*";inherits:false;}
+      @property --custom-pinch-zoom{syntax:"*";inherits:false;}
+      /* layer: default */
+      .touch-pan-x{--custom-pan-x:pan-x;touch-action:var(--custom-pan-x,) var(--custom-pan-y,) var(--custom-pinch-zoom,);}"
     `)
   })
 })
