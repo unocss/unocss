@@ -1,11 +1,12 @@
+import type { FilterPattern } from '@unocss/core'
 import { realpathSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { toArray } from '@unocss/core'
 import { createPipelineFilter } from '#integration/context'
-import { isSubdir } from './position'
 
-const GLOB_MAGIC_RE = /[*?[\]{}!]/
+const GLOB_MAGIC_RE = /[*?[\]{}]|[!+@]\(/
+const REGEXP_SPECIAL_RE = /[.*+?^${}()|[\]\\]/g
 
 export function toCanonicalPath(file: string): string {
   const resolved = path.resolve(file)
@@ -22,85 +23,106 @@ function isAbsolutePath(value: string): boolean {
   return path.isAbsolute(value) || path.win32.isAbsolute(value)
 }
 
+function escapeRegExp(value: string): string {
+  return value.replace(REGEXP_SPECIAL_RE, '\\$&')
+}
+
+function toPosixPath(value: string): string {
+  return value.replaceAll('\\', '/').replace(/\/+$/, '')
+}
+
+function createLiteralMatcher(target: string, directoryOnly: boolean): RegExp {
+  const escaped = escapeRegExp(toPosixPath(target))
+  return new RegExp(`^${escaped}${directoryOnly ? '/' : '(?:/|$)'}`)
+}
+
+function createBareLiteralMatchers(name: string, roots: string[], directoryOnly: boolean): RegExp[] {
+  const escapedName = escapeRegExp(name)
+  const suffix = directoryOnly ? '/' : '(?:/|$)'
+  if (!roots.length)
+    return [new RegExp(`(?:^|/)${escapedName}${suffix}`)]
+  return roots.map((root) => {
+    const prefix = escapeRegExp(toPosixPath(root))
+    return new RegExp(`^${prefix}/(?:.*/)?${escapedName}${suffix}`)
+  })
+}
+
+function expandPattern(
+  entry: string,
+  roots: string[],
+  filterBases: string[],
+): { negated: boolean, patterns: (string | RegExp)[] } | undefined {
+  let normalized = entry.trim().replaceAll('\\', '/')
+  if (!normalized)
+    return undefined
+
+  const negated = normalized.startsWith('!') && !normalized.startsWith('!(')
+  if (negated)
+    normalized = normalized.slice(1).trim()
+
+  const isExplicitRelative = normalized.startsWith('./')
+  while (normalized.startsWith('./'))
+    normalized = normalized.slice(2)
+
+  const trailingSlash = normalized.endsWith('/')
+  if (trailingSlash)
+    normalized = normalized.replace(/\/+$/, '')
+
+  if (!normalized)
+    return undefined
+
+  const isAbs = isAbsolutePath(normalized)
+  const hasSlash = normalized.includes('/')
+  const isBare = !isAbs && !hasSlash && !isExplicitRelative
+
+  if (GLOB_MAGIC_RE.test(normalized)) {
+    if (isBare && !normalized.startsWith('**')) {
+      if (trailingSlash)
+        return { negated, patterns: [roots.length ? `./**/${normalized}/**` : `**/${normalized}/**`] }
+      return { negated, patterns: [`**/${normalized}`] }
+    }
+    return { negated, patterns: [trailingSlash ? `${normalized}/**` : normalized] }
+  }
+
+  if (isAbs)
+    return { negated, patterns: [createLiteralMatcher(toCanonicalPath(normalized), trailingSlash)] }
+
+  if (isBare)
+    return { negated, patterns: createBareLiteralMatchers(normalized, roots, trailingSlash) }
+
+  return {
+    negated,
+    patterns: filterBases.map(base => createLiteralMatcher(toCanonicalPath(path.resolve(base, normalized)), trailingSlash)),
+  }
+}
+
 function createPatternMatcher(
   patterns: string | string[] | undefined,
   roots: string[],
 ): ((file: string) => boolean) | undefined {
   const entries = toArray(patterns)
-    .map(item => item.trim())
-    .filter(Boolean)
-
   if (!entries.length)
     return undefined
 
-  const globPatterns: string[] = []
-  const literalTargets: string[] = []
-  const basenames = new Set<string>()
+  const filterBases = roots.length ? roots : [process.cwd()]
+  const positive: (string | RegExp)[] = []
+  const negated: (string | RegExp)[] = []
 
   for (const entry of entries) {
-    let normalized = entry.replaceAll('\\', '/')
-    while (normalized.startsWith('./'))
-      normalized = normalized.slice(2)
-
-    if (!normalized)
+    const expanded = expandPattern(entry, roots, filterBases)
+    if (!expanded)
       continue
-
-    const trailingSlash = normalized.endsWith('/')
-    if (trailingSlash)
-      normalized = normalized.replace(/\/+$/, '')
-
-    if (!normalized)
-      continue
-
-    const hasGlob = GLOB_MAGIC_RE.test(normalized)
-    const hasSlash = normalized.includes('/')
-    const isAbs = isAbsolutePath(normalized)
-
-    if (hasGlob) {
-      if (trailingSlash) {
-        globPatterns.push(`${normalized}/**`)
-      }
-      else if (normalized.startsWith('!')) {
-        const inner = normalized.slice(1)
-        globPatterns.push(inner.includes('/') ? normalized : `!**/${inner}`)
-      }
-      else if (!hasSlash) {
-        // Bare glob patterns like `*.scss` or `*.css` should match files at any depth.
-        globPatterns.push(`**/${normalized}`)
-      }
-      else {
-        globPatterns.push(normalized)
-      }
-      continue
-    }
-
-    if (isAbs) {
-      literalTargets.push(toCanonicalPath(normalized))
-      continue
-    }
-
-    for (const root of roots)
-      literalTargets.push(toCanonicalPath(path.resolve(root, normalized)))
-
-    // Bare filenames with an extension (e.g. `global.css`) match at any depth as well.
-    if (!hasSlash && !trailingSlash && normalized.includes('.'))
-      basenames.add(normalized)
+    if (expanded.negated)
+      negated.push(...expanded.patterns)
+    else
+      positive.push(...expanded.patterns)
   }
 
-  const filterBases = roots.length ? roots : [process.cwd()]
-  const globFilter = globPatterns.length
-    ? createPipelineFilter(globPatterns, [], filterBases)
-    : undefined
+  if (!positive.length && !negated.length)
+    return undefined
 
-  return (file: string) => {
-    if (basenames.size && basenames.has(path.basename(file)))
-      return true
-    if (literalTargets.some(target => file === target || isSubdir(target, file)))
-      return true
-    if (globFilter && globFilter(file))
-      return true
-    return false
-  }
+  const filter = createPipelineFilter(positive as FilterPattern, negated as FilterPattern, filterBases)
+  return (file: string) => filter(file)
 }
 
 export function createDocumentFilter(

@@ -48,8 +48,53 @@ describe('createDocumentFilter', () => {
     expect(filter(path.join(root, 'src/styles/main.css'))).toBe(false)
     expect(filter(path.join(root, 'src/styles/nested/a.scss'))).toBe(false)
     expect(filter(path.join(root, 'legacy/old.tsx'))).toBe(false)
+    expect(filter(path.join(root, 'pkg/legacy/old.tsx'))).toBe(false)
+    expect(filter(path.join(root, 'pkg/legacy'))).toBe(true)
     expect(filter(path.join(root, 'src/styles-extra/main.css'))).toBe(true)
     expect(filter(path.join(root, 'src/App.tsx'))).toBe(true)
+  })
+
+  it('matches bare directory names at any depth within the root, while keeping ./ root-relative', () => {
+    const nestedRoot = path.resolve('/workspace/legacy/my (app)')
+    const bareFilter = createDocumentFilter(undefined, ['legacy', 'node_modules'], [nestedRoot])
+
+    expect(bareFilter(path.join(nestedRoot, 'legacy/a.tsx'))).toBe(false)
+    expect(bareFilter(path.join(nestedRoot, 'pkg/legacy/a.tsx'))).toBe(false)
+    expect(bareFilter(path.join(nestedRoot, 'node_modules/x/a.vue'))).toBe(false)
+    expect(bareFilter(path.join(nestedRoot, 'pkg/node_modules/x/a.vue'))).toBe(false)
+    expect(bareFilter(path.join(nestedRoot, 'pkg/legacy-extra/a.tsx'))).toBe(true)
+    // Ancestor segments above the workspace root must not trigger a bare match.
+    expect(bareFilter(path.join(nestedRoot, 'src/App.tsx'))).toBe(true)
+
+    const rootRelativeFilter = createDocumentFilter(undefined, ['./legacy'], [nestedRoot])
+    expect(rootRelativeFilter(path.join(nestedRoot, 'legacy/a.tsx'))).toBe(false)
+    expect(rootRelativeFilter(path.join(nestedRoot, 'pkg/legacy/a.tsx'))).toBe(true)
+  })
+
+  it('applies negated patterns as subtractions in include and exclude', () => {
+    const includeWithNegation = createDocumentFilter(['src/**', '!src/gen/**'], undefined, [root])
+    expect(includeWithNegation(path.join(root, 'src/App.tsx'))).toBe(true)
+    expect(includeWithNegation(path.join(root, 'src/gen/a.tsx'))).toBe(false)
+    expect(includeWithNegation(path.join(root, 'other/a.tsx'))).toBe(false)
+
+    const excludeOnlyNegation = createDocumentFilter(undefined, ['!*.tsx'], [root])
+    expect(excludeOnlyNegation(path.join(root, 'src/App.tsx'))).toBe(true)
+    expect(excludeOnlyNegation(path.join(root, 'App.tsx'))).toBe(true)
+    expect(excludeOnlyNegation(path.join(root, 'src/styles/app.css'))).toBe(false)
+    expect(excludeOnlyNegation(path.join(root, 'src/App.vue'))).toBe(false)
+
+    const excludeWithNegation = createDocumentFilter(undefined, ['src/**', '!src/keep/**'], [root])
+    expect(excludeWithNegation(path.join(root, 'src/a.tsx'))).toBe(false)
+    expect(excludeWithNegation(path.join(root, 'src/keep/b.tsx'))).toBe(true)
+    expect(excludeWithNegation(path.join(root, 'other/c.tsx'))).toBe(true)
+
+    const literalWithNegation = createDocumentFilter(undefined, ['legacy', '!legacy/keep.tsx'], [root])
+    expect(literalWithNegation(path.join(root, 'legacy/old.tsx'))).toBe(false)
+    expect(literalWithNegation(path.join(root, 'pkg/legacy/old.tsx'))).toBe(false)
+    expect(literalWithNegation(path.join(root, 'legacy/keep.tsx'))).toBe(true)
+
+    const degenerateNegation = createDocumentFilter(undefined, ['!'], [root])
+    expect(degenerateNegation(path.join(root, 'src/App.tsx'))).toBe(true)
   })
 
   it('matches absolute paths even when directory names contain parentheses', () => {
