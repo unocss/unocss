@@ -17,7 +17,9 @@ export async function sortRules(rules: string, uno: UnoGenerator) {
   // const hasAttributify = !!uno.config.presets.find(i => i.name === '@unocss/preset-attributify')
   // const hasVariantGroup = !!uno.config.transformers?.find(i => i.name === '@unocss/transformer-variant-group')
 
-  const expandedResult = parseVariantGroup(rules) // todo read seperators from config
+  // Keep the Tailwind v4 `bg-(--primary)` shorthand intact, as transformerVariantGroup does with presetWind4.
+  const cssVarShorthand = uno.config.presets.some(preset => preset.name === '@unocss/preset-wind4')
+  const expandedResult = parseVariantGroup(rules, undefined, undefined, { cssVarShorthand }) // todo read seperators from config
   rules = expandedResult.expanded
 
   const result: Array<[number, string] | undefined> = []

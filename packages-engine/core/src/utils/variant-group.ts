@@ -230,7 +230,9 @@ export function collapseVariantGroup(str: string, prefixes: string[]): string {
 
   return parts
     .map((part) => {
-      const prefix = sortedPrefix.find(prefix => part.startsWith(prefix))
+      // Skip a prefix that would leave a bare `(--var)` shorthand as the group item:
+      // `bg-((--primary) red-500)` matches no utility. A shorter prefix may still apply.
+      const prefix = sortedPrefix.find(prefix => part.startsWith(prefix) && part[prefix.length] !== '(')
       if (!prefix)
         return part
 

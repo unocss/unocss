@@ -187,6 +187,11 @@ describe('collapse-variant-group', () => {
     expect(collapseVariantGroup('hello a:b a:c middle c:a:b c:d a:d', ['a:', 'c:'])).toEqual('hello a:(b c d) middle c:(a:b d)')
   })
 
+  it('does not collapse a css variable shorthand into a bare group item', () => {
+    expect(collapseVariantGroup('bg-(--primary) bg-red-500', ['bg-'])).toEqual('bg-(--primary) bg-(red-500)')
+    expect(collapseVariantGroup('hover:bg-(--primary) hover:p-4', ['hover:', 'hover:bg-'])).toEqual('hover:(bg-(--primary) p-4)')
+  })
+
   it.each([
     'content-[\'a b\']',
     'content-["a b"]',
