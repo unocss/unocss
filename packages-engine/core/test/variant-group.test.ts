@@ -156,6 +156,15 @@ describe('variant-group', () => {
     expect(expand('hover:(text-(--primary)/50 !bg-(--x))')).toEqual('hover:text-(--primary)/50 !hover:bg-(--x)')
     expect(expand('dark:(hover:(bg-(--primary)))')).toEqual('dark:hover:bg-(--primary)')
     expect(expand('a-(--b c)')).toEqual('a---b a-c')
+    expect(expand('hover:(bg-(--primary)/(--opacity) underline)')).toEqual('hover:bg-(--primary)/(--opacity) hover:underline')
+    expect(expand('hover:(group-hover/card:bg-(--primary) underline)')).toEqual('hover:group-hover/card:bg-(--primary) hover:underline')
+  })
+
+  it('keeps tailwind v4 css variable shorthand with `:` separator only', () => {
+    expect(expandVariantGroup('hover:(bg-(--primary) underline)', [':'], undefined, { cssVarShorthand: true }))
+      .toEqual('hover:bg-(--primary) hover:underline')
+    expect(expandVariantGroup('bg-(--primary)', [':'], undefined, { cssVarShorthand: true }))
+      .toEqual('bg-(--primary)')
   })
 
   it('does not touch a standalone css variable shorthand', () => {

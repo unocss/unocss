@@ -118,6 +118,13 @@ describe('transformer-variant-group', () => {
     expect(s.toString()).toBe('<div class="w-30 bg-(--primary) hover:bg-(--accent) hover:text-red"></div>')
   })
 
+  it('keeps tailwind v4 css variable shorthand inside a group with a named variant', async () => {
+    const uno = await createGenerator({ presets: [presetWind4()] })
+    const s = new MagicString('<div class="hover:(group-hover/card:bg-(--primary) underline)"></div>')
+    await transformer.transform(s, '', { uno } as UnocssPluginContext)
+    expect(s.toString()).toBe('<div class="hover:group-hover/card:bg-(--primary) hover:underline"></div>')
+  })
+
   it('keeps tailwind v4 css variable shorthand when enabled explicitly', async () => {
     const s = new MagicString('<div class="bg-(--primary)"></div>')
     await transformerVariantGroup({ cssVarShorthand: true }).transform(s, '', {} as UnocssPluginContext)

@@ -4,6 +4,8 @@ import { notNull } from '../utils'
 import { escapeRegExp } from './escape'
 
 const regexCache: Record<string, RegExp> = {}
+// A Tailwind v4 CSS variable shorthand after a utility (`bg-(--x)`) or a modifier (`/(--x)`).
+const regexCssVarShorthand = /(?<=[-/])\(--[^\s()]+\)/g
 
 export function splitVariantGroupBody(body: string) {
   const items: { index: number, value: string }[] = []
@@ -103,9 +105,30 @@ export function parseVariantGroup(str: string | MagicString, separators = ['-', 
   let content = str.toString()
   const prefixes = new Set<string>()
   const groupsByOffset = new Map<number, VariantGroup>()
-  // Offsets of `(--var)` shorthands that were masked but must not be expanded.
-  const literalOffsets = new Set<number>()
   const source = content
+  // Ranges of `(--var)` shorthands masked before group matching, as [start, end).
+  const shorthandRanges: [number, number][] = []
+
+  // `bg-(--primary)` and `bg-red/(--opacity)` are Tailwind v4 shorthands for a
+  // CSS variable value, not groups. Mask only the parenthesized part, regardless
+  // of the configured separators, so the shorthand is never expanded and its
+  // parentheses don't stop an outer group such as `hover:(bg-(--primary) underline)`
+  // from matching. `$` is valid in a group body but not in a prefix.
+  if (options.cssVarShorthand) {
+    content = content.replace(regexCssVarShorthand, (match: string, offset: number) => {
+      shorthandRanges.push([offset, offset + match.length])
+      return '$'.repeat(match.length)
+    })
+  }
+
+  // Put back the masked shorthands that fall inside an item.
+  const restoreShorthands = (value: string, offset: number) => {
+    for (const [start, end] of shorthandRanges) {
+      if (start >= offset && end <= offset + value.length)
+        value = value.slice(0, start - offset) + source.slice(start, end) + value.slice(end - offset)
+    }
+    return value
+  }
 
   do {
     hasChanged = false
@@ -116,16 +139,6 @@ export function parseVariantGroup(str: string | MagicString, separators = ['-', 
           return from
 
         hasChanged = true
-
-        // `bg-(--primary)` is the Tailwind v4 shorthand for a CSS variable value,
-        // not a group: expanding it would produce `bg---primary`. Leave the source
-        // untouched and only mask it, so an outer group such as
-        // `hover:(bg-(--primary) text-red)` can still match and prefix it.
-        if (options.cssVarShorthand && sep === '-' && /^--[^\s()]+$/.test(body)) {
-          literalOffsets.add(groupOffset)
-          return '$'.repeat(from.length)
-        }
-
         prefixes.add(pre + sep)
         const bodyOffset = groupOffset + pre.length + sep.length + 1
         const group: VariantGroup = { length: from.length, items: [] }
@@ -141,15 +154,10 @@ export function parseVariantGroup(str: string | MagicString, separators = ['-', 
             groupsByOffset.delete(itemOffset)
           }
           else {
-            // A masked `(--var)` shorthand shows up as `$` placeholders in `body`;
-            // restore it from the source, keeping any suffix such as `/50`.
-            const className = literalOffsets.has(itemOffset)
-              ? source.slice(itemOffset, itemOffset + itemMatch.value.length)
-              : itemMatch.value
             innerItems = [{
               offset: itemOffset,
               length: itemMatch.value.length,
-              className,
+              className: restoreShorthands(itemMatch.value, itemOffset),
             }]
           }
           for (const item of innerItems) {
