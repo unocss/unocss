@@ -143,7 +143,12 @@ describe('variant-group', () => {
     expect(expandVariantGroup('a:(b-[c]=d e[f])')).toEqual('a:(b-[c]=d e[f])')
   })
 
-  it.each(Object.entries(expanders))('keeps tailwind v4 css variable shorthand (%s)', (_, expand) => {
+  const shorthandExpanders = {
+    string: (s: string) => expandVariantGroup(s, undefined, undefined, { cssVarShorthand: true }),
+    MagicString: (s: string) => expandVariantGroup(new MagicString(s), undefined, undefined, { cssVarShorthand: true }).toString(),
+  }
+
+  it.each(Object.entries(shorthandExpanders))('keeps tailwind v4 css variable shorthand (%s)', (_, expand) => {
     expect(expand('bg-(--primary)')).toEqual('bg-(--primary)')
     expect(expand('w-30 bg-(--brand-color) text-(--primary)/50')).toEqual('w-30 bg-(--brand-color) text-(--primary)/50')
     expect(expand('hover:bg-(--primary)')).toEqual('hover:bg-(--primary)')
@@ -155,9 +160,14 @@ describe('variant-group', () => {
 
   it('does not touch a standalone css variable shorthand', () => {
     const s = new MagicString('w-30 bg-(--primary)')
-    const result = parseVariantGroup(s)
+    const result = parseVariantGroup(s, undefined, undefined, { cssVarShorthand: true })
     expect(s.hasChanged()).toBe(false)
     expect(result.groupsByOffset.size).toBe(0)
+  })
+
+  it.each(Object.entries(expanders))('expands dash groups starting with `--` by default (%s)', (_, expand) => {
+    expect(expand('foo-(--bar)')).toEqual('foo---bar')
+    expect(expand('hover:(foo-(--bar) text-red)')).toEqual('hover:foo---bar hover:text-red')
   })
 })
 

@@ -17,7 +17,19 @@ export interface TransformerVariantGroupOptions {
    * @see https://github.com/unocss/unocss/pull/1231
    */
   separators?: (':' | '-')[]
+
+  /**
+   * Keep the Tailwind v4 CSS variable shorthand `bg-(--primary)` intact
+   * instead of expanding it to `bg---primary`.
+   *
+   * Enabled automatically when `presetWind4` is used.
+   *
+   * @default true with `presetWind4`, false otherwise
+   */
+  cssVarShorthand?: boolean
 }
+
+const PRESET_WIND4 = '@unocss/preset-wind4'
 
 export default function transformerVariantGroup(
   options: TransformerVariantGroupOptions = {},
@@ -29,8 +41,10 @@ export default function transformerVariantGroup(
     docs: 'https://unocss.dev/transformers/variant-group',
     enforce: 'pre',
     codeFilter: code => separators.some(separator => code.includes(`${separator}(`)),
-    transform(s) {
-      const result = parseVariantGroup(s, separators)
+    transform(s, _id, ctx) {
+      const cssVarShorthand = options.cssVarShorthand
+        ?? !!ctx?.uno?.config.presets.some(preset => preset.name === PRESET_WIND4)
+      const result = parseVariantGroup(s, separators, undefined, { cssVarShorthand })
       return {
         get highlightAnnotations() {
           return [...result.groupsByOffset.values()].flatMap(group => group.items)

@@ -84,7 +84,20 @@ interface VariantGroup {
   items: HighlightAnnotation[]
 }
 
-export function parseVariantGroup(str: string | MagicString, separators = ['-', ':'], depth = 5) {
+export interface VariantGroupOptions {
+  /**
+   * Treat `pre-(--var)` as the Tailwind v4 CSS variable shorthand supported by
+   * `presetWind4` and keep it intact instead of expanding it to `pre---var`.
+   *
+   * Disabled by default, so a custom rule such as `foo---bar` can still be
+   * written as `foo-(--bar)`.
+   *
+   * @default false
+   */
+  cssVarShorthand?: boolean
+}
+
+export function parseVariantGroup(str: string | MagicString, separators = ['-', ':'], depth = 5, options: VariantGroupOptions = {}) {
   const regexClassGroup = makeRegexClassGroup(separators)
   let hasChanged
   let content = str.toString()
@@ -108,7 +121,7 @@ export function parseVariantGroup(str: string | MagicString, separators = ['-', 
         // not a group: expanding it would produce `bg---primary`. Leave the source
         // untouched and only mask it, so an outer group such as
         // `hover:(bg-(--primary) text-red)` can still match and prefix it.
-        if (sep === '-' && /^--[^\s()]+$/.test(body)) {
+        if (options.cssVarShorthand && sep === '-' && /^--[^\s()]+$/.test(body)) {
           literalOffsets.add(groupOffset)
           return '$'.repeat(from.length)
         }
@@ -236,10 +249,10 @@ export function collapseVariantGroup(str: string, prefixes: string[]): string {
     .join(' ')
 }
 
-export function expandVariantGroup(str: string, separators?: string[], depth?: number): string
-export function expandVariantGroup(str: MagicString, separators?: string[], depth?: number): MagicString
-export function expandVariantGroup(str: string | MagicString, separators = ['-', ':'], depth = 5) {
-  const res = parseVariantGroup(str, separators, depth)
+export function expandVariantGroup(str: string, separators?: string[], depth?: number, options?: VariantGroupOptions): string
+export function expandVariantGroup(str: MagicString, separators?: string[], depth?: number, options?: VariantGroupOptions): MagicString
+export function expandVariantGroup(str: string | MagicString, separators = ['-', ':'], depth = 5, options: VariantGroupOptions = {}) {
+  const res = parseVariantGroup(str, separators, depth, options)
   return typeof str === 'string'
     ? res.expanded
     : str
