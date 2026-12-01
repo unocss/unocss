@@ -5,7 +5,7 @@ import { escapeRegExp, toArray, uniq } from '@unocss/core'
 import { byLengthAsc, byStartAsc, Fzf } from 'fzf'
 import { LRUCache } from './cache'
 import { parseAutocomplete } from './parse'
-import { searchAttrKey, searchUsageBoundary } from './utils'
+import { isInClassAttribute, searchAttrKey, searchUsageBoundary } from './utils'
 
 export function createAutocomplete(uno: UnoGenerator, options: AutocompleteOptions = {}): UnocssAutocomplete {
   const templateCache = new Map<string, ParsedAutocompleteTemplate>()
@@ -117,6 +117,22 @@ export function createAutocomplete(uno: UnoGenerator, options: AutocompleteOptio
 
   async function suggestInFile(content: string, cursor: number): Promise<SuggestResult | undefined> {
     const isInsideAttrValue = searchAttrKey(content, cursor) !== undefined
+
+    // explicitly configured class attributes take precedence over the extractors
+    if (classAttributes.length) {
+      const boundary = searchUsageBoundary(content, cursor)!
+      if (isInClassAttribute(content, boundary.start, classAttributes)) {
+        const suggestions = await suggest(boundary.content, isInsideAttrValue)
+        return {
+          suggestions: suggestions.map(v => [v, v] as [string, string]),
+          resolveReplacement: suggestion => ({
+            start: boundary.start,
+            end: boundary.end,
+            replacement: suggestion,
+          }),
+        }
+      }
+    }
 
     // try resolve by extractors
     const byExtractor = await searchUsageByExtractor(content, cursor)

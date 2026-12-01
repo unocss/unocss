@@ -15,7 +15,7 @@ export interface ServerSettings {
   autocompleteMatchType: 'prefix' | 'fuzzy'
   autocompleteStrict: boolean
   autocompleteMaxItems: number
-  autocompleteClassAttributes: string[]
+  autocompleteClassAttributes?: string[]
 }
 
 export const defaultSettings: ServerSettings = {

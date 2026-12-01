@@ -53,6 +53,18 @@ To get the best IDE experience, we recommend you to [use a separate `uno.config.
 
 The extension will try to find the UnoCSS configurations under your project. When there is no config found, the extension will be disabled.
 
+## Class Attributes
+
+Autocomplete suggests utilities inside `class`, `className` and `@apply`. To get them in other attributes too, list their names in `unocss.autocomplete.classAttributes`:
+
+```json [.vscode/settings.json]
+{
+  "unocss.autocomplete.classAttributes": ["classes", ":classes", "[ngClass]"]
+}
+```
+
+Names are added alongside `class` and `className` and are matched exactly, so a binding such as `:classes` or `[ngClass]` has to be listed as written. Whitespace around `=` and values wrapped in `{}` or nested quotes, like `classes={"p-4"}` or `[ngClass]="'p-4'"`, are supported. With [Attributify](/presets/attributify), the listed attributes are completed as class lists instead of attribute values.
+
 ## Icons Preset
 
 If you're using the [Icons Preset](/presets/icons), you can also install [Iconify IntelliSense](https://marketplace.visualstudio.com/items?itemName=antfu.iconify) to get inlay preview, auto-completion, and hover information for your icons.

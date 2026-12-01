@@ -19,8 +19,16 @@ export function searchUsageBoundary(
     }
   }
 
+  if (classAttributes.length && isInClassAttribute(line, start, classAttributes)) {
+    return {
+      content: line.slice(start, end),
+      start,
+      end,
+    }
+  }
+
   let temp = start - 1
-  // match class="" or className="" or @apply, or any of `classAttributes`
+  // match class="" or className="" or @apply
   const matchClassText = 'class'
   const matchClassNameText = 'className'
   const applyText = '@apply'
@@ -39,16 +47,6 @@ export function searchUsageBoundary(
   }
   if (line[temp] !== '=')
     return
-  if (classAttributes.length) {
-    const attrName = line.slice(0, temp).match(/[^\s"'`=<>]*$/)![0]
-    if (classAttributes.includes(attrName)) {
-      return {
-        content: line.slice(start, end),
-        start,
-        end,
-      }
-    }
-  }
   if (temp > matchClassNameText.length) {
     const data = line.slice(temp - matchClassNameText.length, temp)
     if (data === matchClassNameText) {
@@ -69,6 +67,32 @@ export function searchUsageBoundary(
       }
     }
   }
+}
+
+/**
+ * Whether the token starting at `start` is inside the value of one of `classAttributes`.
+ * Scans backward from the token only, so the cost doesn't depend on the rest of the document.
+ *
+ * Supported: quoted values (`name="…"`, single quotes or backticks), whitespace around `=`,
+ * and values wrapped in `{}` or nested quotes, like `name={"…"}` or `[name]="'…'"`.
+ */
+export function isInClassAttribute(line: string, start: number, classAttributes: string[]) {
+  let i = start - 1
+  // the closest delimiter, same as the one `searchUsageBoundary` stops at
+  while (i >= 0 && !/[="'{}><@;]/.test(line[i]))
+    --i
+  // skip what wraps the value, up to the `=`
+  while (i >= 0 && /[\s"'`{]/.test(line[i]))
+    --i
+  if (i < 0 || line[i] !== '=')
+    return false
+  --i
+  while (i >= 0 && /\s/.test(line[i]))
+    --i
+  const end = i + 1
+  while (i >= 0 && !/[\s"'`=<>]/.test(line[i]))
+    --i
+  return classAttributes.includes(line.slice(i + 1, end))
 }
 
 export function searchAttrKey(content: string, cursor: number) {
