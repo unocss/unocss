@@ -64,7 +64,7 @@ function mergeSettings(unocssSettings: UnocssSettingsInput = {}) {
     autocompleteMatchType: unocssSettings?.autocomplete?.matchType ?? defaultSettings.autocompleteMatchType,
     autocompleteStrict: unocssSettings?.autocomplete?.strict ?? defaultSettings.autocompleteStrict,
     autocompleteMaxItems: unocssSettings?.autocomplete?.maxItems ?? defaultSettings.autocompleteMaxItems,
-    autocompleteClassAttributes: unocssSettings?.autocomplete?.classAttributes ?? defaultSettings.autocompleteClassAttributes,
+    autocompleteClassAttributes: unocssSettings?.autocomplete?.classAttributes ?? defaultSettings.autocompleteClassAttributes ?? [],
   }
 }
 

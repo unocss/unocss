@@ -129,7 +129,7 @@ export function registerCompletion(
         id,
         offset,
         matchType: settings.autocompleteMatchType,
-        classAttributes: settings.autocompleteClassAttributes,
+        classAttributes: settings.autocompleteClassAttributes ?? [],
       })
 
       if (!result || !result.suggestions.length)
