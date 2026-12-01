@@ -41,7 +41,7 @@ The focused suite has 789 passing tests and 38 skipped Wind4 contracts.
 The utility table adds documented capabilities beyond the upstream group names.
 These include background attachment, mask mode/type/composite/repeat, backface visibility, and transform style.
 Filter cases include each filter function and its backdrop form. Drop-shadow color replacement has an explicit gap test.
-Container cases cover minimum width, maximum width, a named container, and a stacked range.
+Container cases cover minimum width, maximum width with a theme key or an arbitrary value, named containers, and a stacked range.
 Background cases cover an angular linear gradient, radial mode, and an angular conic gradient with three explicit color stops.
 These cases do not cover every background utility or gradient modifier.
 
@@ -60,7 +60,6 @@ No implementation changes are part of this suite.
 
 | Kind                           | Cases                                                             | Reason                                                                                                                                  |
 | ------------------------------ | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Missing container variants     | `@max-sm:flex`, `@sm:@max-lg:flex`                                | Wind4 emits no CSS for the maximum-width query or the range that contains it.                                                           |
 | Missing utility                | `font-features-["smcp"]`                                          | Wind4 does not emit `font-feature-settings` for this utility. An arbitrary CSS property remains available.                              |
 | Syntax difference              | `scroll-ms`, `scroll-me`, `scroll-ps`, `scroll-pe`                | Wind4 uses `scroll-mis`, `scroll-mie`, `scroll-pis`, and `scroll-pie`. Active tests cover those equivalents.                            |
 | Syntax difference              | `only:flex`                                                       | Wind4 uses `only-child` instead of Tailwind's `only` alias.                                                                             |
