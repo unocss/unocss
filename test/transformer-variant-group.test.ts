@@ -131,6 +131,20 @@ describe('transformer-variant-group', () => {
     expect(s.toString()).toBe('<div class="bg-(--primary)"></div>')
   })
 
+  it('reads css variable shorthand from the config, set by any preset', async () => {
+    const uno = await createGenerator({ presets: [{ name: 'custom-preset', cssVarShorthand: true }] })
+    const s = new MagicString('<div class="bg-(--primary)"></div>')
+    await transformer.transform(s, '', { uno } as UnocssPluginContext)
+    expect(s.toString()).toBe('<div class="bg-(--primary)"></div>')
+  })
+
+  it('lets the user config disable css variable shorthand set by presetWind4', async () => {
+    const uno = await createGenerator({ presets: [presetWind4()], cssVarShorthand: false })
+    const s = new MagicString('<div class="foo-(--bar)"></div>')
+    await transformer.transform(s, '', { uno } as UnocssPluginContext)
+    expect(s.toString()).toBe('<div class="foo---bar"></div>')
+  })
+
   it('expands dash groups starting with `--` for custom rules without presetWind4', async () => {
     const rules: Rule[] = [['foo---bar', { color: 'red' }]]
     const uno = await createGenerator({ rules })

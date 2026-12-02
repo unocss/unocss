@@ -38,6 +38,7 @@ export interface ConfigBase<Theme extends object = object> {
   rules?: Rule<Theme>[];
   separators?: Arrayable<string>;
   variantApplyOrder?: 'right-to-left' | 'left-to-right';
+  cssVarShorthand?: boolean;
   variants?: Variant<Theme>[];
   shortcuts?: UserShortcuts<Theme>;
   blocklist?: BlocklistRule[];
