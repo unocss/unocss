@@ -118,6 +118,7 @@ describe('wind4 / Tailwind 4.3.3 capability contracts', () => {
     ['has-[input]:flex', /:has\((?:input|:is\(input\))\)/],
     ['aria-checked:flex', /\[aria-checked=["']?true["']?\]/],
     ['data-[state=open]:flex', /\[data-state=["']?open["']?\]/],
+    ['data-active:flex', /^&\[data-active\]$/],
     groupHoverContract,
     ['peer-checked:flex', /\.peer.*:checked.*~/],
     ['[&>span]:flex', />\s*span/],
