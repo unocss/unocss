@@ -95,6 +95,11 @@ describe('wind4 / Tailwind 4.3.3 capability contracts', () => {
     ['svg', 'stroke-[3]', 'stroke-width', '3'],
     ['arbitrary property', '[--custom:13px]', '--custom', '13px'],
     ['variable shorthand', 'w-(--custom)', 'width', 'var(--custom)'],
+    ['variable shorthand', 'text-(length:--custom)', 'font-size', 'var(--custom)'],
+    ['variable shorthand', 'text-(color:--custom)', 'color', 'var(--custom)'],
+    ['variable shorthand', 'border-(length:--custom)', 'border-width', 'var(--custom)'],
+    ['variable shorthand', 'bg-(image:--custom)', 'background-image', 'var(--custom)'],
+    ['variable shorthand', 'bg-(length:--custom)', 'background-size', 'var(--custom)'],
   ])('%s: %s', (_family, candidate, property, value) => {
     for (const engine of ['tailwind', 'wind'] as const) {
       const reason = engine === 'wind' ? utilityGaps[candidate] : undefined
