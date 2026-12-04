@@ -35,7 +35,7 @@ export function GlobalModeBuildPlugin(ctx: UnocssPluginContext<VitePluginConfig>
       ? cssPlugin.transform.handler
       : cssPlugin.transform!
     // @ts-expect-error without this context absolute assets will throw an error
-    const result = await cssPluginTransformHandler.call(ctx, css, id)
+    const result = await cssPluginTransformHandler.call(ctx, css, id, { moduleType: 'css', rawId: id, attributes: {} })
     if (!result)
       return css
     if (typeof result === 'string')
@@ -242,7 +242,7 @@ export function GlobalModeBuildPlugin(ctx: UnocssPluginContext<VitePluginConfig>
                 resolveContexts.get(id) || this,
               )
               if (cssPostTransformHandler) {
-                const transformed = await cssPostTransformHandler.call(this as Rollup.TransformPluginContext, css, id)
+                const transformed = await cssPostTransformHandler.call(this as Rollup.TransformPluginContext, css, id, { moduleType: 'css', rawId: id, attributes: {} })
                 if (/[?&]inline\b/.test(id)) {
                   const code = typeof transformed === 'string' ? transformed : transformed?.code?.toString()
                   const exported = code && this.parse(code).body.find(node => node.type === 'ExportDefaultDeclaration')
