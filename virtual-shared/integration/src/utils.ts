@@ -1,4 +1,13 @@
 import { cssIdRE } from '@unocss/core'
+import { SKIP_COMMENT_RE, STYLE_BLOCK_RE } from './constants'
+
+/**
+ * Strip skipped comment regions and `<style>` blocks before running extractors
+ * so CSS rules and directives (e.g. `@apply`) are not emitted as global utilities.
+ */
+export function stripExtractIgnored(code: string) {
+  return code.replace(SKIP_COMMENT_RE, '').replace(STYLE_BLOCK_RE, '')
+}
 
 export function getPath(id: string) {
   return id.replace(/\?.*$/, '')
