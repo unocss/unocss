@@ -23,7 +23,8 @@
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
-    }
+    },
+    "./*.global.js": "./*.global.js"
   },
   "main": "./dist/index.js",
   "module": "./dist/index.js",
