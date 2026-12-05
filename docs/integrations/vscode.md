@@ -26,25 +26,40 @@ description: UnoCSS for VS Code.
 
 <!-- configs -->
 
-| Key                             | Description                                              | Type           | Default    |
-| ------------------------------- | -------------------------------------------------------- | -------------- | ---------- |
-| `unocss.disable`                | Disable the UnoCSS extension                             | `boolean`      | `false`    |
-| `unocss.languageIds`            |                                                          | `array`        | ``         |
-| `unocss.root`                   | Project root that contains the UnoCSS configuration file | `array,string` | ``         |
-| `unocss.include`                | Directory of files to be detected                        | `array,string` | ``         |
-| `unocss.exclude`                | Directory of files not to be detected                    | `array,string` | ``         |
-| `unocss.underline`              | Enable/disable underline decoration for class names      | `boolean`      | `true`     |
-| `unocss.colorPreview`           | Enable/disable color preview decorations                 | `boolean`      | `true`     |
-| `unocss.colorPreviewRadius`     | Radius for color preview                                 | `string`       | `"50%"`    |
-| `unocss.remToPxPreview`         | Enable/disable rem to px preview in hover                | `boolean`      | `true`     |
-| `unocss.remToPxRatio`           | Ratio of rem to px                                       | `number`       | `16`       |
-| `unocss.selectionStyle`         | Enable/disable selection style decorations               | `boolean`      | `true`     |
-| `unocss.strictAnnotationMatch`  | Be strict about where to show annotations                | `boolean`      | `false`    |
-| `unocss.autocomplete.matchType` | The matching type for autocomplete                       | `string`       | `"prefix"` |
-| `unocss.autocomplete.strict`    | Be strict about where to show autocomplete               | `boolean`      | `false`    |
-| `unocss.autocomplete.maxItems`  | The maximum number of items to show in autocomplete      | `number`       | `1000`     |
+| Key                             | Description                                                                                                                                                                          | Type           | Default    |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------- | ---------- |
+| `unocss.disable`                | Disable the UnoCSS extension                                                                                                                                                         | `boolean`      | `false`    |
+| `unocss.languageIds`            |                                                                                                                                                                                      | `array`        | ``         |
+| `unocss.root`                   | Project root that contains the UnoCSS configuration file                                                                                                                             | `array,string` | ``         |
+| `unocss.include`                | Glob patterns, file names, or directories to include (e.g. `src/**`, `*.vue`). Bare entries match at any depth; paths with `/` or `./` are root-relative; prefix with `!` to negate. | `array,string` | ``         |
+| `unocss.exclude`                | Glob patterns, file names, or directories to exclude (e.g. `*.scss`, `*.css`). Bare entries match at any depth; paths with `/` or `./` are root-relative; prefix with `!` to negate. | `array,string` | ``         |
+| `unocss.underline`              | Enable/disable underline decoration for class names                                                                                                                                  | `boolean`      | `true`     |
+| `unocss.colorPreview`           | Enable/disable color preview decorations                                                                                                                                             | `boolean`      | `true`     |
+| `unocss.colorPreviewRadius`     | Radius for color preview                                                                                                                                                             | `string`       | `"50%"`    |
+| `unocss.remToPxPreview`         | Enable/disable rem to px preview in hover                                                                                                                                            | `boolean`      | `true`     |
+| `unocss.remToPxRatio`           | Ratio of rem to px                                                                                                                                                                   | `number`       | `16`       |
+| `unocss.selectionStyle`         | Enable/disable selection style decorations                                                                                                                                           | `boolean`      | `true`     |
+| `unocss.strictAnnotationMatch`  | Be strict about where to show annotations                                                                                                                                            | `boolean`      | `false`    |
+| `unocss.autocomplete.matchType` | The matching type for autocomplete                                                                                                                                                   | `string`       | `"prefix"` |
+| `unocss.autocomplete.strict`    | Be strict about where to show autocomplete                                                                                                                                           | `boolean`      | `false`    |
+| `unocss.autocomplete.maxItems`  | The maximum number of items to show in autocomplete                                                                                                                                  | `number`       | `1000`     |
 
 <!-- configs -->
+
+### Include & Exclude
+
+`unocss.include` and `unocss.exclude` accept glob patterns, file names, or directories (as a string or string array). For example:
+
+```json
+{
+  "unocss.include": ["src/**", "!src/generated/**"],
+  "unocss.exclude": ["*.scss", "*.css"]
+}
+```
+
+- Bare globs (`*.scss`), file names (`global.css`), and directory names (`legacy`) match at any depth within the project root.
+- Paths containing `/` or starting with `./` (such as `src/styles` or `./legacy`) are resolved relative to the project root.
+- Prefix an entry with `!` to subtract it from that list. `unocss.exclude` takes precedence over `unocss.include`.
 
 ## Config
 
