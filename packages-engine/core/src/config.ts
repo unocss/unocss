@@ -2,6 +2,8 @@ import type { ContentOptions, DynamicRule, FilterPattern, Preset, PresetFactory,
 import { DEFAULT_LAYERS } from './constants'
 import { extractorSplit } from './extractors'
 import { clone, isStaticRule, mergeDeep, normalizeVariant, toArray, uniq, uniqueBy } from './utils'
+import { createDynamicRuleDispatch, createShortcutDispatch, setDynamicRuleDispatch, setShortcutDispatch } from './utils/rule-dispatch'
+import { createVariantDispatch, setVariantDispatch } from './utils/variant-dispatch'
 
 export function resolveShortcuts<Theme extends object = object>(shortcuts: UserShortcuts<Theme>): Shortcut<Theme>[] {
   return toArray(shortcuts).flatMap((s) => {
@@ -9,39 +11,6 @@ export function resolveShortcuts<Theme extends object = object>(shortcuts: UserS
       return [s]
     return Object.entries(s)
   })
-}
-
-function createDynamicRuleFilters<Theme extends object>(rules: readonly DynamicRule<Theme>[]) {
-  const filterSources = new Map<string, string[]>()
-  const fallback: DynamicRule<Theme>[] = []
-
-  for (const rule of rules) {
-    const [matcher, , meta] = rule
-    // These patterns cannot be safely embedded into a larger alternation.
-    if (meta?.prefix || matcher.global || matcher.sticky || /\\(?:[1-9]|k<)|\(\?</.test(matcher.source)) {
-      fallback.push(rule)
-      continue
-    }
-    const sources = filterSources.get(matcher.flags) ?? []
-    sources.push(`(?:${matcher.source})`)
-    filterSources.set(matcher.flags, sources)
-  }
-
-  try {
-    return {
-      fallback,
-      filters: Array.from(
-        filterSources,
-        ([flags, sources]) => new RegExp(sources.join('|'), flags),
-      ),
-    }
-  }
-  catch {
-    return {
-      fallback: [...rules],
-      filters: [],
-    }
-  }
 }
 
 const __RESOLVED = '_uno_resolved'
@@ -284,7 +253,10 @@ export async function resolveConfig<Theme extends object = object>(
   for (const p of sources)
     p?.configResolved?.(resolved)
 
-  resolved.rulesDynamicFilter = createDynamicRuleFilters(resolved.rulesDynamic)
+  setDynamicRuleDispatch(resolved, createDynamicRuleDispatch(resolved.rulesDynamic))
+  setVariantDispatch(resolved, createVariantDispatch(resolved.variants, resolved.separators))
+  if (resolved.shortcuts.length > 0)
+    setShortcutDispatch(resolved, createShortcutDispatch(resolved.shortcuts))
 
   return resolved
 }
