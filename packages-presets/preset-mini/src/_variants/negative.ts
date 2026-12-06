@@ -34,6 +34,7 @@ function negateFunctionBody(value: string) {
 
 export const variantNegative: Variant = {
   name: 'negative',
+  [Symbol.for('unocss.variant.hint')]: { startChars: '-' },
   match(matcher) {
     if (!matcher.startsWith('-'))
       return

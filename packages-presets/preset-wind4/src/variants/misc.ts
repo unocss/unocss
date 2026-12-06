@@ -5,6 +5,7 @@ import { h } from '../utils'
 
 export const variantSelector: Variant<Theme> = {
   name: 'selector',
+  [Symbol.for('unocss.variant.hint')]: { prefix: 'selector-[' },
   match(matcher, ctx) {
     const variant = variantGetBracket('selector-', matcher, ctx.generator.config.separators)
     if (variant) {
@@ -22,6 +23,7 @@ export const variantSelector: Variant<Theme> = {
 
 export const variantCssLayer: Variant<Theme> = {
   name: 'layer',
+  [Symbol.for('unocss.variant.hint')]: { prefix: 'layer-' },
   match(matcher, ctx) {
     const variant = variantGetParameter('layer-', matcher, ctx.generator.config.separators)
     if (variant) {
@@ -42,6 +44,7 @@ export const variantCssLayer: Variant<Theme> = {
 
 export const variantInternalLayer: Variant<Theme> = {
   name: 'uno-layer',
+  [Symbol.for('unocss.variant.hint')]: { prefix: 'uno-layer-' },
   match(matcher, ctx) {
     const variant = variantGetParameter('uno-layer-', matcher, ctx.generator.config.separators)
     if (variant) {
@@ -59,6 +62,7 @@ export const variantInternalLayer: Variant<Theme> = {
 
 export const variantScope: Variant<Theme> = {
   name: 'scope',
+  [Symbol.for('unocss.variant.hint')]: { prefix: 'scope-[' },
   match(matcher, ctx) {
     const variant = variantGetBracket('scope-', matcher, ctx.generator.config.separators)
     if (variant) {
@@ -76,6 +80,7 @@ export const variantScope: Variant<Theme> = {
 
 export const variantVariables: Variant<Theme> = {
   name: 'variables',
+  [Symbol.for('unocss.variant.hint')]: { startChars: '[', requiresSeparator: true },
   match(matcher, ctx) {
     if (!matcher.startsWith('['))
       return
@@ -123,6 +128,7 @@ export const variantVariables: Variant<Theme> = {
 
 export const variantTheme: Variant<Theme> = {
   name: 'theme-variables',
+  [Symbol.for('unocss.variant.hint')]: { includes: 'theme(' },
   match(matcher, ctx) {
     if (!hasThemeFn(matcher))
       return
@@ -151,6 +157,7 @@ export const variantStickyHover: Variant<Theme>[] = [
 
 export const variantImplicitGroup: Variant<Theme> = {
   name: 'implicit-group',
+  [Symbol.for('unocss.variant.hint')]: { prefix: 'in-' },
   match(matcher, ctx) {
     const variant = variantGetParameter('in-', matcher, ctx.generator.config.separators)
     if (variant) {

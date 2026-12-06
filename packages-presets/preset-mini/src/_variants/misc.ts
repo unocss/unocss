@@ -3,6 +3,7 @@ import { getBracket, h, hasThemeFn, transformThemeFn, variantGetBracket, variant
 
 export const variantSelector: Variant = {
   name: 'selector',
+  [Symbol.for('unocss.variant.hint')]: { prefix: 'selector-[' },
   match(matcher, ctx) {
     const variant = variantGetBracket('selector-', matcher, ctx.generator.config.separators)
     if (variant) {
@@ -20,6 +21,7 @@ export const variantSelector: Variant = {
 
 export const variantCssLayer: Variant = {
   name: 'layer',
+  [Symbol.for('unocss.variant.hint')]: { prefix: 'layer-' },
   match(matcher, ctx) {
     const variant = variantGetParameter('layer-', matcher, ctx.generator.config.separators)
     if (variant) {
@@ -40,6 +42,7 @@ export const variantCssLayer: Variant = {
 
 export const variantInternalLayer: Variant = {
   name: 'uno-layer',
+  [Symbol.for('unocss.variant.hint')]: { prefix: 'uno-layer-' },
   match(matcher, ctx) {
     const variant = variantGetParameter('uno-layer-', matcher, ctx.generator.config.separators)
     if (variant) {
@@ -57,6 +60,7 @@ export const variantInternalLayer: Variant = {
 
 export const variantScope: Variant = {
   name: 'scope',
+  [Symbol.for('unocss.variant.hint')]: { prefix: 'scope-[' },
   match(matcher, ctx) {
     const variant = variantGetBracket('scope-', matcher, ctx.generator.config.separators)
     if (variant) {
@@ -74,6 +78,7 @@ export const variantScope: Variant = {
 
 export const variantVariables: Variant = {
   name: 'variables',
+  [Symbol.for('unocss.variant.hint')]: { startChars: '[', requiresSeparator: true },
   match(matcher, ctx) {
     if (!matcher.startsWith('['))
       return
@@ -121,6 +126,7 @@ export const variantVariables: Variant = {
 
 export const variantTheme: Variant = {
   name: 'theme-variables',
+  [Symbol.for('unocss.variant.hint')]: { includes: 'theme(' },
   match(matcher, ctx) {
     if (!hasThemeFn(matcher))
       return

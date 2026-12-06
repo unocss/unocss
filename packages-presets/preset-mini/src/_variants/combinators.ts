@@ -4,6 +4,7 @@ import { h, variantGetBracket } from '../utils'
 function scopeMatcher(name: string, combinator: string): VariantObject {
   return {
     name: `combinator:${name}`,
+    [Symbol.for('unocss.variant.hint')]: { prefix: name },
     match(matcher, ctx) {
       if (!matcher.startsWith(name))
         return

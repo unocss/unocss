@@ -22,6 +22,7 @@ function matchDataAttribute(prefix: string, matcher: string, ctx: Readonly<Varia
 
 export const variantDataAttribute: VariantObject<Theme> = {
   name: 'data',
+  [Symbol.for('unocss.variant.hint')]: { startChars: 'dn', includes: 'data-' },
   match(matcher, ctx) {
     const variant = matchDataAttribute('', matcher, ctx)
     if (variant) {
@@ -38,6 +39,7 @@ export const variantDataAttribute: VariantObject<Theme> = {
 function taggedData(tagName: string): Variant<Theme> {
   return {
     name: `${tagName}-data`,
+    [Symbol.for('unocss.variant.hint')]: { prefix: `${tagName}-`, includes: 'data-' },
     match(matcher, ctx) {
       const variant = matchDataAttribute(`${tagName}-`, matcher, ctx)
       if (variant) {
