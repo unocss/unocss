@@ -46,9 +46,13 @@ class TokenProcessor<Theme extends object> {
   private matchedTokens = new Set<string>()
   private prefixIndex: Map<string, Set<string>>[] | null = null
   private aliasIndex: Map<string, Set<string>> | null = null
-  private blocked = new Set<string>()
-  private parentOrders = new Map<string, number>()
-  private activatedRules = new Set<Rule<Theme>>()
+  private blocked: Set<string> | null = null
+  private parentOrders: Map<string, number> | null = null
+  private activatedRules: Set<Rule<Theme>> | null = null
+
+  get cacheSize() {
+    return this.cache.size
+  }
 
   private setCache(key: string, value: StringifiedUtil<Theme>[] | null) {
     this.cache.set(key, value)
@@ -111,7 +115,7 @@ class TokenProcessor<Theme extends object> {
     raw: string,
     alias?: string,
   ): StringifiedUtil<Theme>[] | undefined | null | Promise<StringifiedUtil<Theme>[] | undefined | null> {
-    if (this.blocked.size > 0 && this.blocked.has(raw))
+    if (this.blocked && this.blocked.has(raw))
       return undefined
 
     const cacheKey = alias ? `${raw} ${alias}` : raw
@@ -129,7 +133,7 @@ class TokenProcessor<Theme extends object> {
 
     const blocklist = generator.config.blocklist
     if (!current || (blocklist.length > 0 && this.isBlocked(current, blocklist))) {
-      this.blocked.add(raw)
+      (this.blocked ??= new Set()).add(raw)
       this.cache.set(cacheKey, null)
       return undefined
     }
@@ -232,7 +236,7 @@ class TokenProcessor<Theme extends object> {
       }
     }
     if (allBlocked) {
-      this.blocked.add(raw)
+      (this.blocked ??= new Set()).add(raw)
       this.cache.set(cacheKey, null)
       return undefined
     }
@@ -406,19 +410,19 @@ class TokenProcessor<Theme extends object> {
   }
 
   setParentOrder(parent: string, order: number) {
-    this.parentOrders.set(parent, order)
+    (this.parentOrders ??= new Map()).set(parent, order)
   }
 
   getParentOrder(parent: string) {
-    return this.parentOrders.get(parent)
+    return this.parentOrders?.get(parent)
   }
 
   activateRule(rule: Rule<Theme>) {
-    this.activatedRules.add(rule)
+    (this.activatedRules ??= new Set()).add(rule)
   }
 
   getActivatedRules(): ReadonlySet<Rule<Theme>> {
-    return this.activatedRules
+    return this.activatedRules ?? new Set()
   }
 
   getCachedTokens(input: string) {
@@ -453,8 +457,9 @@ class TokenProcessor<Theme extends object> {
   }
 
   block(tokens: Iterable<string>) {
+    const blocked = (this.blocked ??= new Set())
     for (const token of tokens)
-      this.blocked.add(token)
+      blocked.add(token)
   }
 
   invalidate(token: string) {
@@ -474,7 +479,7 @@ class TokenProcessor<Theme extends object> {
     }
     this.cache.delete(token)
     this.matchedTokens.delete(token)
-    this.blocked.delete(token)
+    this.blocked?.delete(token)
   }
 }
 
@@ -557,18 +562,20 @@ class UnoGeneratorInternal<Theme extends object = object> {
   async applyExtractors(
     code: string,
     id?: string,
-    extracted: Set<string> | CountableSet<string> = new Set<string>(),
+    extracted?: Set<string> | CountableSet<string>,
   ): Promise<Set<string> | CountableSet<string>> {
+    const extractors = this.config.extractors
+    const ownSet = extracted === undefined
+    let target: Set<string> | CountableSet<string> = extracted ?? new Set<string>()
     const context: ExtractorContext = {
       original: code,
       code,
       id,
-      extracted,
+      extracted: target,
       envMode: this.config.envMode,
     }
 
-    const extractors = this.config.extractors
-    const extractedIsCountable = isCountableSet(extracted)
+    const extractedIsCountable = !ownSet && isCountableSet(target)
     for (let i = 0; i < extractors.length; i++) {
       const extractor = extractors[i]
       let result = extractor.extract?.(context)
@@ -578,21 +585,27 @@ class UnoGeneratorInternal<Theme extends object = object> {
       if (!result)
         continue
 
+      if (ownSet && i === 0 && target.size === 0 && Array.isArray(result)) {
+        target = new Set<string>(result)
+        context.extracted = target
+        continue
+      }
+
       if (extractedIsCountable && isCountableSet(result)) {
         for (const token of result)
-          extracted.setCount(token, extracted.getCount(token) + result.getCount(token))
+          (target as CountableSet<string>).setCount(token, (target as CountableSet<string>).getCount(token) + result.getCount(token))
       }
       else if (Array.isArray(result)) {
         for (let j = 0; j < result.length; j++)
-          extracted.add(result[j])
+          target.add(result[j])
       }
       else {
         for (const token of result)
-          extracted.add(token)
+          target.add(token)
       }
     }
 
-    return extracted
+    return target
   }
 
   makeContext(raw: string, applied: VariantMatchedResult<Theme>): RuleContext<Theme> {
@@ -1145,7 +1158,130 @@ class UnoGeneratorInternal<Theme extends object = object> {
       return resolved ? [resolved, context] : undefined
     }
 
+    const dynamicRules = this.config.rulesDynamic
+    if (dynamicRules.length === 0)
+      return undefined
+
+    // For tiny rule sets (<= 4 rules), skip dispatch setup on the first few tokens
+    // so single-token cold generators avoid building dispatch tables altogether.
+    if (dynamicRules.length <= 4 && this.tokenProcessor.cacheSize < 4) {
+      let context: RuleContext<Theme> | undefined
+      for (let i = 0; i < dynamicRules.length; i++) {
+        const rule = dynamicRules[i]
+        const [matcher, handler, meta] = rule
+        if (meta?.internal)
+          continue
+
+        let unprefixed = processed
+        if (meta?.prefix) {
+          const prefixes = toArray(meta.prefix)
+          const prefix = prefixes.find(p => processed.startsWith(p))
+          if (prefix == null)
+            continue
+          unprefixed = processed.slice(prefix.length)
+        }
+
+        const match = unprefixed.match(matcher)
+        if (!match)
+          continue
+
+        if (!context) {
+          const applied: VariantMatchedResult<Theme> = [selectorRaw, processed, [], new Set<Variant<Theme>>()]
+          context = this.makeContext(raw, applied)
+          if (this.config.details) {
+            context.variants = []
+            context.rules = []
+          }
+        }
+
+        const result = handler(match, context)
+        if (!result)
+          continue
+
+        if (isThenable(result) || (typeof result !== 'string' && Symbol.asyncIterator in result)) {
+          const ctx = context
+          return this.continueDynamicFallbackAsync(selectorRaw, processed, ctx, false, undefined, dynamicRules, i, rule, result)
+            .then(resolved => resolved ? [resolved, ctx] : undefined)
+        }
+
+        let finalResult: any = result
+        if (typeof finalResult !== 'string' && !Array.isArray(finalResult) && Symbol.iterator in finalResult) {
+          finalResult = Array.from(finalResult).filter(notNull)
+        }
+
+        const resolvedResult = this.resolveCSSResult(selectorRaw, finalResult, rule, context)
+        if (resolvedResult)
+          return [resolvedResult, context]
+      }
+      return undefined
+    }
+
     const dispatch = getDynamicRuleDispatch(this.config)
+    if (dispatch.smallRules) {
+      const small = dispatch.smallRules
+      const len = small.length
+      if (len === 0)
+        return undefined
+      const code = processed.length > 0 ? processed.charCodeAt(0) : -1
+      let context: RuleContext<Theme> | undefined
+      for (let i = 0; i < len; i++) {
+        const entry = small[i]
+        if (entry.charCode !== -1 && code !== entry.charCode)
+          continue
+        if (entry.prefix && !processed.startsWith(entry.prefix))
+          continue
+        if (entry.requiredSub && !processed.includes(entry.requiredSub))
+          continue
+
+        const rule = entry.rule
+        const [matcher, handler, meta] = rule
+        if (meta?.internal)
+          continue
+
+        let unprefixed = processed
+        if (meta?.prefix) {
+          const prefixes = toArray(meta.prefix)
+          const prefix = prefixes.find(p => processed.startsWith(p))
+          if (prefix == null)
+            continue
+          unprefixed = processed.slice(prefix.length)
+        }
+
+        const match = unprefixed.match(matcher)
+        if (!match)
+          continue
+
+        if (!context) {
+          const applied: VariantMatchedResult<Theme> = [selectorRaw, processed, [], new Set<Variant<Theme>>()]
+          context = this.makeContext(raw, applied)
+          if (this.config.details) {
+            context.variants = []
+            context.rules = []
+          }
+        }
+
+        const result = handler(match, context)
+        if (!result)
+          continue
+
+        if (isThenable(result) || (typeof result !== 'string' && Symbol.asyncIterator in result)) {
+          const ctx = context
+          return this.continueDynamicCompiledAsync(selectorRaw, processed, ctx, false, small, i, rule, result)
+            .then(resolved => resolved ? [resolved, ctx] : undefined)
+        }
+
+        let finalResult: any = result
+        if (typeof finalResult !== 'string' && !Array.isArray(finalResult) && Symbol.iterator in finalResult) {
+          finalResult = Array.from(finalResult).filter(notNull)
+        }
+
+        const resolvedResult = this.resolveCSSResult(selectorRaw, finalResult, rule, context)
+        if (resolvedResult)
+          return [resolvedResult, context]
+      }
+      return undefined
+    }
+
     if (dispatch) {
       const code = processed.length > 0 ? processed.charCodeAt(0) : -1
       const hasDash = processed.includes('-')
@@ -1359,7 +1495,9 @@ class UnoGeneratorInternal<Theme extends object = object> {
     leftToRight: boolean,
     context: VariantContext<Theme>,
   ): VariantMatchedResult<Theme>[] | Promise<VariantMatchedResult<Theme>[]> {
-    const dispatch = getVariantDispatch(this.config)
+    const variantsList = this.config.variants
+    const variantsLen = variantsList.length
+    const dispatch = variantsLen > 4 ? getVariantDispatch(this.config) : undefined
     const [raw,, handlers, variants] = result
 
     if (dispatch?.hasHints) {
@@ -1405,8 +1543,6 @@ class UnoGeneratorInternal<Theme extends object = object> {
       return [result]
     }
 
-    const variantsList = this.config.variants
-    const variantsLen = variantsList.length
     let applied = true
     while (applied) {
       applied = false
@@ -1453,7 +1589,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
     if (!processed.length)
       return null
 
-    const dispatch = getVariantDispatch(this.config)
+    const dispatch = variantsLen > 4 ? getVariantDispatch(this.config) : undefined
     if (dispatch?.hasHints) {
       const code = processed.charCodeAt(0)
       const hasSep = hasAnySeparator(processed, dispatch)
@@ -1596,6 +1732,29 @@ class UnoGeneratorInternal<Theme extends object = object> {
     }
 
     const leftToRight = this.config.variantApplyOrder === 'left-to-right'
+
+    // Fast path for a single simple variant handler without a custom `handle`
+    if (variantHandlers.length === 1 && !leftToRight && !variantHandlers[0].handle) {
+      const v = variantHandlers[0]
+      const entries = v.body?.(parsed[2]) || parsed[2]
+      const baseSelector = toEscapedSelector(raw)
+      const selector = v.selector?.(baseSelector, entries) || baseSelector
+      const parents = Array.isArray(v.parent) ? v.parent : undefined
+      const parent = parents ? parents[0] : (v.parent as string | undefined)
+      const parentOrder = parents ? parents[1] : undefined
+      if (parent != null && parentOrder != null)
+        this.tokenProcessor.setParentOrder(parent, parentOrder)
+      const obj: UtilObject = {
+        selector,
+        entries,
+        parent,
+        layer: v.layer,
+        sort: v.sort,
+        noMerge: undefined,
+      }
+      return this.config.postprocess.length === 0 ? [obj] : this.runPostprocess(obj)
+    }
+
     const handlers = variantHandlers.length > 1
       ? variantHandlers.slice().sort((a, b) => (a.order || 0) - (b.order || 0))
       : variantHandlers
@@ -1809,7 +1968,62 @@ class UnoGeneratorInternal<Theme extends object = object> {
       }
     }
 
-    const dispatch = !shortcutPrefix ? getDynamicRuleDispatch(this.config) : undefined
+    const dispatch = (!shortcutPrefix && (this.config.rulesDynamic.length > 4 || this.tokenProcessor.cacheSize >= 4))
+      ? getDynamicRuleDispatch(this.config)
+      : undefined
+    if (dispatch?.smallRules) {
+      const small = dispatch.smallRules
+      const len = small.length
+      if (len === 0)
+        return undefined
+      const code = processed.length > 0 ? processed.charCodeAt(0) : -1
+      for (let i = 0; i < len; i++) {
+        const entry = small[i]
+        if (entry.charCode !== -1 && code !== entry.charCode)
+          continue
+        if (entry.prefix && !processed.startsWith(entry.prefix))
+          continue
+        if (entry.requiredSub && !processed.includes(entry.requiredSub))
+          continue
+
+        const rule = entry.rule
+        const [matcher, handler, meta] = rule
+        if (meta?.internal && !internal)
+          continue
+
+        let unprefixed = processed
+        if (meta?.prefix) {
+          const prefixes = toArray(meta.prefix)
+          const prefix = prefixes.find(p => processed.startsWith(p))
+          if (prefix == null)
+            continue
+          unprefixed = processed.slice(prefix.length)
+        }
+
+        const match = unprefixed.match(matcher)
+        if (!match)
+          continue
+
+        const result = handler(match, scopeContext)
+        if (!result)
+          continue
+
+        if (isThenable(result) || (typeof result !== 'string' && Symbol.asyncIterator in result)) {
+          return this.continueDynamicCompiledAsync(raw, processed, scopeContext, internal, small, i, rule, result)
+        }
+
+        let finalResult: any = result
+        if (typeof finalResult !== 'string' && !Array.isArray(finalResult) && Symbol.iterator in finalResult) {
+          finalResult = Array.from(finalResult).filter(notNull)
+        }
+
+        const resolvedResult = this.resolveCSSResult(raw, finalResult, rule, scopeContext)
+        if (resolvedResult)
+          return resolvedResult
+      }
+      return undefined
+    }
+
     if (dispatch) {
       const code = processed.length > 0 ? processed.charCodeAt(0) : -1
       const hasDash = processed.includes('-')
@@ -2483,11 +2697,11 @@ export class UnoGenerator<Theme extends object = object> extends UnoGeneratorInt
   }
 }
 
-export async function createGenerator<Theme extends object = object>(
+export function createGenerator<Theme extends object = object>(
   config?: UserConfig<Theme>,
   defaults?: UserConfigDefaults<Theme>,
 ): Promise<UnoGenerator<Theme>> {
-  return await UnoGeneratorInternal.create(config, defaults)
+  return UnoGeneratorInternal.create(config, defaults)
 }
 
 export const regexScopePlaceholder = /\s\$\$\s+/g

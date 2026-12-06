@@ -29,6 +29,16 @@ export interface VariantDispatch<Theme extends object = object> {
 
 const variantDispatchMap = new WeakMap<ResolvedConfig<any>, VariantDispatch<any>>()
 
+const NO_HINTS_DISPATCH: VariantDispatch<any> = {
+  hasHints: false,
+  hasDefaultSeparators: true,
+  separators: [':', '-'],
+  sepAscii: [],
+  noSepAscii: [],
+  sepOther: [],
+  noSepOther: [],
+}
+
 export function setVariantDispatch<Theme extends object>(
   config: ResolvedConfig<Theme>,
   dispatch: VariantDispatch<Theme>,
@@ -38,8 +48,13 @@ export function setVariantDispatch<Theme extends object>(
 
 export function getVariantDispatch<Theme extends object>(
   config: ResolvedConfig<Theme>,
-): VariantDispatch<Theme> | undefined {
-  return variantDispatchMap.get(config)
+): VariantDispatch<Theme> {
+  let dispatch = variantDispatchMap.get(config)
+  if (!dispatch) {
+    dispatch = createVariantDispatch(config.variants, config.separators)
+    variantDispatchMap.set(config, dispatch)
+  }
+  return dispatch
 }
 
 export function createVariantDispatch<Theme extends object>(
@@ -54,20 +69,11 @@ export function createVariantDispatch<Theme extends object>(
     }
   }
 
+  if (!hasHints)
+    return NO_HINTS_DISPATCH
+
   const hasDefaultSeparators = separators.length === 2
     && ((separators[0] === ':' && separators[1] === '-') || (separators[0] === '-' && separators[1] === ':'))
-
-  if (!hasHints) {
-    return {
-      hasHints: false,
-      hasDefaultSeparators,
-      separators,
-      sepAscii: [],
-      noSepAscii: [],
-      sepOther: [],
-      noSepOther: [],
-    }
-  }
 
   const sepAscii: CompiledVariant<Theme>[][] = Array.from({ length: 128 }, () => [])
   const noSepAscii: CompiledVariant<Theme>[][] = Array.from({ length: 128 }, () => [])

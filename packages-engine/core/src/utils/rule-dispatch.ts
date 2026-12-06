@@ -6,7 +6,16 @@ export interface CompiledDynamicRule<Theme extends object = object> {
   requiredSub?: string
 }
 
+export interface SmallDynamicRule<Theme extends object = object> {
+  rule: DynamicRule<Theme>
+  charCode: number // -1 if any char
+  prefix?: string
+  requiredSub?: string
+  requiresDash: boolean
+}
+
 export interface DynamicRuleDispatch<Theme extends object = object> {
+  smallRules?: SmallDynamicRule<Theme>[]
   asciiBuckets: (CompiledDynamicRule<Theme>[] | undefined)[]
   noDashAsciiBuckets: (CompiledDynamicRule<Theme>[] | undefined)[]
   otherBuckets: Map<number, CompiledDynamicRule<Theme>[]> | null
@@ -22,22 +31,8 @@ export interface CompiledShortcut {
   hasPrefix: boolean
 }
 
-const shortcutDispatchMap = new WeakMap<ResolvedConfig<any>, CompiledShortcut[]>()
-
-export function setShortcutDispatch<Theme extends object>(
-  config: ResolvedConfig<Theme>,
-  dispatch: CompiledShortcut[],
-) {
-  shortcutDispatchMap.set(config, dispatch)
-}
-
-export function getShortcutDispatch<Theme extends object>(
-  config: ResolvedConfig<Theme>,
-): CompiledShortcut[] | undefined {
-  return shortcutDispatchMap.get(config)
-}
-
 const dispatchMap = new WeakMap<ResolvedConfig<any>, DynamicRuleDispatch<any>>()
+const shortcutDispatchMap = new WeakMap<ResolvedConfig<any>, CompiledShortcut[]>()
 
 export function setDynamicRuleDispatch<Theme extends object>(
   config: ResolvedConfig<Theme>,
@@ -48,8 +43,31 @@ export function setDynamicRuleDispatch<Theme extends object>(
 
 export function getDynamicRuleDispatch<Theme extends object>(
   config: ResolvedConfig<Theme>,
-): DynamicRuleDispatch<Theme> | undefined {
-  return dispatchMap.get(config)
+): DynamicRuleDispatch<Theme> {
+  let dispatch = dispatchMap.get(config)
+  if (!dispatch) {
+    dispatch = createDynamicRuleDispatch(config.rulesDynamic)
+    dispatchMap.set(config, dispatch)
+  }
+  return dispatch
+}
+
+export function setShortcutDispatch<Theme extends object>(
+  config: ResolvedConfig<Theme>,
+  dispatch: CompiledShortcut[],
+) {
+  shortcutDispatchMap.set(config, dispatch)
+}
+
+export function getShortcutDispatch<Theme extends object>(
+  config: ResolvedConfig<Theme>,
+): CompiledShortcut[] {
+  let dispatch = shortcutDispatchMap.get(config)
+  if (!dispatch) {
+    dispatch = createShortcutDispatch(config.shortcuts)
+    shortcutDispatchMap.set(config, dispatch)
+  }
+  return dispatch
 }
 
 function addCharCode(code: number, ignoreCase: boolean, out: Set<number>) {
@@ -638,17 +656,66 @@ function tryFastLiteralStart(matcher: RegExp): { charCode: number, prefix?: stri
   return { charCode: c1, prefix }
 }
 
+const EMPTY_BUCKETS: (CompiledDynamicRule<any>[] | undefined)[] = []
+const EMPTY_WILDCARD: CompiledDynamicRule<any>[] = []
+
 export function createDynamicRuleDispatch<Theme extends object>(
   rules: readonly DynamicRule<Theme>[],
 ): DynamicRuleDispatch<Theme> {
-  const asciiBuckets: (CompiledDynamicRule<Theme>[] | undefined)[] = Array.from({ length: 128 })
-  const noDashAsciiBuckets: (CompiledDynamicRule<Theme>[] | undefined)[] = Array.from({ length: 128 })
+  const len = rules.length
+
+  // Small rule-set fast path: avoids allocating two 128-element bucket arrays
+  if (len <= 4) {
+    const smallRules: SmallDynamicRule<Theme>[] = Array.from({ length: len })
+    for (let i = 0; i < len; i++) {
+      const rule = rules[i]
+      const [matcher, , meta] = rule
+      if (meta?.prefix) {
+        smallRules[i] = { rule, charCode: -1, requiresDash: false }
+        continue
+      }
+      const fast = tryFastLiteralStart(matcher)
+      if (fast) {
+        smallRules[i] = {
+          rule,
+          charCode: fast.charCode,
+          prefix: fast.prefix,
+          requiresDash: fast.prefix ? fast.prefix.includes('-') : false,
+        }
+        continue
+      }
+      const chars = extractStartChars(matcher)
+      const { requiredSub, requiresDash } = extractRequiredLiteral(matcher)
+      const singleChar = chars && chars.size === 1 ? chars.values().next().value! : -1
+      const prefix = chars ? extractLiteralPrefix(matcher) : undefined
+      smallRules[i] = {
+        rule,
+        charCode: singleChar,
+        prefix,
+        requiredSub: prefix && requiredSub && prefix.includes(requiredSub) ? undefined : requiredSub,
+        requiresDash: requiresDash || (prefix != null && prefix.includes('-')),
+      }
+    }
+    return {
+      smallRules,
+      asciiBuckets: EMPTY_BUCKETS,
+      noDashAsciiBuckets: EMPTY_BUCKETS,
+      otherBuckets: null,
+      wildcard: EMPTY_WILDCARD,
+      noDashWildcard: EMPTY_WILDCARD,
+    }
+  }
+
+  // eslint-disable-next-line unicorn/no-new-array
+  const asciiBuckets: (CompiledDynamicRule<Theme>[] | undefined)[] = new Array(128)
+  // eslint-disable-next-line unicorn/no-new-array
+  const noDashAsciiBuckets: (CompiledDynamicRule<Theme>[] | undefined)[] = new Array(128)
   let otherBuckets: Map<number, CompiledDynamicRule<Theme>[]> | null = null
   const wildcard: CompiledDynamicRule<Theme>[] = []
   const noDashWildcard: CompiledDynamicRule<Theme>[] = []
 
-  const len = rules.length
-  const indexed: { compiled: CompiledDynamicRule<Theme>, singleChar: number, chars: Set<number> | null, requiresDash: boolean }[] = Array.from({ length: len })
+  // eslint-disable-next-line unicorn/no-new-array
+  const indexed: { compiled: CompiledDynamicRule<Theme>, singleChar: number, chars: Set<number> | null, requiresDash: boolean }[] = new Array(len)
   const usedAscii: number[] = []
   const usedOther = new Set<number>()
 
