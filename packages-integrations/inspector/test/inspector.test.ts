@@ -444,4 +444,13 @@ describe('inspector devframe', () => {
     expect(mutations[0].module).toBe(MODULE_ID)
     expect(mutations[1].module).toBe('')
   })
+
+  it('uses an inline SVG data URL from the local favicon instead of a remote URL', async () => {
+    const ctx = await prepareContext()
+    const inspector = createInspectorDevframe(ctx)
+
+    expect(typeof inspector.definition.icon).toBe('string')
+    expect(inspector.definition.icon).toMatch(/^data:image\/svg\+xml,/)
+    expect(decodeURIComponent(inspector.definition.icon as string)).toContain('<svg')
+  })
 })
