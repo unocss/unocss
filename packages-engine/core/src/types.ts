@@ -379,6 +379,36 @@ export interface VariantHandler {
 
 export type VariantFunction<Theme extends object = object> = (matcher: string, context: Readonly<VariantContext<Theme>>) => Awaitable<string | VariantHandler | VariantHandler[] | undefined>
 
+/**
+ * Optional prefilter hints used by the engine to skip invoking a variant's `match`
+ * function when a candidate token cannot possibly match.
+ *
+ * Hints must be sound (never reject a token that `match` would accept); omitting
+ * `compilerHint` always falls back to running `match` unconditionally.
+ */
+export interface VariantCompilerHint {
+  /**
+   * Allowed ASCII first characters of the candidate token.
+   */
+  startChars?: string
+  /**
+   * Exact literal prefix required at the start of the candidate token.
+   */
+  prefix?: string
+  /**
+   * Literal substring that must appear somewhere in the candidate token.
+   */
+  includes?: string
+  /**
+   * Candidate token must contain at least one of these literal substrings.
+   */
+  includesAny?: string[]
+  /**
+   * If true, the candidate token must contain at least one configured separator.
+   */
+  requiresSeparator?: boolean
+}
+
 export interface VariantObject<Theme extends object = object> {
   /**
    * The name of the variant.
@@ -404,6 +434,11 @@ export interface VariantObject<Theme extends object = object> {
    * Custom function for auto complete
    */
   autocomplete?: Arrayable<AutoCompleteFunction | AutoCompleteTemplate>
+
+  /**
+   * Optional prefilter hints for fast variant dispatch.
+   */
+  compilerHint?: VariantCompilerHint
 }
 
 export type Variant<Theme extends object = object> = VariantFunction<Theme> | VariantObject<Theme>

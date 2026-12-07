@@ -5,7 +5,7 @@ export function variantImportant(): VariantObject<Theme> {
   let re: RegExp
   return {
     name: 'important',
-    [Symbol.for('unocss.variant.hint')]: { includesAny: ['!', 'important'] },
+    compilerHint: { includesAny: ['!', 'important'] },
     match(matcher, ctx) {
       if (!re)
         re = new RegExp(`^(important(?:${ctx.generator.config.separators.join('|')})|!)`)

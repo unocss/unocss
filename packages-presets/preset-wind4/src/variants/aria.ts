@@ -5,7 +5,7 @@ import { h } from '../utils'
 
 export const variantAria: VariantObject<Theme> = {
   name: 'aria',
-  [Symbol.for('unocss.variant.hint')]: { prefix: 'aria-' },
+  compilerHint: { prefix: 'aria-' },
   match(matcher, ctx) {
     const variant = variantGetParameter('aria-', matcher, ctx.generator.config.separators)
     if (variant) {
@@ -26,7 +26,7 @@ export const variantAria: VariantObject<Theme> = {
 function taggedAria(tagName: string): Variant<Theme> {
   return {
     name: `${tagName}-aria`,
-    [Symbol.for('unocss.variant.hint')]: { prefix: `${tagName}-aria-` },
+    compilerHint: { prefix: `${tagName}-aria-` },
     match(matcher, ctx) {
       const variant = variantGetParameter(`${tagName}-aria-`, matcher, ctx.generator.config.separators)
       if (variant) {

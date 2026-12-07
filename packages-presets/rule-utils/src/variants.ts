@@ -2,7 +2,6 @@ import type { Arrayable, VariantContext, VariantHandlerContext, VariantObject } 
 import { toArray } from '@unocss/core'
 import { generateBreakpointMediaQuery, getBracket, resolveBreakpoints } from './utilities'
 
-const VARIANT_HINT_SYMBOL = Symbol.for('unocss.variant.hint')
 const sizePseudo = /(max|min)-\[([^\]]*)\]:/
 
 export function variantBreakpoints(themeKey: 'breakpoint' | 'breakpoints' = 'breakpoints'): VariantObject {
@@ -11,8 +10,9 @@ export function variantBreakpoints(themeKey: 'breakpoint' | 'breakpoints' = 'bre
   let cachedBreakpoints: { point: string, size: string }[] | undefined
   let cachedStartChars: Set<number> | undefined
 
-  return Object.assign<VariantObject, Record<symbol, any>>({
+  return {
     name: 'breakpoints',
+    compilerHint: { requiresSeparator: true },
     match(matcher, context) {
       if (matcher.includes('-[') && sizePseudo.test(matcher)) {
         const match = matcher.match(sizePseudo)!
@@ -82,7 +82,7 @@ export function variantBreakpoints(themeKey: 'breakpoint' | 'breakpoints' = 'bre
     },
     multiPass: true,
     autocomplete: `(at-|lt-|max-|)$${themeKey}:`,
-  }, { [VARIANT_HINT_SYMBOL]: { requiresSeparator: true } })
+  }
 }
 
 export function variantMatcher<T extends object = object>(name: string, handler: Arrayable<(input: VariantHandlerContext, ctx: VariantContext<T>) => Record<string, any>>, options: Omit<VariantObject<T>, 'match'> = {}): VariantObject<T> {
@@ -91,8 +91,9 @@ export function variantMatcher<T extends object = object>(name: string, handler:
   const handlerList = toArray(handler)
   const isSingle = handlerList.length === 1
   const singleHandler = handlerList[0]
-  return Object.assign<VariantObject<T>, Record<symbol, any>>({
+  return {
     name,
+    compilerHint: { prefix: name, requiresSeparator: true },
     match(input, ctx) {
       if (input.length <= nameLen || input.charCodeAt(0) !== firstCode || !input.startsWith(name))
         return
@@ -124,7 +125,7 @@ export function variantMatcher<T extends object = object>(name: string, handler:
       }
     },
     autocomplete: `${name}:`,
-  }, { [VARIANT_HINT_SYMBOL]: { prefix: name, requiresSeparator: true } })
+  }
 }
 
 /**
@@ -141,8 +142,9 @@ export function variantPrefix<T extends object = object>(input: VariantHandlerCo
 export function variantParentMatcher<T extends object = object>(name: string, parent: string): VariantObject<T> {
   const firstCode = name.charCodeAt(0)
   const nameLen = name.length
-  return Object.assign<VariantObject<T>, Record<symbol, any>>({
+  return {
     name,
+    compilerHint: { prefix: name, requiresSeparator: true },
     match(input, ctx) {
       if (input.length <= nameLen || input.charCodeAt(0) !== firstCode || !input.startsWith(name))
         return
@@ -162,7 +164,7 @@ export function variantParentMatcher<T extends object = object>(name: string, pa
       }
     },
     autocomplete: `${name}:`,
-  }, { [VARIANT_HINT_SYMBOL]: { prefix: name, requiresSeparator: true } })
+  }
 }
 
 export function variantGetBracket(prefix: string, matcher: string, separators: string[]): string[] | undefined {

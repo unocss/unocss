@@ -5,7 +5,7 @@ import { h } from '../utils'
 
 export const variantContainerQuery: VariantObject<Theme> = {
   name: '@',
-  [Symbol.for('unocss.variant.hint')]: { startChars: '@' },
+  compilerHint: { startChars: '@' },
   match(matcher, ctx) {
     if (matcher.startsWith('@container'))
       return

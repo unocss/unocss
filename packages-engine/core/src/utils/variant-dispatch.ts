@@ -1,15 +1,5 @@
 import type { ResolvedConfig, VariantObject } from '../types'
 
-export const VARIANT_HINT_SYMBOL = Symbol.for('unocss.variant.hint')
-
-export interface VariantHint {
-  startChars?: string
-  prefix?: string
-  includes?: string
-  includesAny?: string[]
-  requiresSeparator?: boolean
-}
-
 export interface CompiledVariant<Theme extends object = object> {
   variant: VariantObject<Theme>
   prefix?: string
@@ -63,7 +53,7 @@ export function createVariantDispatch<Theme extends object>(
 ): VariantDispatch<Theme> {
   let hasHints = false
   for (let i = 0; i < variants.length; i++) {
-    if ((variants[i] as any)[VARIANT_HINT_SYMBOL]) {
+    if (variants[i].compilerHint) {
       hasHints = true
       break
     }
@@ -82,7 +72,7 @@ export function createVariantDispatch<Theme extends object>(
 
   for (let i = 0; i < variants.length; i++) {
     const variant = variants[i]
-    const hint = (variant as any)[VARIANT_HINT_SYMBOL] as VariantHint | undefined
+    const hint = variant.compilerHint
     if (!hint) {
       const entry: CompiledVariant<Theme> = { variant }
       for (let c = 0; c < 128; c++) {

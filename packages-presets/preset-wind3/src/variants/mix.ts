@@ -70,7 +70,7 @@ export function variantColorMix<Theme extends object>(): VariantObject<Theme> {
   let re: RegExp
   return {
     name: 'mix',
-    [Symbol.for('unocss.variant.hint')]: { prefix: 'mix-', requiresSeparator: true },
+    compilerHint: { prefix: 'mix-', requiresSeparator: true },
     match(matcher, ctx) {
       if (!re)
         re = new RegExp(`^mix-(tint|shade|shift)-(-?\\d{1,3})(?:${ctx.generator.config.separators.join('|')})`)

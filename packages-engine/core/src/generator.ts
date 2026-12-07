@@ -2697,7 +2697,7 @@ export class UnoGenerator<Theme extends object = object> extends UnoGeneratorInt
   }
 }
 
-export function createGenerator<Theme extends object = object>(
+export async function createGenerator<Theme extends object = object>(
   config?: UserConfig<Theme>,
   defaults?: UserConfigDefaults<Theme>,
 ): Promise<UnoGenerator<Theme>> {

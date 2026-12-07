@@ -1,4 +1,4 @@
-import type { ParsedUtil, RawUtil, StringifiedUtil, Variant, VariantObject } from '../types'
+import type { ParsedUtil, RawUtil, StringifiedUtil, Variant, VariantCompilerHint, VariantObject } from '../types'
 
 export const attributifyRE = /^\[(.+?)~?="(.*)"\]$/
 export const cssIdRE = /\.(css|postcss|sass|scss|less|stylus|styl)($|\?)/
@@ -27,15 +27,12 @@ export function isValidSelector(selector = ''): selector is string {
   return validateFilterRE.test(selector)
 }
 
-const VARIANT_HINT_SYMBOL = Symbol.for('unocss.variant.hint')
-
 export function normalizeVariant(variant: Variant<any>): VariantObject<any> {
   if (typeof variant === 'function') {
-    const obj: VariantObject<any> = { match: variant }
-    const hint = (variant as any)[VARIANT_HINT_SYMBOL]
-    if (hint)
-      (obj as any)[VARIANT_HINT_SYMBOL] = hint
-    return obj
+    const compilerHint = (variant as { compilerHint?: VariantCompilerHint }).compilerHint
+    return compilerHint
+      ? { match: variant, compilerHint }
+      : { match: variant }
   }
   return variant
 }

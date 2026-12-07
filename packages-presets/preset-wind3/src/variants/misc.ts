@@ -17,7 +17,7 @@ export const variantSpaceAndDivide: Variant = Object.assign(
       }
     }
   },
-  { [Symbol.for('unocss.variant.hint')]: { includesAny: ['space-', 'divide-'], requiresSeparator: true } },
+  { compilerHint: { includesAny: ['space-', 'divide-'], requiresSeparator: true } },
 )
 
 export const variantStickyHover: Variant[] = [

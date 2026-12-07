@@ -17,7 +17,7 @@ export const placeholderModifier: VariantFunction = Object.assign(
       }
     }
   },
-  { [Symbol.for('unocss.variant.hint')]: { includes: 'placeholder-', requiresSeparator: true } },
+  { compilerHint: { includes: 'placeholder-', requiresSeparator: true } },
 )
 
 function hasOpacityValue(body: string) {

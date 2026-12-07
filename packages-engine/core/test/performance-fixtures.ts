@@ -1,7 +1,5 @@
 import type { DynamicRule, Rule, Shortcut, UserConfig, Variant } from '@unocss/core'
 
-const VARIANT_HINT_SYMBOL = Symbol.for('unocss.variant.hint')
-
 const matchedToken = (index: number) => `matched-${index}`
 
 function createTokens(size: number) {
@@ -77,8 +75,9 @@ const presetScaleDynamicRules: DynamicRule[] = Array.from({ length: 180 }, (_, i
 const presetScaleVariants: Variant[] = Array.from({ length: 36 }, (_, i) => {
   const prefix = `v${i}:`
   const isMedia = i % 3 === 0
-  return Object.assign({
+  return {
     name: `v${i}`,
+    compilerHint: { prefix, requiresSeparator: true },
     match(matcher: string) {
       if (!matcher.startsWith(prefix))
         return
@@ -87,7 +86,7 @@ const presetScaleVariants: Variant[] = Array.from({ length: 36 }, (_, i) => {
         ? { matcher: rest, parent: `@media (min-width: ${400 + i * 20}px)` }
         : { matcher: rest, selector: (s: string) => `${s}:is(.v${i})` }
     },
-  }, { [VARIANT_HINT_SYMBOL]: { prefix, requiresSeparator: true } })
+  }
 })
 
 const presetScaleShortcuts: Shortcut[] = [
@@ -127,22 +126,24 @@ export const cssSerializationProfile: UserConfig = {
     [/^util-(\d+)$/, ([, n]: RegExpMatchArray) => ({ margin: `${n}px` })],
   ],
   variants: [
-    Object.assign({
+    {
       name: 'md',
+      compilerHint: { prefix: 'md:', requiresSeparator: true },
       match(matcher: string) {
         if (!matcher.startsWith('md:'))
           return
         return { matcher: matcher.slice(3), parent: '@media (min-width: 768px)' }
       },
-    }, { [VARIANT_HINT_SYMBOL]: { prefix: 'md:', requiresSeparator: true } }),
-    Object.assign({
+    },
+    {
       name: 'lg',
+      compilerHint: { prefix: 'lg:', requiresSeparator: true },
       match(matcher: string) {
         if (!matcher.startsWith('lg:'))
           return
         return { matcher: matcher.slice(3), parent: '@media (min-width: 1024px)' }
       },
-    }, { [VARIANT_HINT_SYMBOL]: { prefix: 'lg:', requiresSeparator: true } }),
+    },
   ],
 }
 
