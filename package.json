@@ -1,9 +1,9 @@
 {
   "name": "@unocss/monorepo",
   "type": "module",
-  "version": "66.12.0",
+  "version": "66.13.1",
   "private": true,
-  "packageManager": "pnpm@12.16.1",
+  "packageManager": "pnpm@12.26.0",
   "engines": {
     "node": ">=24"
   },
@@ -68,6 +68,7 @@
     "rollup": "catalog:build",
     "simple-git-hooks": "catalog:utils",
     "svelte-eslint-parser": "catalog:eslint",
+    "tailwindcss": "catalog:testing",
     "taze": "catalog:utils",
     "tinyexec": "catalog:utils",
     "tinyglobby": "catalog:utils",
