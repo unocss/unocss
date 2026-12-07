@@ -6,7 +6,7 @@ import { gzipSync } from 'node:zlib'
 import { createAutocomplete } from '@unocss/autocomplete'
 import { BetterMap, CountableSet, toArray } from '@unocss/core'
 import { defineRpcFunction } from 'devframe/rpc'
-import { SKIP_COMMENT_RE } from '#integration/constants'
+import { stripExtractIgnored } from '#integration/utils'
 import { analyzer } from './analyzer'
 import { createDocsEngine } from './docs'
 
@@ -82,7 +82,7 @@ export function createRpcFunctions(ctx: UnocssPluginContext) {
           return null
 
         const tokens = new CountableSet<string>()
-        await ctx.uno.applyExtractors(code.replace(SKIP_COMMENT_RE, ''), id, tokens)
+        await ctx.uno.applyExtractors(stripExtractIgnored(code, id), id, tokens)
 
         const result = await ctx.uno.generate(tokens, { id, extendedInfo: true, preflights: false })
         const analyzed = await analyzer(new BetterMap([[id, code]]), ctx)

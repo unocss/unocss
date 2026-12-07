@@ -27,15 +27,15 @@
   width: 100%;
 }
 #app :is(#nprogress .bar) {
+  --un-bg-opacity: 1;
+  background-color: rgb(168 85 247 / var(--un-bg-opacity));
+  --un-bg-opacity: 0.75;
+}
+#app :is(#nprogress .bar) {
   z-index: 1031;
 }
 #app :is(#nprogress .bar) {
   height: 2px;
-}
-#app :is(#nprogress .bar) {
-  --un-bg-opacity: 1;
-  background-color: rgb(168 85 247 / var(--un-bg-opacity));
-  --un-bg-opacity: 0.75;
 }
 #app :is(.hover-transform:hover) {
   --un-translate-y: -1px;

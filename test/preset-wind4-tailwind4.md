@@ -24,7 +24,7 @@ The upstream groups include directional forms, compound variants, sorting, and c
 Related groups can share a parameterized assertion block. No group is omitted because Wind4 does not support it.
 Skipped Wind4 tests retain their assertions. Their Tailwind reference checks remain active.
 Rejected-utility cases require that both compilers emit no declarations for values that Tailwind rejects.
-The focused suite has 789 passing tests and 38 skipped Wind4 contracts.
+The focused suite has 798 passing tests and 35 skipped Wind4 contracts.
 
 ## Coverage matrix
 
@@ -62,7 +62,6 @@ No implementation changes are part of this suite.
 | ------------------------------ | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | Missing utility                | `font-features-["smcp"]`                                          | Wind4 does not emit `font-feature-settings` for this utility. An arbitrary CSS property remains available.                              |
 | Syntax difference              | `scroll-ms`, `scroll-me`, `scroll-ps`, `scroll-pe`                | Wind4 uses `scroll-mis`, `scroll-mie`, `scroll-pis`, and `scroll-pie`. Active tests cover those equivalents.                            |
-| Syntax difference              | `only:flex`                                                       | Wind4 uses `only-child` instead of Tailwind's `only` alias.                                                                             |
 | Boundary difference            | `max-[900px]`                                                     | Wind4 includes 900px through `max-width`. Tailwind excludes it through `width < 900px`.                                                 |
 | Missing composition utilities  | `translate-3d`, `scale-3d`                                        | Wind4 does not emit the three-axis consumer. Individual axis utilities have active tests.                                               |
 | Pseudo-element difference      | `before:flex`, `after:flex`                                       | Wind4 does not insert default content. Explicit content has active tests.                                                               |

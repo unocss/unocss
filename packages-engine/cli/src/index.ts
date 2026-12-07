@@ -11,7 +11,7 @@ import { glob } from 'tinyglobby'
 import { SKIP_COMMENT_RE } from '#integration/constants'
 import { createContext } from '#integration/context'
 import { applyTransformers } from '#integration/transformers'
-import { hash } from '#integration/utils'
+import { hash, stripExtractIgnored } from '#integration/utils'
 import { version } from '../package.json'
 import { debugDetailsTable } from './debug'
 import { handleError, PrettyError } from './errors'
@@ -319,7 +319,7 @@ async function generateSingle(options: ResolvedCliOptions, outFile: string, file
     }
     else {
       (await ctx.uno.generate(
-        input,
+        stripExtractIgnored(input, file.id),
         {
           preflights: false,
           minify: true,
