@@ -1,4 +1,5 @@
 import type { GenerateResult, UnocssPluginContext } from '@unocss/core'
+import type { FSWatcher } from 'chokidar'
 import type { Plugin, ResolvedConfig, Rollup } from 'vite'
 import type { VitePluginConfig } from '../../types'
 import { Buffer } from 'node:buffer'
@@ -19,6 +20,7 @@ export function GlobalModeBuildPlugin(ctx: UnocssPluginContext<VitePluginConfig>
   const resolveContexts = new Map<string, Rollup.PluginContext>()
   const unocssImporters = new Set<string>()
   let viteConfig: ResolvedConfig
+  let contentWatcher: FSWatcher | undefined
 
   // use maps to differentiate multiple build. using outDir as key
   const cssPostPlugins = new Map<string | undefined, Plugin | undefined>()
@@ -194,7 +196,17 @@ export function GlobalModeBuildPlugin(ctx: UnocssPluginContext<VitePluginConfig>
         viteConfig = config
       },
       buildStart() {
-        tasks.push(setupContentExtractor(ctx, viteConfig.mode !== 'test' && viteConfig.command === 'serve'))
+        tasks.push(setupContentExtractor(
+          ctx,
+          viteConfig.mode !== 'test' && viteConfig.command === 'serve',
+          (watcher) => {
+            contentWatcher = watcher
+          },
+        ))
+      },
+      closeBundle() {
+        contentWatcher?.close()
+        contentWatcher = undefined
       },
     },
     {
