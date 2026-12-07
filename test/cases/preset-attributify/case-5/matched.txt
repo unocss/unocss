@@ -1,5 +1,5 @@
-absolute
 text-red
-[bottom-5=""]
-[top-5=""]
 [text~="green"]
+[bottom-5=""]
+absolute
+[top-5=""]
