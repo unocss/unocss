@@ -1,6 +1,7 @@
 import type { UnocssPluginContext } from '@unocss/core'
 import type { Plugin } from 'vite'
 import { resolveId } from '#integration/layers'
+import { stripExtractIgnored } from '#integration/utils'
 import { toViteVirtualId } from '../virtual'
 
 const EMPTY_ENTRY_ID = toViteVirtualId('unocss:chunk-empty-entry')
@@ -57,7 +58,7 @@ export function ChunkModeBuildPlugin(ctx: UnocssPluginContext): Plugin {
     },
     async transformIndexHtml(code) {
       await ctx.ready
-      const { css } = await ctx.uno.generate(code)
+      const { css } = await ctx.uno.generate(stripExtractIgnored(code, 'index.html'))
 
       if (css)
         return [{ tag: 'style', children: css, injectTo: 'head' }]
