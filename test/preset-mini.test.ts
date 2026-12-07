@@ -131,6 +131,9 @@ describe('preset-mini', () => {
     const { css, matched } = await uno.generate(code, { preflights: false })
 
     expect(Array.from(matched)).toEqual([
+      'placeholder-opacity-10',
+      'placeholder-op90',
+      'hover:placeholder-op90',
       'supports-[display:grid]:grid',
       'supports-[not(display:grid)]:block',
       'supports-[not(container-type:inline-size)]:md:grid-cols-2',
@@ -148,9 +151,6 @@ describe('preset-mini', () => {
       'max-h-lvh',
       'data-[foo=x]:text-green-600',
       'data-[foo=x]:data-[bar=y]:text-green-600',
-      'placeholder-opacity-10',
-      'placeholder-op90',
-      'hover:placeholder-op90',
     ])
     expect(css).toMatchInlineSnapshot(`
       "/* layer: default */
@@ -608,6 +608,25 @@ describe('preset-mini', () => {
     `)
   })
 
+  it('quotes attribute values that are not identifiers (#5449)', async () => {
+    const { css } = await uno.generate([
+      'data-[spacing=0]:ml-1',
+      'data-[spacing=\'0\']:ml-2',
+      'data-[state=open]:ml-3',
+      'aria-[level=2]:ml-4',
+      'group-data-[size^=1]:ml-5',
+    ], { preflights: false })
+
+    expect(css).toMatchInlineSnapshot(`
+      "/* layer: default */
+      .aria-\\[level\\=2\\]\\:ml-4[aria-level="2"]{margin-left:1rem;}
+      .data-\\[spacing\\=\\'0\\'\\]\\:ml-2[data-spacing='0']{margin-left:0.5rem;}
+      .data-\\[spacing\\=0\\]\\:ml-1[data-spacing="0"]{margin-left:0.25rem;}
+      .data-\\[state\\=open\\]\\:ml-3[data-state=open]{margin-left:0.75rem;}
+      .group[data-size^="1"] .group-data-\\[size\\^\\=1\\]\\:ml-5{margin-left:1.25rem;}"
+    `)
+  })
+
   it('nested tagged variants', async () => {
     const uno = await createGenerator({
       presets: [
@@ -774,5 +793,66 @@ describe('preset-mini', () => {
       }
       "
     `)
+  })
+
+  it('respects variant order around `*` child combinator', async () => {
+    const uno = await createGenerator({
+      mergeSelectors: false,
+      presets: [presetMini()],
+      shortcuts: {
+        'child-last': '*:last:p-2',
+        'child-pad': '*:p-2',
+      },
+    })
+
+    const { css } = await uno.generate([
+      '*:last:p-2',
+      'last:*:p-2',
+      '*:hover:p-2',
+      'hover:*:p-2',
+      'hover:*:focus:p-2',
+      '[@media(print)]:*:last:p-2',
+      'dark:*:last:p-2',
+      'dark:last:*:p-2',
+      'hover:*:active:*:focus:p-2',
+      '*:data-[avatar]:rounded',
+      'data-[avatar]:*:rounded',
+      'child-last',
+      'hover:child-pad',
+    ], { preflights: false })
+
+    expect(css).toContain(`.${escapeSelector('*:last:p-2')} > *:last-child{padding:0.5rem;}`)
+    expect(css).toContain(`.${escapeSelector('last:*:p-2')}:last-child > *{padding:0.5rem;}`)
+    expect(css).toContain(`.${escapeSelector('*:hover:p-2')} > *:hover{padding:0.5rem;}`)
+    expect(css).toContain(`.${escapeSelector('hover:*:p-2')}:hover > *{padding:0.5rem;}`)
+    expect(css).toContain(`.${escapeSelector('hover:*:focus:p-2')}:hover > *:focus{padding:0.5rem;}`)
+    expect(css).toContain(`@media(print){\n.${escapeSelector('[@media(print)]:*:last:p-2')} > *:last-child{padding:0.5rem;}\n}`)
+    expect(css).toContain(`.dark .${escapeSelector('dark:*:last:p-2')} > *:last-child{padding:0.5rem;}`)
+    expect(css).toContain(`.dark .${escapeSelector('dark:last:*:p-2')}:last-child > *{padding:0.5rem;}`)
+    expect(css).toContain(`.${escapeSelector('hover:*:active:*:focus:p-2')}:hover > *:active > *:focus{padding:0.5rem;}`)
+    expect(css).toContain(`.${escapeSelector('*:data-[avatar]:rounded')} > *[data-avatar]{border-radius:0.25rem;}`)
+    expect(css).toContain(`.${escapeSelector('data-[avatar]:*:rounded')}[data-avatar] > *{border-radius:0.25rem;}`)
+    expect(css).toContain(`.child-last > *:last-child{padding:0.5rem;}`)
+    expect(css).toContain(`.hover\\:child-pad:hover > *{padding:0.5rem;}`)
+  })
+
+  it('respects variant order around `*` child combinator in `left-to-right` mode', async () => {
+    const uno = await createGenerator({
+      mergeSelectors: false,
+      presets: [presetMini()],
+      variantApplyOrder: 'left-to-right',
+    })
+
+    const { css } = await uno.generate([
+      '*:last:p-2',
+      'last:*:p-2',
+      'hover:*:focus:p-2',
+      '[@media(print)]:*:last:p-2',
+    ], { preflights: false })
+
+    expect(css).toContain(`.${escapeSelector('*:last:p-2')} > *:last-child{padding:0.5rem;}`)
+    expect(css).toContain(`.${escapeSelector('last:*:p-2')}:last-child > *{padding:0.5rem;}`)
+    expect(css).toContain(`.${escapeSelector('hover:*:focus:p-2')}:hover > *:focus{padding:0.5rem;}`)
+    expect(css).toContain(`@media(print){\n.${escapeSelector('[@media(print)]:*:last:p-2')} > *:last-child{padding:0.5rem;}\n}`)
   })
 })

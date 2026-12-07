@@ -35,15 +35,25 @@ export function notLastChildSelectorVariant(s: string): VariantHandler {
   return {
     matcher: s,
     order: 1,
-    handle: (input, next) => next({
-      ...input,
-      // Keep the whole selector, including prefixes added by variants such as
-      // `peer-*` and `group-*`, inside the `:where()`: the child combinator has
-      // to apply to the utility element, not to the prefix.
-      parent: `${input.parent ? `${input.parent} $$ ` : ''}${input.prefix}${input.selector}`,
-      prefix: '',
-      selector: ':where(&>:not(:last-child))',
-    }),
+    handle: (input, next) => {
+      // Ancestor prefixes, such as `dark:` or `rtl:`, are separated from the
+      // element by a scope placeholder. They stay outside the `:where()` so
+      // their specificity still beats a later rule on the same element.
+      const scopeIndex = input.prefix.lastIndexOf(' $$ ')
+      const ancestorPrefix = scopeIndex === -1 ? '' : input.prefix.slice(0, scopeIndex + 4)
+      const elementPrefix = scopeIndex === -1 ? input.prefix : input.prefix.slice(scopeIndex + 4)
+
+      return next({
+        ...input,
+        // Prefixes added by variants such as `peer-*` and `group-*` apply to
+        // the utility element itself, so they belong inside the `:where()`
+        // together with the selector: the child combinator has to apply to the
+        // utility element, not to the prefix.
+        parent: `${input.parent ? `${input.parent} $$ ` : ''}${elementPrefix}${input.selector}`,
+        prefix: ancestorPrefix,
+        selector: ':where(&>:not(:last-child))',
+      })
+    },
   }
 }
 

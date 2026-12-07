@@ -108,7 +108,6 @@ describe('preset-wind4', () => {
         "border-spacing-none",
         "divide-inline-$variable",
         "uno-layer-_pre:contrast-less:bg-gray-3",
-        "data-dropdown:ring-green",
         "mask-tb",
       ]
     `)
@@ -140,6 +139,41 @@ describe('preset-wind4', () => {
     expect(css).toContain('background-blend-mode:unset')
     expect(css).toContain('mix-blend-mode:revert')
     expect(css).toContain('mix-blend-mode:unset')
+  })
+
+  it('sorts max-width container queries before min-width ones, with theme keys largest first', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4({ preflights: { reset: false } }),
+      ],
+    })
+
+    const { css } = await uno.generate('@lg:flex @sm:flex @max-sm:flex @min-md:flex @max-lg:flex @max-[500px]:flex', { preflights: false })
+
+    const blocks = [
+      '@container (width < 32rem){',
+      '@container (width < 24rem){',
+      '@container (width < 500px){',
+      '@container (width >= 24rem){',
+      '@container (width >= 28rem){',
+      '@container (width >= 32rem){',
+    ].map(block => css.indexOf(block))
+    expect(blocks).not.toContain(-1)
+    expect(blocks).toEqual([...blocks].sort((a, b) => a - b))
+  })
+
+  it('keeps max-[...] as a media query when container queries are matched first', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4({ preflights: { reset: false } }),
+      ],
+    })
+
+    const { css } = await uno.generate('max-[500px]:flex hover:max-[500px]:flex', { preflights: false })
+
+    expect(css).toContain('@media (max-width: 500px){')
+    expect(css).toContain(`.${escapeSelector('hover:max-[500px]:flex')}:hover{display:flex;}`)
+    expect(css).not.toContain('@container')
   })
 
   it('scrollbar gutter utilities', async () => {
@@ -960,13 +994,6 @@ describe('preset-wind4', () => {
         }
       }
       @media (min-width: 48rem) {
-        @media (max-width: calc(64rem - 0.1px)) {
-          .md\\:lt-lg\\:p-2 {
-            padding: calc(var(--spacing) * 2);
-          }
-        }
-      }
-      @media (min-width: 48rem) {
         @starting-style {
           .md\\:starting\\:opacity-0 {
             opacity: 0%;
@@ -988,6 +1015,13 @@ describe('preset-wind4', () => {
         @media (min-width: 48rem) {
           .md\\:gridp {
             padding: 20px;
+          }
+        }
+      }
+      @media (min-width: 48rem) {
+        @media (max-width: calc(64rem - 0.1px)) {
+          .md\\:lt-lg\\:p-2 {
+            padding: calc(var(--spacing) * 2);
           }
         }
       }
@@ -1157,6 +1191,118 @@ describe('preset-wind4', () => {
         }
       }
       "
+    `)
+  })
+
+  it('dark class variants keep ancestor specificity on divide and space', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4({
+          preflights: { reset: false },
+        }),
+      ],
+    })
+
+    const { css } = await uno.generate([
+      'divide-neutral-200',
+      'dark:divide-neutral-800',
+      'dark:peer-checked:space-x-8',
+    ])
+
+    const prettified = await prettier.format(css, {
+      parser: 'css',
+      plugins: [parserCSS],
+    })
+
+    expect(prettified).toMatchInlineSnapshot(`
+      "/* layer: properties */
+      @supports ((-webkit-hyphens: none) and (not (margin-trim: inline))) or
+        ((-moz-orient: inline) and (not (color: rgb(from red r g b)))) {
+        *,
+        ::before,
+        ::after,
+        ::backdrop {
+          --un-divide-opacity: 100%;
+          --un-space-x-reverse: initial;
+        }
+      }
+      @property --un-space-x-reverse {
+        syntax: "*";
+        inherits: false;
+        initial-value: 0;
+      }
+      @property --un-divide-opacity {
+        syntax: "<percentage>";
+        inherits: false;
+        initial-value: 100%;
+      }
+      /* layer: theme */
+      :root,
+      :host {
+        --colors-neutral-200: oklch(92.2% 0 0);
+        --colors-neutral-800: oklch(26.9% 0 0);
+        --spacing: 0.25rem;
+      }
+      /* layer: default */
+      .dark\\:divide-neutral-800 {
+        .dark :where(& > :not(:last-child)) {
+          border-color: color-mix(
+            in srgb,
+            var(--colors-neutral-800) var(--un-divide-opacity),
+            transparent
+          );
+        }
+      }
+      .divide-neutral-200 {
+        :where(& > :not(:last-child)) {
+          border-color: color-mix(
+            in srgb,
+            var(--colors-neutral-200) var(--un-divide-opacity),
+            transparent
+          );
+        }
+      }
+      .peer:checked ~ .dark\\:peer-checked\\:space-x-8 {
+        .dark :where(& > :not(:last-child)) {
+          --un-space-x-reverse: 0;
+          margin-inline-start: calc(
+            calc(var(--spacing) * 8) * var(--un-space-x-reverse)
+          );
+          margin-inline-end: calc(
+            calc(var(--spacing) * 8) * calc(1 - var(--un-space-x-reverse))
+          );
+        }
+      }
+      "
+    `)
+  })
+
+  it('quotes attribute values that are not identifiers (#5449)', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4({
+          preflights: { reset: false },
+        }),
+      ],
+    })
+
+    const { css } = await uno.generate([
+      'data-[spacing=0]:flex',
+      'data-[state=open]:flex',
+      'aria-[level=2]:flex',
+      'group-data-[spacing=0]:flex',
+      'not-data-[spacing=0]:flex',
+    ], { preflights: false })
+
+    expect(css).toMatchInlineSnapshot(`
+      "/* layer: default */
+      .aria-\\[level\\=2\\]\\:flex[aria-level="2"],
+      .data-\\[spacing\\=0\\]\\:flex[data-spacing="0"],
+      .data-\\[state\\=open\\]\\:flex[data-state=open],
+      .not-data-\\[spacing\\=0\\]\\:flex:not([data-spacing="0"]){display:flex;}
+      .group-data-\\[spacing\\=0\\]\\:flex{
+      &:is(:where(.group)[data-spacing="0"] *){display:flex;}
+      }"
     `)
   })
 

@@ -11,39 +11,6 @@ export function resolveShortcuts<Theme extends object = object>(shortcuts: UserS
   })
 }
 
-function createDynamicRuleFilters<Theme extends object>(rules: readonly DynamicRule<Theme>[]) {
-  const filterSources = new Map<string, string[]>()
-  const fallback: DynamicRule<Theme>[] = []
-
-  for (const rule of rules) {
-    const [matcher, , meta] = rule
-    // These patterns cannot be safely embedded into a larger alternation.
-    if (meta?.prefix || matcher.global || matcher.sticky || /\\(?:[1-9]|k<)|\(\?</.test(matcher.source)) {
-      fallback.push(rule)
-      continue
-    }
-    const sources = filterSources.get(matcher.flags) ?? []
-    sources.push(`(?:${matcher.source})`)
-    filterSources.set(matcher.flags, sources)
-  }
-
-  try {
-    return {
-      fallback,
-      filters: Array.from(
-        filterSources,
-        ([flags, sources]) => new RegExp(sources.join('|'), flags),
-      ),
-    }
-  }
-  catch {
-    return {
-      fallback: [...rules],
-      filters: [],
-    }
-  }
-}
-
 const __RESOLVED = '_uno_resolved'
 
 /**
@@ -169,43 +136,70 @@ export async function resolveConfig<Theme extends object = object>(
   defaults: UserConfigDefaults<Theme> = {},
 ): Promise<ResolvedConfig<Theme>> {
   const config = Object.assign({}, defaults, userConfig) as UserConfigDefaults<Theme>
-  const rawPresets = uniqueBy(
-    (await Promise.all((config.presets || []).flatMap(toArray).flatMap(resolvePresets))).flat(),
-    (a, b) => a.name === b.name,
-  )
+  const hasPresets = config.presets != null && config.presets.length > 0
 
-  const sortedPresets = [
-    ...rawPresets.filter(p => p.enforce === 'pre'),
-    ...rawPresets.filter(p => !p.enforce),
-    ...rawPresets.filter(p => p.enforce === 'post'),
-  ]
+  let sortedPresets: Preset<Theme>[]
+  let sources: (Preset<Theme> | UserConfigDefaults<Theme>)[]
+  let sourcesReversed: (Preset<Theme> | UserConfigDefaults<Theme>)[]
 
-  const sources = [
-    ...sortedPresets,
-    config,
-  ]
-  const sourcesReversed = [...sources].reverse()
+  if (hasPresets) {
+    const rawPresets = uniqueBy(
+      (await Promise.all(config.presets!.flatMap(toArray).flatMap(resolvePresets))).flat(),
+      (a, b) => a.name === b.name,
+    )
+    sortedPresets = [
+      ...rawPresets.filter(p => p.enforce === 'pre'),
+      ...rawPresets.filter(p => !p.enforce),
+      ...rawPresets.filter(p => p.enforce === 'post'),
+    ]
+    sources = [...sortedPresets, config]
+    sourcesReversed = [...sources].reverse()
+  }
+  else {
+    sortedPresets = []
+    sources = [config]
+    sourcesReversed = sources
+  }
 
-  const layers = Object.assign({}, DEFAULT_LAYERS, ...sources.map(i => i.layers))
+  const singleSource = !hasPresets
+  const layers = singleSource
+    ? (config.layers ? Object.assign({}, DEFAULT_LAYERS, config.layers) : { ...DEFAULT_LAYERS })
+    : Object.assign({}, DEFAULT_LAYERS, ...sources.map(i => i.layers))
 
   function getMerged<T extends 'rules' | 'blocklist' | 'variants' | 'extractors' | 'shortcuts' | 'preflights' | 'preprocess' | 'postprocess' | 'extendTheme' | 'safelist' | 'separators' | 'content' | 'transformers' | 'processors'>(key: T): ToArray<Required<UserConfig<Theme>>[T]> {
+    if (singleSource) {
+      const val = config[key]
+      if (!val)
+        return [] as any
+      if (Array.isArray(val)) {
+        const len = val.length
+        if (len === 0)
+          return [] as any
+        if (len === 1)
+          return [val[0]] as any
+        if (len === 2)
+          return (val[0] === val[1] ? [val[0]] : [val[0], val[1]]) as any
+        return uniq(val) as any
+      }
+      return [val] as any
+    }
     return uniq(sources.flatMap(p => toArray(p[key] || []) as any[])) as any
   }
 
   const extractors = getMerged('extractors')
-  let extractorDefault = sourcesReversed
-    .find(i => i.extractorDefault !== undefined)
-    ?.extractorDefault
+  let extractorDefault = singleSource
+    ? config.extractorDefault
+    : sourcesReversed.find(i => i.extractorDefault !== undefined)?.extractorDefault
   if (extractorDefault === undefined)
     extractorDefault = extractorSplit
   if (extractorDefault && !extractors.includes(extractorDefault))
     extractors.unshift(extractorDefault)
+  if (extractors.length > 1)
+    extractors.sort((a, b) => (a.order || 0) - (b.order || 0))
 
-  extractors.sort((a, b) => (a.order || 0) - (b.order || 0))
-
-  const variantApplyOrder = sourcesReversed
-    .find(i => i.variantApplyOrder !== undefined)
-    ?.variantApplyOrder ?? 'right-to-left'
+  const variantApplyOrder = (singleSource
+    ? config.variantApplyOrder
+    : sourcesReversed.find(i => i.variantApplyOrder !== undefined)?.variantApplyOrder) ?? 'right-to-left'
 
   const cssVarShorthand = sourcesReversed
     .find(i => i.cssVarShorthand !== undefined)
@@ -216,16 +210,24 @@ export async function resolveConfig<Theme extends object = object>(
   const rulesStaticMap: ResolvedConfig<Theme>['rulesStaticMap'] = {}
   const rulesDynamic: DynamicRule<Theme>[] = []
 
-  for (const [index, rule] of rules.entries()) {
+  for (let index = 0; index < rulesSize; index++) {
+    const rule = rules[index]
     const meta = rule[2] ?? (rule[2] = {})
     meta.__index = index
 
     if (isStaticRule(rule)) {
       // Put static rules into the map for faster lookup
-      const prefixes = toArray(meta.prefix ?? '')
-      prefixes.forEach((prefix) => {
-        rulesStaticMap[prefix + rule[0]] = rule
-      })
+      const prefixOpt = meta.prefix
+      if (prefixOpt == null) {
+        rulesStaticMap[rule[0]] = rule
+      }
+      else if (Array.isArray(prefixOpt)) {
+        for (let p = 0; p < prefixOpt.length; p++)
+          rulesStaticMap[prefixOpt[p] + rule[0]] = rule
+      }
+      else {
+        rulesStaticMap[prefixOpt + rule[0]] = rule
+      }
     }
     else {
       rulesDynamic.push(rule)
@@ -234,19 +236,39 @@ export async function resolveConfig<Theme extends object = object>(
 
   rulesDynamic.reverse()
 
-  const autocomplete = {
-    templates: uniq(sources.flatMap(p => toArray(p.autocomplete?.templates))),
-    extractors: sources.flatMap(p => toArray(p.autocomplete?.extractors))
-      .sort((a, b) => (a.order || 0) - (b.order || 0)),
-    shorthands: mergeAutocompleteShorthands(sources.map(p => p.autocomplete?.shorthands || {})),
-  }
+  const autocomplete = singleSource && !config.autocomplete
+    ? { templates: [], extractors: [], shorthands: {} }
+    : {
+        templates: uniq(sources.flatMap(p => toArray(p.autocomplete?.templates))),
+        extractors: sources.flatMap(p => toArray(p.autocomplete?.extractors))
+          .sort((a, b) => (a.order || 0) - (b.order || 0)),
+        shorthands: mergeAutocompleteShorthands(sources.map(p => p.autocomplete?.shorthands || {})),
+      }
 
   let separators = getMerged('separators')
   if (!separators.length)
     separators = [':', '-']
 
   const contents = getMerged('content')
-  const content = mergeContentOptions(contents)
+  const content = contents.length ? mergeContentOptions(contents) : {}
+
+  const rawVariants = getMerged('variants')
+  const variants = rawVariants.length
+    ? rawVariants.map(normalizeVariant).sort((a, b) => (a.order || 0) - (b.order || 0))
+    : []
+
+  const rawShortcuts = getMerged('shortcuts')
+  const shortcuts = rawShortcuts.length ? resolveShortcuts(rawShortcuts).reverse() : []
+
+  const rawTransformers = getMerged('transformers')
+  const transformers = rawTransformers.length > 1 ? uniqueBy(rawTransformers, (a, b) => a.name === b.name) : rawTransformers
+
+  const rawProcessors = getMerged('processors')
+  const processors = rawProcessors.length > 1 ? uniqueBy(rawProcessors, (a, b) => a.name === b.name) : rawProcessors
+
+  const theme = singleSource
+    ? (config.theme ? clone(config.theme) : {} as Theme)
+    : mergeThemes(sources.map(p => p.theme))
 
   const resolved: ResolvedConfig<Theme> = {
     mergeSelectors: true,
@@ -258,7 +280,7 @@ export async function resolveConfig<Theme extends object = object>(
     envMode: config.envMode || 'build',
     shortcutsLayer: config.shortcutsLayer || 'shortcuts',
     layers,
-    theme: mergeThemes(sources.map(p => p.theme)),
+    theme,
     rules,
     rulesSize,
     rulesDynamic,
@@ -267,10 +289,8 @@ export async function resolveConfig<Theme extends object = object>(
     postprocess: getMerged('postprocess'),
     preflights: getMerged('preflights'),
     autocomplete,
-    variants: getMerged('variants')
-      .map(normalizeVariant)
-      .sort((a, b) => (a.order || 0) - (b.order || 0)),
-    shortcuts: resolveShortcuts(getMerged('shortcuts')).reverse(),
+    variants,
+    shortcuts,
     extractors,
     safelist: getMerged('safelist'),
     separators,
@@ -278,18 +298,16 @@ export async function resolveConfig<Theme extends object = object>(
     cssVarShorthand,
     details: config.details ?? (config.envMode === 'dev'),
     content,
-    transformers: uniqueBy(getMerged('transformers'), (a, b) => a.name === b.name),
-    processors: uniqueBy(getMerged('processors'), (a, b) => a.name === b.name),
+    transformers,
+    processors,
   }
 
   const extendThemes = getMerged('extendTheme')
-  for (const extendTheme of extendThemes)
-    resolved.theme = extendTheme(resolved.theme, resolved) || resolved.theme
+  for (let i = 0; i < extendThemes.length; i++)
+    resolved.theme = extendThemes[i](resolved.theme, resolved) || resolved.theme
 
-  for (const p of sources)
-    p?.configResolved?.(resolved)
-
-  resolved.rulesDynamicFilter = createDynamicRuleFilters(resolved.rulesDynamic)
+  for (let i = 0; i < sources.length; i++)
+    sources[i]?.configResolved?.(resolved)
 
   return resolved
 }
