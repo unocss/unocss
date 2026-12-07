@@ -42,6 +42,29 @@ describe('preset-wind4', () => {
     expect(css).toContain(`.${escapeSelector(utility)}:hover{${declaration};transform:var(--un-rotate-x) var(--un-rotate-y) var(--un-rotate-z) var(--un-skew-x) var(--un-skew-y);}`)
   })
 
+  it.each(['-translate-3d', '-scale-3d'])('%s emits no utility rule', async (utility) => {
+    const uno = await createGenerator({ presets: [presetWind4()] })
+    const { css } = await uno.generate(utility, { preflights: false })
+
+    expect(css).not.toContain(escapeSelector(utility))
+  })
+
+  it.each([
+    ['scroll-ms-4', 'scroll-margin-inline-start'],
+    ['scroll-me-4', 'scroll-margin-inline-end'],
+    ['scroll-ps-4', 'scroll-padding-inline-start'],
+    ['scroll-pe-4', 'scroll-padding-inline-end'],
+    ['scroll-mis-4', 'scroll-margin-inline-start'],
+    ['scroll-m-is-4', 'scroll-margin-inline-start'],
+    ['scroll-mbs-4', 'scroll-margin-block-start'],
+    ['scroll-pbe-4', 'scroll-padding-block-end'],
+  ])('logical scroll utility %s', async (utility, property) => {
+    const uno = await createGenerator({ presets: [presetWind4()] })
+    const { css } = await uno.generate(utility, { preflights: false })
+
+    expect(css).toContain(`.${escapeSelector(utility)}{${property}:calc(var(--spacing) * 4);}`)
+  })
+
   it.each([
     '"rotateX(10deg)"',
     '"skewY(6deg)"',
