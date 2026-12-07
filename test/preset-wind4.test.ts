@@ -50,6 +50,17 @@ describe('preset-wind4', () => {
   })
 
   it.each([
+    ['translate-x-4', 'translate-3d'],
+    ['scale-x-50', 'scale-3d'],
+  ])('emits %s before %s so the three-axis value wins', async (axis, threeAxis) => {
+    const uno = await createGenerator({ presets: [presetWind4()] })
+    const { css } = await uno.generate(`${threeAxis} ${axis}`, { preflights: false })
+
+    expect(css.indexOf(`.${axis}{`)).toBeGreaterThan(-1)
+    expect(css.indexOf(`.${threeAxis}{`)).toBeGreaterThan(css.indexOf(`.${axis}{`))
+  })
+
+  it.each([
     ['scroll-ms-4', 'scroll-margin-inline-start'],
     ['scroll-me-4', 'scroll-margin-inline-end'],
     ['scroll-ps-4', 'scroll-padding-inline-start'],

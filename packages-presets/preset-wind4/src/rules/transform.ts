@@ -83,16 +83,16 @@ export const transforms: Rule<Theme>[] = [
   }],
 
   // modifiers
-  ['translate-3d', [[['translate', 'var(--un-translate-x) var(--un-translate-y) var(--un-translate-z)', CONTROL_NO_NEGATIVE]], ...translateProperties]],
   [/^(?:transform-)?translate-()(.+)$/, handleTranslate],
   [/^(?:transform-)?translate-([xyz])-(.+)$/, handleTranslate],
+  ['translate-3d', [[['translate', 'var(--un-translate-x) var(--un-translate-y) var(--un-translate-z)', CONTROL_NO_NEGATIVE]], ...translateProperties]],
   [/^(?:transform-)?rotate-()(.+)$/, handleRotate],
   [/^(?:transform-)?rotate-([xyz])-(.+)$/, handleRotate],
   [/^(?:transform-)?skew-()(.+)$/, handleSkew],
   [/^(?:transform-)?skew-([xy])-(.+)$/, handleSkew, { autocomplete: ['transform-skew-(x|y)-<percent>', 'skew-(x|y)-<percent>'] }],
-  ['scale-3d', [{ scale: 'var(--un-scale-x) var(--un-scale-y) var(--un-scale-z)' }, ...scaleProperties]],
   [/^(?:transform-)?scale-()(.+)$/, handleScale],
   [/^(?:transform-)?scale-([xyz])-(.+)$/, handleScale, { autocomplete: [`transform-(${transformValues.join('|')})-<percent>`, `transform-(${transformValues.join('|')})-(x|y|z)-<percent>`, `(${transformValues.join('|')})-<percent>`, `(${transformValues.join('|')})-(x|y|z)-<percent>`] }],
+  ['scale-3d', [{ scale: 'var(--un-scale-x) var(--un-scale-y) var(--un-scale-z)' }, ...scaleProperties]],
 
   // style
   ['transform-3d', { 'transform-style': 'preserve-3d' }],
