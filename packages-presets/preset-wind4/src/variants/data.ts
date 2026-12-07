@@ -1,6 +1,6 @@
 import type { Variant, VariantContext, VariantObject } from '@unocss/core'
 import type { Theme } from '../theme'
-import { variantGetParameter } from '@unocss/rule-utils'
+import { quoteAttributeValue, variantGetParameter } from '@unocss/rule-utils'
 import { h } from '../utils'
 
 /**
@@ -13,7 +13,7 @@ function matchDataAttribute(prefix: string, matcher: string, ctx: Readonly<Varia
   if (variant) {
     const [match, rest, label] = variant
     // a bare name that is not in `theme.data` is a boolean attribute, like Tailwind v4's `data-active:`
-    const dataAttribute = h.bracket(match, ctx.theme) ?? ctx.theme.data?.[match] ?? (/^[a-z][\w-]*$/i.test(match) ? match : '')
+    const dataAttribute = quoteAttributeValue(h.bracket(match, ctx.theme) ?? ctx.theme.data?.[match] ?? (/^[a-z][\w-]*$/i.test(match) ? match : ''))
     if (dataAttribute) {
       const selector = `[data-${dataAttribute}]`
       return [negated ? `:not(${selector})` : selector, rest, label]
