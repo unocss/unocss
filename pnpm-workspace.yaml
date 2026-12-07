@@ -142,6 +142,7 @@ catalogs:
     '@vitest/ui': ^5.1.2
     jsdom: ^30.1.3
     msw: ^2.7.0
+    playwright: ^1.65.0
     tailwindcss: 4.3.3
     vitest: ^5.1.2
   twoslash:
