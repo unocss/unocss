@@ -3,7 +3,7 @@ import type { Plugin, ViteDevServer } from 'vite'
 import { Buffer } from 'node:buffer'
 import { getHash } from '#integration/hash'
 import { resolveId, resolveLayer } from '#integration/layers'
-import { getPath } from '#integration/utils'
+import { getPath, stripExtractIgnored } from '#integration/utils'
 import { toViteVirtualId } from '../virtual'
 
 const VIRTUAL_PREFIX = '/@unocss/'
@@ -64,7 +64,7 @@ export function PerModuleModePlugin(ctx: UnocssPluginContext): Plugin[] {
         const hash = getHash(id)
         const hasScope = SCOPE_IMPORT_RE.test(code)
 
-        const { css } = await ctx.uno.generate(code, { id, scope: hasScope ? `.${hash}` : undefined, preflights: false })
+        const { css } = await ctx.uno.generate(stripExtractIgnored(code, id), { id, scope: hasScope ? `.${hash}` : undefined, preflights: false })
         if (!css && !hasScope && !moduleMap.has(hash))
           return null
         if (hasScope)

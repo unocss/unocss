@@ -10,14 +10,41 @@ export function GlobalStylesPlugin(ctx: UnocssPluginContext, injectReset?: Unocs
   let unoCssFileReferenceId: string
   let unoCssGlobalFileName: string
 
-  return {
+  // serve and build
+  const transformIndexHtml: Plugin['transformIndexHtml'] = async (html) => {
+    // SvelteKit ignores this hook, so we use the `renderChunk` and `transform` hooks instead for SvelteKit, but if they ever support running this hook inside their hooks.server.js file we can simplify to just using this hook.
+    if (!isSvelteKit) {
+      if (viteConfig.command === 'build')
+        return html.replace(PLACEHOLDER_USER_SETS_IN_INDEX_HTML, `<link href="${viteConfig.base ?? '/'}${unoCssGlobalFileName}" rel="stylesheet" />`)
+
+      if (viteConfig.command === 'serve') {
+        return html.replace(PLACEHOLDER_USER_SETS_IN_INDEX_HTML, `<link href="${viteConfig.base ?? '/'}${GLOBAL_STYLES_CSS_FILE_NAME}" rel="stylesheet" data-title="${DEV_GLOBAL_STYLES_DATA_TITLE}" />`)
+      }
+    }
+  }
+
+  const plugin: Plugin = {
     name: 'unocss:svelte-scoped:global-styles',
 
-    async configResolved(_viteConfig) {
-      viteConfig = _viteConfig
-      await ctx.ready
-      isSvelteKit = viteConfig.plugins.some(p => p.name.includes('sveltekit'))
+    configResolved: {
+      // Runs before SvelteKit's own `configResolved`, which warns about any plugin that defines `transformIndexHtml`
+      order: 'pre',
+      async handler(_viteConfig) {
+        viteConfig = _viteConfig
+        isSvelteKit = viteConfig.plugins.some(p => p.name.includes('sveltekit'))
+        // SvelteKit never runs `transformIndexHtml`, so drop it, and restore it for a config without SvelteKit
+        // in case this plugin instance is reused. This has to happen before the `await`,
+        // since Vite runs all `configResolved` hooks in parallel.
+        if (isSvelteKit)
+          delete plugin.transformIndexHtml
+        else
+          plugin.transformIndexHtml = transformIndexHtml
+        await ctx.ready
+      },
     },
+
+    // serve and build
+    transformIndexHtml,
 
     // serve
     configureServer: (server) => {
@@ -77,17 +104,7 @@ export function GlobalStylesPlugin(ctx: UnocssPluginContext, injectReset?: Unocs
       }
     },
 
-    // serve and build
-    async transformIndexHtml(html) {
-      // SvelteKit ignores this hook, so we use the `renderChunk` and `transform` hooks instead for SvelteKit, but if they ever support running this hook inside their hooks.server.js file we can simplify to just using this hook.
-      if (!isSvelteKit) {
-        if (viteConfig.command === 'build')
-          return html.replace(PLACEHOLDER_USER_SETS_IN_INDEX_HTML, `<link href="${viteConfig.base ?? '/'}${unoCssGlobalFileName}" rel="stylesheet" />`)
-
-        if (viteConfig.command === 'serve') {
-          return html.replace(PLACEHOLDER_USER_SETS_IN_INDEX_HTML, `<link href="${viteConfig.base ?? '/'}${GLOBAL_STYLES_CSS_FILE_NAME}" rel="stylesheet" data-title="${DEV_GLOBAL_STYLES_DATA_TITLE}" />`)
-        }
-      }
-    },
   }
+
+  return plugin
 }

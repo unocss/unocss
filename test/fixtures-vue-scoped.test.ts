@@ -1,6 +1,9 @@
-import { readFile, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
+import presetWind3 from '@unocss/preset-wind3'
 import presetWind4 from '@unocss/preset-wind4'
+import transformerDirectives from '@unocss/transformer-directives'
 import UnoCSS from '@unocss/vite'
 import Vue from '@vitejs/plugin-vue'
 import { glob } from 'tinyglobby'
@@ -229,5 +232,61 @@ describe('vue-scoped fixtures', () => {
     expect(css).contains('--spacing')
     expect(css).not.contains(':root[data-v-')
     expect(css).not.contains('*[data-v-')
+  })
+
+  // https://github.com/unocss/unocss/issues/5508
+  it('does not emit scoped utilities for classes only used inside <style> @apply', async () => {
+    const tmpRoot = await mkdtemp(join(tmpdir(), 'unocss-5508-scoped-'))
+    try {
+      await writeFile(join(tmpRoot, 'App.vue'), [
+        '<template>',
+        '  <div class="box text-red">hello</div>',
+        '</template>',
+        '<style scoped>',
+        '.box {',
+        '  @apply important:mt-4 ml-6;',
+        '}',
+        '</style>',
+      ].join('\n'))
+      await writeFile(join(tmpRoot, 'main.ts'), `import App from './App.vue'\nconsole.log(App)\n`)
+
+      const result = await build({
+        root: tmpRoot,
+        configFile: false,
+        logLevel: 'warn',
+        plugins: [
+          Vue(),
+          UnoCSS({
+            configFile: false,
+            mode: 'vue-scoped',
+            presets: [presetWind3()],
+            transformers: [transformerDirectives()],
+          }),
+        ],
+        build: {
+          write: false,
+          minify: true,
+          rollupOptions: {
+            input: join(tmpRoot, 'main.ts'),
+            external: ['vue'],
+          },
+        },
+      })
+
+      const outputs = Array.isArray(result) ? result : [result]
+      const css = outputs
+        .flatMap(o => 'output' in o ? o.output : [])
+        .filter((a): a is Extract<typeof a, { type: 'asset' }> => a.type === 'asset' && a.fileName.endsWith('.css'))
+        .map(a => typeof a.source === 'string' ? a.source : new TextDecoder().decode(a.source))
+        .join('\n')
+
+      expect(css).toContain('.text-red[data-v-')
+      expect(css).toMatch(/\.box\[data-v-[\w-]+\]\{margin-left:1\.5rem;margin-top:1rem!important\}/)
+      expect(css).not.toContain('.important\\:mt-4')
+      expect(css).not.toContain('.ml-6')
+    }
+    finally {
+      await rm(tmpRoot, { recursive: true, force: true })
+    }
   })
 })

@@ -271,3 +271,26 @@ describe('important', () => {
     await expect(css).toMatchFileSnapshot('./assets/output/preset-wind3-important-string.css')
   })
 })
+
+it('respects variant order around `*` child combinator', async () => {
+  const uno = await createGenerator({
+    mergeSelectors: false,
+    presets: [presetWind3()],
+  })
+
+  const { css } = await uno.generate([
+    '*:last:p-2',
+    'last:*:p-2',
+    'hover:*:focus:p-2',
+    '[@media(print)]:*:last:p-2',
+    'dark:*:last:p-2',
+    'dark:last:*:p-2',
+  ], { preflights: false })
+
+  expect(css).toContain(`.${escapeSelector('*:last:p-2')} > *:last-child{padding:0.5rem;}`)
+  expect(css).toContain(`.${escapeSelector('last:*:p-2')}:last-child > *{padding:0.5rem;}`)
+  expect(css).toContain(`.${escapeSelector('hover:*:focus:p-2')}:hover > *:focus{padding:0.5rem;}`)
+  expect(css).toContain(`@media(print){\n.${escapeSelector('[@media(print)]:*:last:p-2')} > *:last-child{padding:0.5rem;}\n}`)
+  expect(css).toContain(`.dark .${escapeSelector('dark:*:last:p-2')} > *:last-child{padding:0.5rem;}`)
+  expect(css).toContain(`.dark .${escapeSelector('dark:last:*:p-2')}:last-child > *{padding:0.5rem;}`)
+})

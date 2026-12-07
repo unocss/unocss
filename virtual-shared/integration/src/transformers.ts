@@ -76,8 +76,9 @@ export async function applyTransformers(
     // ctx.affectedModules.add(id)
     return {
       code,
-      map: remapping(maps, (_, ctx) => {
-        ctx.content = code
+      // remapping expects the maps ordered from the final output back to the original source
+      map: remapping(maps.reverse(), (_, ctx) => {
+        ctx.content = original
         return null
       }) as any,
     }
