@@ -127,9 +127,14 @@ describe.each([
     const declarations = maxWidths(css)
     expect(declarations.map(d => d.value)).toEqual(containerWidths)
     const outer = prefix.startsWith('md:') ? 1 : prefix.startsWith('xl:') ? 3 : 0
+    const leftToRight = uno.config.variantApplyOrder === 'left-to-right'
     expect(declarations.map(d => d.queries)).toEqual([
       ...(prefix ? [[`(min-width: ${points[outer]})`]] : [[]]),
-      ...points.map(point => [`(min-width: ${point})`, ...(prefix ? [`(min-width: ${points[outer]})`] : [])]),
+      ...points.map(point => prefix
+        ? leftToRight
+          ? [`(min-width: ${points[outer]})`, `(min-width: ${point})`]
+          : [`(min-width: ${point})`, `(min-width: ${points[outer]})`]
+        : [`(min-width: ${point})`]),
     ])
     const activation = prefix ? [640, 768, 1024, 1280][outer] : 0
     expect([639, 640, 767, 768, 1023, 1024, 1279, 1280].map(viewport => widthAt(declarations, viewport)))

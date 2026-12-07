@@ -3,6 +3,7 @@ import { getBracket, h, hasThemeFn, transformThemeFn, variantGetBracket, variant
 
 export const variantSelector: Variant = {
   name: 'selector',
+  matchHint: { prefix: 'selector-[' },
   match(matcher, ctx) {
     const variant = variantGetBracket('selector-', matcher, ctx.generator.config.separators)
     if (variant) {
@@ -20,6 +21,7 @@ export const variantSelector: Variant = {
 
 export const variantCssLayer: Variant = {
   name: 'layer',
+  matchHint: { prefix: 'layer-' },
   match(matcher, ctx) {
     const variant = variantGetParameter('layer-', matcher, ctx.generator.config.separators)
     if (variant) {
@@ -40,6 +42,7 @@ export const variantCssLayer: Variant = {
 
 export const variantInternalLayer: Variant = {
   name: 'uno-layer',
+  matchHint: { prefix: 'uno-layer-' },
   match(matcher, ctx) {
     const variant = variantGetParameter('uno-layer-', matcher, ctx.generator.config.separators)
     if (variant) {
@@ -57,6 +60,7 @@ export const variantInternalLayer: Variant = {
 
 export const variantScope: Variant = {
   name: 'scope',
+  matchHint: { prefix: 'scope-[' },
   match(matcher, ctx) {
     const variant = variantGetBracket('scope-', matcher, ctx.generator.config.separators)
     if (variant) {
@@ -74,6 +78,7 @@ export const variantScope: Variant = {
 
 export const variantVariables: Variant = {
   name: 'variables',
+  matchHint: { startChars: '[', requiresSeparator: true },
   match(matcher, ctx) {
     if (!matcher.startsWith('['))
       return
@@ -106,7 +111,8 @@ export const variantVariables: Variant = {
               parent: `${input.parent ? `${input.parent} $$ ` : ''}${variant}`,
             }
           : {
-              selector: variant.replace(/&/g, input.selector),
+              // the selector may hold the `$$` scope placeholder, keep it out of the replacement patterns
+              selector: variant.replace(/&/g, () => input.selector),
             }
         return next({
           ...input,
@@ -120,12 +126,15 @@ export const variantVariables: Variant = {
 
 export const variantTheme: Variant = {
   name: 'theme-variables',
+  matchHint: { includes: 'theme(' },
   match(matcher, ctx) {
     if (!hasThemeFn(matcher))
       return
 
     return {
       matcher,
+      // substitute `theme()` before the other body transforms (negative, `!important`)
+      order: -2,
       handle(input, next) {
         return next({
           ...input,
