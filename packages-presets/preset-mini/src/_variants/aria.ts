@@ -6,6 +6,7 @@ import { h, variantGetParameter } from '../utils'
 
 export const variantAria: VariantObject = {
   name: 'aria',
+  matchHint: { prefix: 'aria-' },
   match(matcher, ctx: VariantContext<Theme>) {
     const variant = variantGetParameter('aria-', matcher, ctx.generator.config.separators)
     if (variant) {
@@ -25,6 +26,7 @@ export const variantAria: VariantObject = {
 function taggedAria(tagName: string, combinator: string, options: PresetMiniOptions = {}): Variant {
   return {
     name: `${tagName}-aria`,
+    matchHint: { prefix: `${tagName}-aria-` },
     match(matcher, ctx: VariantContext<Theme>) {
       const variant = variantGetParameter(`${tagName}-aria-`, matcher, ctx.generator.config.separators)
       if (variant) {
@@ -84,6 +86,7 @@ function taggedAria(tagName: string, combinator: string, options: PresetMiniOpti
 function taggedHasAria(): Variant {
   return {
     name: 'has-aria',
+    matchHint: { prefix: 'has-aria-' },
     match(matcher, ctx: VariantContext<Theme>) {
       const variant = variantGetParameter('has-aria-', matcher, ctx.generator.config.separators)
       if (variant) {

@@ -8,7 +8,7 @@ export interface PresetWind3Options extends PresetMiniOptions {
 // #endregion
 
 // #region Functions
-export declare function variants(_: PresetWind3Options): Variant<Theme$1>[];
+export declare function variants(_: PresetWind3Options): Variant<Theme>[];
 // #endregion
 
 // #region Variables

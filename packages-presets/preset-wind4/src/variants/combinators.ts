@@ -6,6 +6,7 @@ import { h } from '../utils'
 function scopeMatcher(name: string, combinator: string): VariantObject<Theme> {
   return {
     name: `combinator:${name}`,
+    matchHint: { prefix: name },
     match(matcher, ctx) {
       if (!matcher.startsWith(name))
         return

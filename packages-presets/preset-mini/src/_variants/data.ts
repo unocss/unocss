@@ -6,6 +6,7 @@ import { h, variantGetParameter } from '../utils'
 
 export const variantDataAttribute: VariantObject = {
   name: 'data',
+  matchHint: { prefix: 'data-' },
   match(matcher, ctx: VariantContext<Theme>) {
     const variant = variantGetParameter('data-', matcher, ctx.generator.config.separators)
     if (variant) {
@@ -25,6 +26,7 @@ export const variantDataAttribute: VariantObject = {
 function taggedData(tagName: string, combinator: string, options: PresetMiniOptions = {}): Variant {
   return {
     name: `${tagName}-data`,
+    matchHint: { prefix: `${tagName}-data-` },
     match(matcher, ctx: VariantContext<Theme>) {
       const variant = variantGetParameter(`${tagName}-data-`, matcher, ctx.generator.config.separators)
       if (variant) {
@@ -84,6 +86,7 @@ function taggedData(tagName: string, combinator: string, options: PresetMiniOpti
 function taggedHasData(): Variant {
   return {
     name: 'has-data',
+    matchHint: { prefix: 'has-data-' },
     match(matcher, ctx: VariantContext<Theme>) {
       const variant = variantGetParameter('has-data-', matcher, ctx.generator.config.separators)
       if (variant) {
