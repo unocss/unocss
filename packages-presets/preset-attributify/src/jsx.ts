@@ -155,8 +155,9 @@ export type AttributifyNames<Prefix extends string = ''>
     | `${Prefix}${PseudoPrefix}:${BasicAttributes}`
 
 /**
- * Extended attributify names for projects that need numeric length-unit attributes
- * such as `m10px`. Keep this opt-in to avoid expensive JSX type checking for all users.
+ * Extended attributify names for projects that need numeric attributify attributes
+ * (such as `p1`, `op30`, `fw20`, and `m10px`). Keep this opt-in to avoid expensive
+ * JSX type checking for all users.
  */
 export type AttributifyNamesWithNumericValues<Prefix extends string = ''>
   = | AttributifyNames<Prefix>
