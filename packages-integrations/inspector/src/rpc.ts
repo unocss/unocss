@@ -82,7 +82,7 @@ export function createRpcFunctions(ctx: UnocssPluginContext) {
           return null
 
         const tokens = new CountableSet<string>()
-        await ctx.uno.applyExtractors(stripExtractIgnored(code), id, tokens)
+        await ctx.uno.applyExtractors(stripExtractIgnored(code, id), id, tokens)
 
         const result = await ctx.uno.generate(tokens, { id, extendedInfo: true, preflights: false })
         const analyzed = await analyzer(new BetterMap([[id, code]]), ctx)

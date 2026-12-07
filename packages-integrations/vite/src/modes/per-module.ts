@@ -64,7 +64,7 @@ export function PerModuleModePlugin(ctx: UnocssPluginContext): Plugin[] {
         const hash = getHash(id)
         const hasScope = SCOPE_IMPORT_RE.test(code)
 
-        const { css } = await ctx.uno.generate(stripExtractIgnored(code), { id, scope: hasScope ? `.${hash}` : undefined, preflights: false })
+        const { css } = await ctx.uno.generate(stripExtractIgnored(code, id), { id, scope: hasScope ? `.${hash}` : undefined, preflights: false })
         if (!css && !hasScope && !moduleMap.has(hash))
           return null
         if (hasScope)

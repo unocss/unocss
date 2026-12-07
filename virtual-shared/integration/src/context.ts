@@ -101,7 +101,7 @@ export function createContext<Config extends UserConfig<any> = UserConfig<any>>(
           [root, process.cwd()],
         )
     tokens.clear()
-    await Promise.all(modules.map((code, id) => uno.applyExtractors(stripExtractIgnored(code), id, tokens)))
+    await Promise.all(modules.map((code, id) => uno.applyExtractors(stripExtractIgnored(code, id), id, tokens)))
     invalidate()
     dispatchReload()
 
@@ -129,7 +129,7 @@ export function createContext<Config extends UserConfig<any> = UserConfig<any>>(
     if (id)
       modules.set(id, code)
     const len = tokens.size
-    await uno.applyExtractors(stripExtractIgnored(code), id, tokens)
+    await uno.applyExtractors(stripExtractIgnored(code, id), id, tokens)
     if (tokens.size > len)
       invalidate()
   }

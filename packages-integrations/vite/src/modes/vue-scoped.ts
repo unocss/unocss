@@ -158,7 +158,7 @@ export function VueScopedPlugin(ctx: UnocssPluginContext): Plugin {
     // Keep the shared token set in sync so that the global preflight layers
     // (e.g. on-demand theme variables) can be generated from every SFC.
     ctx.tasks.push(ctx.extract(code, id))
-    const { getLayers } = await ctx.uno.generate(stripExtractIgnored(code))
+    const { getLayers } = await ctx.uno.generate(stripExtractIgnored(code, id))
     const styleId = `${SCOPED_STYLE_PREFIX}${getHash(id, 12)}.css`
     const css = getLayers(undefined, globalLayers)
     const hash = getHash(css)

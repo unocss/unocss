@@ -319,7 +319,7 @@ async function generateSingle(options: ResolvedCliOptions, outFile: string, file
     }
     else {
       (await ctx.uno.generate(
-        stripExtractIgnored(input),
+        stripExtractIgnored(input, file.id),
         {
           preflights: false,
           minify: true,

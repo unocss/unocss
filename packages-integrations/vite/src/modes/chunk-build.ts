@@ -41,7 +41,7 @@ export function ChunkModeBuildPlugin(ctx: UnocssPluginContext): Plugin {
       await ctx.ready
 
       const tokens = new Set<string>()
-      await Promise.all(chunks.map(c => ctx.uno.applyExtractors(stripExtractIgnored(c), undefined, tokens)))
+      await Promise.all(chunks.map(c => ctx.uno.applyExtractors(c, undefined, tokens)))
       const { css } = await ctx.uno.generate(tokens, { minify: true })
 
       // Emit the CSS as an asset and register it on the chunk's metadata.
@@ -58,7 +58,7 @@ export function ChunkModeBuildPlugin(ctx: UnocssPluginContext): Plugin {
     },
     async transformIndexHtml(code) {
       await ctx.ready
-      const { css } = await ctx.uno.generate(stripExtractIgnored(code))
+      const { css } = await ctx.uno.generate(stripExtractIgnored(code, 'index.html'))
 
       if (css)
         return [{ tag: 'style', children: css, injectTo: 'head' }]
