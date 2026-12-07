@@ -53,7 +53,7 @@ export function createVariantDispatch<Theme extends object>(
 ): VariantDispatch<Theme> {
   let hasHints = false
   for (let i = 0; i < variants.length; i++) {
-    if (variants[i].compilerHint) {
+    if (variants[i].matchHint) {
       hasHints = true
       break
     }
@@ -72,7 +72,7 @@ export function createVariantDispatch<Theme extends object>(
 
   for (let i = 0; i < variants.length; i++) {
     const variant = variants[i]
-    const hint = variant.compilerHint
+    const hint = variant.matchHint
     if (!hint) {
       const entry: CompiledVariant<Theme> = { variant }
       for (let c = 0; c < 128; c++) {

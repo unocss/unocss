@@ -77,7 +77,7 @@ const presetScaleVariants: Variant[] = Array.from({ length: 36 }, (_, i) => {
   const isMedia = i % 3 === 0
   return {
     name: `v${i}`,
-    compilerHint: { prefix, requiresSeparator: true },
+    matchHint: { prefix, requiresSeparator: true },
     match(matcher: string) {
       if (!matcher.startsWith(prefix))
         return
@@ -128,7 +128,7 @@ export const cssSerializationProfile: UserConfig = {
   variants: [
     {
       name: 'md',
-      compilerHint: { prefix: 'md:', requiresSeparator: true },
+      matchHint: { prefix: 'md:', requiresSeparator: true },
       match(matcher: string) {
         if (!matcher.startsWith('md:'))
           return
@@ -137,7 +137,7 @@ export const cssSerializationProfile: UserConfig = {
     },
     {
       name: 'lg',
-      compilerHint: { prefix: 'lg:', requiresSeparator: true },
+      matchHint: { prefix: 'lg:', requiresSeparator: true },
       match(matcher: string) {
         if (!matcher.startsWith('lg:'))
           return

@@ -4,7 +4,7 @@ export function variantImportant(): VariantObject {
   let re: RegExp
   return {
     name: 'important',
-    compilerHint: { includesAny: ['!', 'important'] },
+    matchHint: { includesAny: ['!', 'important'] },
     match(matcher, ctx) {
       if (!re)
         re = new RegExp(`^(important(?:${ctx.generator.config.separators.join('|')})|!)`)

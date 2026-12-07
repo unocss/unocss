@@ -384,9 +384,9 @@ export type VariantFunction<Theme extends object = object> = (matcher: string, c
  * function when a candidate token cannot possibly match.
  *
  * Hints must be sound (never reject a token that `match` would accept); omitting
- * `compilerHint` always falls back to running `match` unconditionally.
+ * `matchHint` always falls back to running `match` unconditionally.
  */
-export interface VariantCompilerHint {
+export interface MatchHint {
   /**
    * Allowed ASCII first characters of the candidate token.
    */
@@ -438,7 +438,7 @@ export interface VariantObject<Theme extends object = object> {
   /**
    * Optional prefilter hints for fast variant dispatch.
    */
-  compilerHint?: VariantCompilerHint
+  matchHint?: MatchHint
 }
 
 export type Variant<Theme extends object = object> = VariantFunction<Theme> | VariantObject<Theme>

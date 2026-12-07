@@ -263,7 +263,7 @@ export function createTaggedPseudoClassMatcher<T extends object = object>(
 
   return {
     name: `pseudo:${tag}`,
-    compilerHint: { prefix: `${tag}-` },
+    matchHint: { prefix: `${tag}-` },
     match(input, ctx) {
       if (!(splitRE && pseudoRE && pseudoColonRE)) {
         splitRE = new RegExp(`(?:${ctx.generator.config.separators.join('|')})`)
@@ -305,7 +305,7 @@ export function createPseudoClassesAndElements<T extends object = object>(utils:
   return [
     {
       name: 'pseudo',
-      compilerHint: { requiresSeparator: true },
+      matchHint: { requiresSeparator: true },
       match(input, ctx) {
         if (!(PseudoClassesAndElementsRE && PseudoClassesAndElementsColonRE)) {
           PseudoClassesAndElementsRE = new RegExp(`^(${PseudoClassesAndElementsStr})(?:-(\\d+|\\[(\\w|[+-.])+\\]))?(?:${ctx.generator.config.separators.join('|')})`)
@@ -359,7 +359,7 @@ export function createPseudoClassesAndElements<T extends object = object>(utils:
     },
     {
       name: 'pseudo:multi',
-      compilerHint: { requiresSeparator: true },
+      matchHint: { requiresSeparator: true },
       match(input, ctx) {
         if (!PseudoClassesMultiRE) {
           PseudoClassesMultiRE = new RegExp(`^(${PseudoClassesMultiStr})(?:${ctx.generator.config.separators.join('|')})`)
@@ -391,7 +391,7 @@ export function createPseudoClassFunctions<T extends object = object>(utils: Pse
   let PseudoClassColonFunctionsRE: RegExp
   let PseudoClassVarFunctionRE: RegExp
   return {
-    compilerHint: { requiresSeparator: true, includes: '-' },
+    matchHint: { requiresSeparator: true, includes: '-' },
     match(input, ctx) {
       if (!(PseudoClassFunctionsRE && PseudoClassColonFunctionsRE)) {
         PseudoClassFunctionsRE = new RegExp(`^(${PseudoClassFunctionsStr})-(${PseudoClassesStr})(?:${ctx.generator.config.separators.join('|')})`)
@@ -437,7 +437,7 @@ const PartClassesRE = /^(part-\[(.+)\]:)(.+)/
 
 export function createPartClasses<T extends object = object>(): VariantObject<T> {
   return {
-    compilerHint: { prefix: 'part-[' },
+    matchHint: { prefix: 'part-[' },
     match(input) {
       const match = input.match(PartClassesRE)
       if (match) {

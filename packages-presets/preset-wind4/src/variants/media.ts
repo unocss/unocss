@@ -7,7 +7,7 @@ export const variantNoscript: VariantObject = variantParentMatcher('noscript', '
 
 export const variantScripting: VariantObject<Theme> = {
   name: 'scripting',
-  compilerHint: { prefix: 'script' },
+  matchHint: { prefix: 'script' },
   match(matcher, ctx) {
     const variant = variantGetParameter(['script-', 'scripting-'], matcher, ctx.generator.config.separators)
     if (variant) {
@@ -33,7 +33,7 @@ export const variantPrint = variantParentMatcher('print', '@media print') as Var
 
 export const variantCustomMedia: VariantObject<Theme> = {
   name: 'media',
-  compilerHint: { prefix: 'media-' },
+  matchHint: { prefix: 'media-' },
   match(matcher, ctx) {
     const variant = variantGetParameter('media-', matcher, ctx.generator.config.separators)
     if (variant) {

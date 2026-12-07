@@ -4,7 +4,7 @@ import { h, variantGetBracket } from '../utils'
 function scopeMatcher(name: string, combinator: string): VariantObject {
   return {
     name: `combinator:${name}`,
-    compilerHint: { prefix: name },
+    matchHint: { prefix: name },
     match(matcher, ctx) {
       if (!matcher.startsWith(name))
         return

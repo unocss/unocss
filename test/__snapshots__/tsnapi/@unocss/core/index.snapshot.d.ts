@@ -151,6 +151,13 @@ export interface HighlightAnnotation {
   length: number;
   className: string;
 }
+export interface MatchHint {
+  startChars?: string;
+  prefix?: string;
+  includes?: string;
+  includesAny?: string[];
+  requiresSeparator?: boolean;
+}
 export interface OutputCssLayersOptions {
   cssLayerName?: (_: string) => string | undefined | null;
   allLayers?: boolean;
@@ -300,13 +307,6 @@ export interface UtilObject {
   sort: number | undefined;
   noMerge: boolean | undefined;
 }
-export interface VariantCompilerHint {
-  startChars?: string;
-  prefix?: string;
-  includes?: string;
-  includesAny?: string[];
-  requiresSeparator?: boolean;
-}
 export interface VariantContext<Theme extends object = object> {
   rawSelector: string;
   generator: UnoGenerator<Theme>;
@@ -340,7 +340,7 @@ export interface VariantObject<Theme extends object = object> {
   order?: number;
   multiPass?: boolean;
   autocomplete?: Arrayable<AutoCompleteFunction | AutoCompleteTemplate>;
-  compilerHint?: VariantCompilerHint;
+  matchHint?: MatchHint;
 }
 // #endregion
 

@@ -1,4 +1,4 @@
-import type { ParsedUtil, RawUtil, StringifiedUtil, Variant, VariantCompilerHint, VariantObject } from '../types'
+import type { MatchHint, ParsedUtil, RawUtil, StringifiedUtil, Variant, VariantObject } from '../types'
 
 export const attributifyRE = /^\[(.+?)~?="(.*)"\]$/
 export const cssIdRE = /\.(css|postcss|sass|scss|less|stylus|styl)($|\?)/
@@ -29,9 +29,9 @@ export function isValidSelector(selector = ''): selector is string {
 
 export function normalizeVariant(variant: Variant<any>): VariantObject<any> {
   if (typeof variant === 'function') {
-    const compilerHint = (variant as { compilerHint?: VariantCompilerHint }).compilerHint
-    return compilerHint
-      ? { match: variant, compilerHint }
+    const matchHint = (variant as { matchHint?: MatchHint }).matchHint
+    return matchHint
+      ? { match: variant, matchHint }
       : { match: variant }
   }
   return variant

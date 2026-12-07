@@ -5,7 +5,7 @@ import { h } from '../utils'
 
 export const variantContainerQuery: VariantObject<Theme> = {
   name: '@',
-  compilerHint: { startChars: '@' },
+  matchHint: { startChars: '@' },
   match(matcher, ctx) {
     if (matcher.startsWith('@container'))
       return

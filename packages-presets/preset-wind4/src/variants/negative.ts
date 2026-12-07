@@ -48,7 +48,7 @@ function negateFunctionBody(value: string) {
 
 export const variantNegative: Variant<Theme> = {
   name: 'negative',
-  compilerHint: { startChars: '-' },
+  matchHint: { startChars: '-' },
   match(matcher) {
     if (!matcher.startsWith('-'))
       return

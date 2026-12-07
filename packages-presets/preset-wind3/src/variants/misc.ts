@@ -17,7 +17,7 @@ export const variantSpaceAndDivide: Variant = Object.assign(
       }
     }
   },
-  { compilerHint: { includesAny: ['space-', 'divide-'], requiresSeparator: true } },
+  { matchHint: { includesAny: ['space-', 'divide-'], requiresSeparator: true } },
 )
 
 export const variantStickyHover: Variant[] = [

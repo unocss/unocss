@@ -12,7 +12,7 @@ export function variantBreakpoints(themeKey: 'breakpoint' | 'breakpoints' = 'bre
 
   return {
     name: 'breakpoints',
-    compilerHint: { requiresSeparator: true },
+    matchHint: { requiresSeparator: true },
     match(matcher, context) {
       if (matcher.includes('-[') && sizePseudo.test(matcher)) {
         const match = matcher.match(sizePseudo)!
@@ -93,7 +93,7 @@ export function variantMatcher<T extends object = object>(name: string, handler:
   const singleHandler = handlerList[0]
   return {
     name,
-    compilerHint: { prefix: name, requiresSeparator: true },
+    matchHint: { prefix: name, requiresSeparator: true },
     match(input, ctx) {
       if (input.length <= nameLen || input.charCodeAt(0) !== firstCode || !input.startsWith(name))
         return
@@ -144,7 +144,7 @@ export function variantParentMatcher<T extends object = object>(name: string, pa
   const nameLen = name.length
   return {
     name,
-    compilerHint: { prefix: name, requiresSeparator: true },
+    matchHint: { prefix: name, requiresSeparator: true },
     match(input, ctx) {
       if (input.length <= nameLen || input.charCodeAt(0) !== firstCode || !input.startsWith(name))
         return
