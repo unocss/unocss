@@ -236,20 +236,20 @@ describe('wind3', () => {
       )
       expect(result)
         .toMatchInlineSnapshot(`
-        ".btn {
-          padding: 0.75rem;
-          --un-bg-opacity: 1;
-          background-color: rgb(255 255 255 / var(--un-bg-opacity));
-        }
-        .btn:hover {
-          border-width: 1px;
-        }
-        .btn:hover {
-          --un-bg-opacity: 1;
-          background-color: rgb(59 130 246 / var(--un-bg-opacity));
-        }
-        "
-      `)
+          ".btn {
+            padding: 0.75rem;
+            --un-bg-opacity: 1;
+            background-color: rgb(255 255 255 / var(--un-bg-opacity));
+          }
+          .btn:hover {
+            --un-bg-opacity: 1;
+            background-color: rgb(59 130 246 / var(--un-bg-opacity));
+          }
+          .btn:hover {
+            border-width: 1px;
+          }
+          "
+        `)
     })
 
     // #3794
@@ -845,14 +845,14 @@ div {
       expect(result)
         .toMatchInlineSnapshot(`
           "#app :is(.btn) {
-            font-family:
-              ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
-              "Courier New", monospace;
-          }
-          #app :is(.btn) {
             border-radius: 0.25rem;
             font-size: 1.125rem;
             line-height: 1.75rem;
+          }
+          #app :is(.btn) {
+            font-family:
+              ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+              "Courier New", monospace;
           }
           "
         `)
@@ -978,22 +978,22 @@ div {
       )
       expect(result)
         .toMatchInlineSnapshot(`
-        "#app :is(.btn) {
-          padding: 0.75rem;
-        }
-        #app :is(.btn:hover) {
-          border-width: 1px;
-        }
-        #app :is(.btn) {
-          --un-bg-opacity: 1;
-          background-color: rgb(255 255 255 / var(--un-bg-opacity));
-        }
-        #app :is(.btn:hover) {
-          --un-bg-opacity: 1;
-          background-color: rgb(59 130 246 / var(--un-bg-opacity));
-        }
-        "
-      `)
+          "#app :is(.btn) {
+            padding: 0.75rem;
+          }
+          #app :is(.btn) {
+            --un-bg-opacity: 1;
+            background-color: rgb(255 255 255 / var(--un-bg-opacity));
+          }
+          #app :is(.btn:hover) {
+            --un-bg-opacity: 1;
+            background-color: rgb(59 130 246 / var(--un-bg-opacity));
+          }
+          #app :is(.btn:hover) {
+            border-width: 1px;
+          }
+          "
+        `)
     })
 
     // #3794
@@ -1010,24 +1010,24 @@ div {
       )
       expect(result)
         .toMatchInlineSnapshot(`
-        "#app :is(.btn) {
-          --un-bg-opacity: 1;
-          background-color: rgb(255 255 255 / var(--un-bg-opacity));
-        }
-        #app :is(.btn:hover) {
-          --un-bg-opacity: 1;
-          background-color: rgb(59 130 246 / var(--un-bg-opacity));
-        }
-        #app :is(.btn:hover) {
-          border-width: 1px;
-        }
-        #app :is(.btn) {
-          margin: 1rem;
-          padding: 0.75rem;
-          text-align: center;
-        }
-        "
-      `)
+          "#app :is(.btn) {
+            margin: 1rem;
+            padding: 0.75rem;
+            text-align: center;
+          }
+          #app :is(.btn) {
+            --un-bg-opacity: 1;
+            background-color: rgb(255 255 255 / var(--un-bg-opacity));
+          }
+          #app :is(.btn:hover) {
+            --un-bg-opacity: 1;
+            background-color: rgb(59 130 246 / var(--un-bg-opacity));
+          }
+          #app :is(.btn:hover) {
+            border-width: 1px;
+          }
+          "
+        `)
     })
 
     // todo: fix the test
@@ -1535,6 +1535,30 @@ describe('wind4', () => {
       await expect(transform(`.foo { color: theme('not.exists' ) }`)).rejects.toThrow()
       await expect(transform(`.foo { color: theme('not.exists', ) }`)).rejects.toThrow()
       await expect(transform(`.foo { color: theme('not.exists' #fff) }`)).rejects.toThrow('comma')
+    })
+
+    it('keeps a body that appears inside an earlier one', async () => {
+      const result = await transform(
+        `.a {
+          @apply max-w-full w-full;
+        }
+        .b {
+          @apply min-h-0 h-0;
+        }`,
+      )
+
+      expect(result)
+        .toMatchInlineSnapshot(`
+          ".a {
+            max-width: 100%;
+            width: 100%;
+          }
+          .b {
+            min-height: calc(var(--spacing) * 0);
+            height: calc(var(--spacing) * 0);
+          }
+          "
+        `)
     })
 
     it('border opacity', async () => {
