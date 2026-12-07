@@ -62,12 +62,7 @@ describe('preset-wind4', () => {
     ['_hue-rotate(30deg)', 'hue-rotate(-30deg)'],
     ['_rotateX(45deg)', 'rotateX(-45deg)'],
     ['_skewY(6deg)', 'skewY(-6deg)'],
-    ['/**/hue-rotate(30deg)', 'hue-rotate(-30deg)'],
-    ['/*angle*/hue-rotate(30deg)', 'hue-rotate(-30deg)'],
-    ['_/**/_/*angle*/_rotateX(45deg)', 'rotateX(-45deg)'],
-    ['/**/skewY(6deg)', 'skewY(-6deg)'],
-    ['/*rotateX(10deg)*/hue-rotate(30deg)', 'hue-rotate(-30deg)'],
-  ])('negates %s after leading whitespace or comments', async (value, expected) => {
+  ])('negates %s after leading whitespace', async (value, expected) => {
     const uno = await createGenerator({ presets: [presetWind4()] })
     const utility = `-[--fx:${value}]`
     const { css } = await uno.generate(utility, { preflights: false })
