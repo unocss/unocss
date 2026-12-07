@@ -67,7 +67,6 @@ export const variantContracts: [candidate: string, condition: RegExp][] = [
 ]
 
 export const variantGaps: Record<string, string> = {
-  'only:flex': 'Syntax difference: Wind4 uses only-child, not Tailwind only',
   'max-[900px]:flex': 'Boundary gap: Wind4 max-width includes 900px; Tailwind width < 900px excludes it',
 }
 
