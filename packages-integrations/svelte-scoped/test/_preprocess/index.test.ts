@@ -263,8 +263,10 @@ describe('transform', async () => {
       "<span
         class="uno-r4l94t foo {bar ? 'uno-ffvc5a' : 'uno-3h14cd boo'} {baz
           ? 'uno-br1nw8'
-          : ''}">Hello</span
+          : ''}"
       >
+        Hello
+      </span>
 
       <style>
         :global(.uno-3h14cd) {

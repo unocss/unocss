@@ -135,6 +135,25 @@ describe('vite virtual modules', () => {
     }
   })
 
+  it('keeps inline CSS virtual in every dev environment', async () => {
+    const server = await createServer('global')
+
+    try {
+      const environments = server.environments
+        ? Object.values(server.environments)
+        : [server]
+      for (const environment of environments) {
+        expect((await environment.pluginContainer.resolveId('/__uno.css?inline'))?.id)
+          .toBe('\0/__uno.css?inline')
+        expect((await environment.pluginContainer.resolveId('/__uno.css'))?.id)
+          .toBe('/__uno.css')
+      }
+    }
+    finally {
+      await server.close()
+    }
+  })
+
   it('converts ids to and from virtual ids', () => {
     expect(toViteVirtualId('/src/main.ts'))
       .toBe('\0/src/main.ts')
@@ -176,6 +195,35 @@ describe('vite virtual modules', () => {
       await vi.waitFor(async () => {
         expect((await ctx.uno.generate('probe', { preflights: false })).css).toContain('color:blue')
       }, { timeout: 5000 })
+    }
+    finally {
+      await server.close()
+      await rm(root, { recursive: true, force: true })
+    }
+  })
+
+  it('clears per-module CSS when a module loses its last utility', async () => {
+    const root = await realpath(await mkdtemp(join(tmpdir(), 'unocss-per-module-')))
+    const file = resolve(root, 'view.tsx')
+    await writeFile(file, 'export const className = "probe"')
+    const server = await vite.createServer({
+      root,
+      configFile: false,
+      logLevel: 'error',
+      server: { middlewareMode: true, ws: false },
+      plugins: [UnoCSS({ configFile: false, inspector: false, mode: 'per-module', rules: [['probe', { color: 'red' }]] })],
+    })
+
+    try {
+      const transformed = await server.transformRequest('/view.tsx')
+      const cssUrl = `/@unocss/${/\/@unocss\/(\w+\.css)/.exec(transformed?.code ?? '')?.[1]}`
+      expect((await server.transformRequest(cssUrl))?.code).toContain('.probe{color:red;}')
+
+      await writeFile(file, 'export const className = "plain"')
+      server.moduleGraph.invalidateModule((await server.moduleGraph.getModuleByUrl('/view.tsx'))!)
+      await server.transformRequest('/view.tsx')
+
+      expect((await server.transformRequest(cssUrl))?.code).not.toContain('.probe{color:red;}')
     }
     finally {
       await server.close()
