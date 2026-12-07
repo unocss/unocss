@@ -1,7 +1,7 @@
 {
   "name": "@unocss/language-server",
   "type": "module",
-  "version": "66.13.0",
+  "version": "66.13.1",
   "description": "UnoCSS Language Server",
   "author": "Anthony Fu <anthonyfu117@hotmail.com>",
   "license": "MIT",
@@ -65,15 +65,15 @@
     "@jridgewell/sourcemap-codec": "1.6.0",
     "destr": "2.0.5",
     "import-meta-resolve": "4.2.0",
-    "magic-string": "1.4.4",
+    "magic-string": "1.4.5",
     "node-fetch-native": "1.6.7",
     "ofetch": "1.5.1",
     "package-manager-detector": "1.9.0",
     "pathe": "2.0.3",
     "picomatch": "4.0.7",
-    "tinyexec": "1.3.1",
+    "tinyexec": "1.4.0",
     "ufo": "1.6.4",
     "unplugin-utils": "0.3.2",
-    "vscode-languageserver-types": "3.18.4"
+    "vscode-languageserver-types": "3.18.6"
   }
 }
