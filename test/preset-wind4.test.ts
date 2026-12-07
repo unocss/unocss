@@ -995,13 +995,6 @@ describe('preset-wind4', () => {
         }
       }
       @media (min-width: 48rem) {
-        @media (max-width: calc(64rem - 0.1px)) {
-          .md\\:lt-lg\\:p-2 {
-            padding: calc(var(--spacing) * 2);
-          }
-        }
-      }
-      @media (min-width: 48rem) {
         @starting-style {
           .md\\:starting\\:opacity-0 {
             opacity: 0%;
@@ -1023,6 +1016,13 @@ describe('preset-wind4', () => {
         @media (min-width: 48rem) {
           .md\\:gridp {
             padding: 20px;
+          }
+        }
+      }
+      @media (min-width: 48rem) {
+        @media (max-width: calc(64rem - 0.1px)) {
+          .md\\:lt-lg\\:p-2 {
+            padding: calc(var(--spacing) * 2);
           }
         }
       }
