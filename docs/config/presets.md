@@ -35,3 +35,22 @@ export default defineConfig({
 ```
 
 You can check [official presets](/presets/) and [community presets](/presets/community) for more examples.
+
+## Bundling your preset as a package
+
+If you publish your preset as a standalone package and build it with Vite or Rollup, leave UnoCSS's parser dependencies external instead of bundling them. The [Attributify JSX transformer](/transformers/attributify-jsx) depends on `oxc-parser`, which loads optional platform-specific native bindings; bundling those into your library can make Rollup fail to resolve the native binding.
+
+Add `oxc-parser` to `build.rollupOptions.external` so it is resolved by the consuming application at runtime:
+
+```ts [vite.config.ts]
+import { defineConfig } from 'vite'
+
+export default defineConfig({
+  build: {
+    rollupOptions: {
+      external: ['oxc-parser'],
+    },
+  },
+})
+```
+
