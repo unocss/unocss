@@ -320,6 +320,25 @@ UnoCSS respects the order of the rules you defined in the generated CSS. Latter 
 
 When using dynamic rules, it may match multiple tokens. By default, the output of those matched under a single dynamic rule will be sorted alphabetically within the group.
 
+### Static rules are matched first
+
+For fast lookup, static rules (including the built-in rules provided by presets) are matched before dynamic rules. When a static rule already matches a token, the dynamic rules are not consulted.
+
+This means a custom dynamic (regex) rule does **not** take over an existing built-in static rule. The built-in `grid` token is still served by its static rule; the dynamic rule only applies to tokens that have no static rule, such as `grid2`.
+
+```ts
+rules: [
+  [/^grid(\d*)$/, ([, d], { symbols }) => {
+    return {
+      [symbols.parent]: '@supports (display: grid)',
+      display: 'grid',
+    }
+  }],
+]
+```
+
+To replace a built-in static rule, remove that static rule from the merged configuration before adding your own (for example, by filtering the rules provided by the preset that includes it, or by omitting that preset).
+
 ## Rules merging
 
 By default, UnoCSS will merge CSS rules with the same body to minimize the CSS size.
