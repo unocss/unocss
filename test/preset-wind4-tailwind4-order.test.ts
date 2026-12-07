@@ -15,8 +15,7 @@ export const orderContracts: [family: string, candidates: string[]][] = [
 
 describe.each(orderContracts)('variant ordering: %s', (_family, candidates) => {
   for (const engine of ['tailwind', 'wind'] as const) {
-    const gap = engine === 'wind' && _family === 'sorting `min` and `max` should sort by unit, then by value, then alphabetically'
-    it.skipIf(gap)(`${engine}: ${gap ? 'mixed-unit breakpoint ordering differs' : 'candidate order is independent of input order'}`, async () => {
+    it(`${engine}: candidate order is independent of input order`, async () => {
       const forward = await generate(candidates)
       const reversed = await generate([...candidates].reverse())
       const orders: string[][] = []

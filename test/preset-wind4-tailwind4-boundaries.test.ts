@@ -74,7 +74,7 @@ describe('wind4 / Tailwind explicit capability boundaries', () => {
 
   describe('arbitrary drop-shadow color replacement', () => {
     for (const [engine, prefix] of [['tailwind', 'tw'], ['wind', 'un']] as const) {
-      it.skipIf(engine === 'wind')(`${engine}: Wind4 retains black outside the override variable`, async () => {
+      it(`${engine}: black becomes the override fallback`, async () => {
         const candidate = 'drop-shadow-[1px_2px_3px_black]'
         const output = await generate([candidate, 'drop-shadow-red-500'])
         const css = declarations(output[engine], candidate)

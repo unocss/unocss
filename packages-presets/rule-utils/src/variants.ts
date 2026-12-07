@@ -3,6 +3,31 @@ import { toArray } from '@unocss/core'
 import { generateBreakpointMediaQuery, getBracket, resolveBreakpoints } from './utilities'
 
 const sizePseudo = /(max|min)-\[([^\]]*)\]:/
+const reLengthSize = /^(\d+(?:\.\d+)?|\.\d+)(px|r?em)$/
+
+function sizeToPx(size: string) {
+  const match = size.match(reLengthSize)
+  if (match)
+    return Number(match[1]) * (match[2] === 'px' ? 1 : 16)
+}
+
+function arbitraryBreakpointOrder(type: string, size: string, breakpoints: { size: string }[]) {
+  const px = sizeToPx(size)
+  if (px == null)
+    return
+  const fraction = 0.1 + 0.8 * px / (px + 1000)
+  let offset = breakpoints.length + fraction
+  for (let index = 0; index < breakpoints.length; index++) {
+    const breakpointPx = sizeToPx(breakpoints[index].size)
+    if (breakpointPx == null || breakpointPx < px)
+      continue
+    if (breakpointPx === px && type === 'max')
+      continue
+    offset = breakpointPx === px ? index + 1 : index + fraction
+    break
+  }
+  return type === 'min' ? 3000 + offset : 3000 - offset
+}
 
 export function variantBreakpoints(themeKey: 'breakpoint' | 'breakpoints' = 'breakpoints'): VariantObject {
   const regexCache: Record<string, RegExp> = {}
@@ -14,18 +39,6 @@ export function variantBreakpoints(themeKey: 'breakpoint' | 'breakpoints' = 'bre
     name: 'breakpoints',
     matchHint: { requiresSeparator: true },
     match(matcher, context) {
-      if (matcher.includes('-[') && sizePseudo.test(matcher)) {
-        const match = matcher.match(sizePseudo)!
-        const remainingMatcher = matcher.replace(match[0], '')
-        return {
-          matcher: remainingMatcher,
-          handle: (input, next) => next({
-            ...input,
-            parent: `${input.parent ? `${input.parent} $$ ` : ''}@media (${match[1]}-width: ${match[2]})`,
-          }),
-        }
-      }
-
       if (cachedTheme !== context.theme) {
         cachedTheme = context.theme
         cachedBreakpoints = resolveBreakpoints(context, themeKey) ?? []
@@ -40,6 +53,20 @@ export function variantBreakpoints(themeKey: 'breakpoint' | 'breakpoints' = 'bre
           const pt = cachedBreakpoints[i].point
           if (pt.length > 0)
             cachedStartChars.add(pt.charCodeAt(0))
+        }
+      }
+
+      if (matcher.includes('-[') && sizePseudo.test(matcher)) {
+        const match = matcher.match(sizePseudo)!
+        const remainingMatcher = matcher.replace(match[0], '')
+        const parentOrder = arbitraryBreakpointOrder(match[1], match[2], cachedBreakpoints!)
+        return {
+          matcher: remainingMatcher,
+          handle: (input, next) => next({
+            ...input,
+            parent: `${input.parent ? `${input.parent} $$ ` : ''}@media (${match[1]}-width: ${match[2]})`,
+            ...(parentOrder == null ? {} : { parentOrder }),
+          }),
         }
       }
 
