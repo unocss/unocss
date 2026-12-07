@@ -12,7 +12,6 @@ export function variantBreakpoints(themeKey: 'breakpoint' | 'breakpoints' = 'bre
 
   return {
     name: 'breakpoints',
-    matchHint: { requiresSeparator: true },
     match(matcher, context) {
       if (matcher.includes('-[') && sizePseudo.test(matcher)) {
         const match = matcher.match(sizePseudo)!
