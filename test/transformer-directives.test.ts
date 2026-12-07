@@ -5,12 +5,11 @@ import { createGenerator, mergeDeep } from '@unocss/core'
 import presetIcons from '@unocss/preset-icons'
 import presetWind3 from '@unocss/preset-wind3'
 import presetWind4 from '@unocss/preset-wind4'
-import transformerDirectives from '@unocss/transformer-directives'
+import transformerDirectives, { transformDirectives } from '@unocss/transformer-directives'
 import MagicString from 'magic-string'
 import parserCSS from 'prettier/parser-postcss'
 import prettier from 'prettier/standalone'
 import { describe, expect, it } from 'vitest'
-import { transformDirectives } from '../packages-presets/transformer-directives/src/transform'
 
 describe('source filter', () => {
   it('detects supported directives', () => {
@@ -237,20 +236,20 @@ describe('wind3', () => {
       )
       expect(result)
         .toMatchInlineSnapshot(`
-        ".btn {
-          padding: 0.75rem;
-          --un-bg-opacity: 1;
-          background-color: rgb(255 255 255 / var(--un-bg-opacity));
-        }
-        .btn:hover {
-          border-width: 1px;
-        }
-        .btn:hover {
-          --un-bg-opacity: 1;
-          background-color: rgb(59 130 246 / var(--un-bg-opacity));
-        }
-        "
-      `)
+          ".btn {
+            padding: 0.75rem;
+            --un-bg-opacity: 1;
+            background-color: rgb(255 255 255 / var(--un-bg-opacity));
+          }
+          .btn:hover {
+            --un-bg-opacity: 1;
+            background-color: rgb(59 130 246 / var(--un-bg-opacity));
+          }
+          .btn:hover {
+            border-width: 1px;
+          }
+          "
+        `)
     })
 
     // #3794
@@ -554,6 +553,47 @@ describe('wind3', () => {
         `)
       })
 
+      it('at-rule prelude', async () => {
+        const result = await transform(
+          `@media (min-width: theme('breakpoints.sm')) {
+          .btn { color: theme('colors.blue.500'); }
+        }
+        @container (min-width: theme('breakpoints.md')) {
+          .card { padding: theme('spacing.sm'); }
+        }
+        @supports (width: theme('spacing.sm')) {
+          .box { width: theme('spacing.sm'); }
+        }
+        @screen md {
+          .col { color: theme('colors.blue.500'); }
+        }`,
+        )
+        expect(result)
+          .toMatchInlineSnapshot(`
+            "@media (min-width: 640px) {
+              .btn {
+                color: #3b82f6;
+              }
+            }
+            @container (min-width: 768px) {
+              .card {
+                padding: 0.875rem;
+              }
+            }
+            @supports (width: 0.875rem) {
+              .box {
+                width: 0.875rem;
+              }
+            }
+            @media (min-width: 768px) {
+              .col {
+                color: #3b82f6;
+              }
+            }
+            "
+          `)
+      })
+
       it('non-exist', async () => {
         await expect(async () => await transform(
           `.btn {
@@ -805,14 +845,14 @@ div {
       expect(result)
         .toMatchInlineSnapshot(`
           "#app :is(.btn) {
-            font-family:
-              ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
-              "Courier New", monospace;
-          }
-          #app :is(.btn) {
             border-radius: 0.25rem;
             font-size: 1.125rem;
             line-height: 1.75rem;
+          }
+          #app :is(.btn) {
+            font-family:
+              ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono",
+              "Courier New", monospace;
           }
           "
         `)
@@ -938,22 +978,22 @@ div {
       )
       expect(result)
         .toMatchInlineSnapshot(`
-        "#app :is(.btn) {
-          padding: 0.75rem;
-        }
-        #app :is(.btn:hover) {
-          border-width: 1px;
-        }
-        #app :is(.btn) {
-          --un-bg-opacity: 1;
-          background-color: rgb(255 255 255 / var(--un-bg-opacity));
-        }
-        #app :is(.btn:hover) {
-          --un-bg-opacity: 1;
-          background-color: rgb(59 130 246 / var(--un-bg-opacity));
-        }
-        "
-      `)
+          "#app :is(.btn) {
+            padding: 0.75rem;
+          }
+          #app :is(.btn) {
+            --un-bg-opacity: 1;
+            background-color: rgb(255 255 255 / var(--un-bg-opacity));
+          }
+          #app :is(.btn:hover) {
+            --un-bg-opacity: 1;
+            background-color: rgb(59 130 246 / var(--un-bg-opacity));
+          }
+          #app :is(.btn:hover) {
+            border-width: 1px;
+          }
+          "
+        `)
     })
 
     // #3794
@@ -970,24 +1010,24 @@ div {
       )
       expect(result)
         .toMatchInlineSnapshot(`
-        "#app :is(.btn) {
-          --un-bg-opacity: 1;
-          background-color: rgb(255 255 255 / var(--un-bg-opacity));
-        }
-        #app :is(.btn:hover) {
-          --un-bg-opacity: 1;
-          background-color: rgb(59 130 246 / var(--un-bg-opacity));
-        }
-        #app :is(.btn:hover) {
-          border-width: 1px;
-        }
-        #app :is(.btn) {
-          margin: 1rem;
-          padding: 0.75rem;
-          text-align: center;
-        }
-        "
-      `)
+          "#app :is(.btn) {
+            margin: 1rem;
+            padding: 0.75rem;
+            text-align: center;
+          }
+          #app :is(.btn) {
+            --un-bg-opacity: 1;
+            background-color: rgb(255 255 255 / var(--un-bg-opacity));
+          }
+          #app :is(.btn:hover) {
+            --un-bg-opacity: 1;
+            background-color: rgb(59 130 246 / var(--un-bg-opacity));
+          }
+          #app :is(.btn:hover) {
+            border-width: 1px;
+          }
+          "
+        `)
     })
 
     // todo: fix the test
@@ -1172,51 +1212,6 @@ div {
     })
 
     describe('theme()', () => {
-      it('basic', async () => {
-        const result = await transform(
-          `.btn {
-          background-color: theme("colors.blue.500");
-          padding: theme("spacing.xs") theme("spacing.sm");
-        }
-        .btn-2 {
-          height: calc(100vh - theme('spacing.sm'));
-        }`,
-        )
-        expect(result)
-          .toMatchInlineSnapshot(`
-          ".btn {
-            background-color: #3b82f6;
-            padding: 0.75rem 0.875rem;
-          }
-          .btn-2 {
-            height: calc(100vh - 0.875rem);
-          }
-          "
-        `)
-      })
-
-      it('non-exist', async () => {
-        await expect(async () => await transform(
-          `.btn {
-        color: theme("color.none.500");
-        }`,
-        )).rejects.toMatchInlineSnapshot(`[Error: theme of "color.none.500" did not found]`)
-
-        await expect(async () => await transform(
-          `.btn {
-          font-size: theme("size.lg");
-          }`,
-        )).rejects.toMatchInlineSnapshot(`[Error: theme of "size.lg" did not found]`)
-      })
-
-      it('args', async () => {
-        await expect(async () => await transform(
-          `.btn {
-          color: theme();
-        }`,
-        )).rejects.toMatchInlineSnapshot(`[Error: theme() expect exact one argument]`)
-      })
-
       it('with @apply', async () => {
         const result = await transform(`
 div {
@@ -1236,27 +1231,6 @@ div {
           display: flex;
           align-items: center;
           justify-content: center;
-        }
-        "
-      `)
-      })
-
-      it('opacity', async () => {
-        const result = await transform(`
-        div {
-          color: theme('colors.red.500 / 50%');
-          color: theme('colors.rgb / 0.5');
-          color: theme('colors.rgba / 50%');
-          color: theme('colors.hsl / 0.6');
-          color: theme('colors.hsla / 60%');
-        }`)
-        expect(result).toMatchInlineSnapshot(`
-        "div {
-          color: rgb(239 68 68 / 50%);
-          color: rgb(255 0 0 / 0.5);
-          color: rgba(255, 0, 0, 50%);
-          color: hsl(210 50% 50% / 0.6);
-          color: hsl(210 50% 50% / 60%);
         }
         "
       `)
@@ -1561,6 +1535,30 @@ describe('wind4', () => {
       await expect(transform(`.foo { color: theme('not.exists' ) }`)).rejects.toThrow()
       await expect(transform(`.foo { color: theme('not.exists', ) }`)).rejects.toThrow()
       await expect(transform(`.foo { color: theme('not.exists' #fff) }`)).rejects.toThrow('comma')
+    })
+
+    it('keeps a body that appears inside an earlier one', async () => {
+      const result = await transform(
+        `.a {
+          @apply max-w-full w-full;
+        }
+        .b {
+          @apply min-h-0 h-0;
+        }`,
+      )
+
+      expect(result)
+        .toMatchInlineSnapshot(`
+          ".a {
+            max-width: 100%;
+            width: 100%;
+          }
+          .b {
+            min-height: calc(var(--spacing) * 0);
+            height: calc(var(--spacing) * 0);
+          }
+          "
+        `)
     })
 
     it('border opacity', async () => {

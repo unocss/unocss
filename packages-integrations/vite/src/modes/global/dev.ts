@@ -2,17 +2,29 @@ import type { GenerateResult, UnocssPluginContext } from '@unocss/core'
 import type { Plugin, Update, ViteDevServer } from 'vite'
 import type { VitePluginConfig } from '../../types'
 import process from 'node:process'
-import { notNull } from '@unocss/core'
 import MagicString from 'magic-string'
 import { LAYER_MARK_ALL } from '#integration/constants'
 import { getHash } from '#integration/hash'
 import { resolveId, resolveLayer } from '#integration/layers'
-import { getPath } from '#integration/utils'
+import { getPath, splitEntryId } from '#integration/utils'
+import { toViteClientPath, toViteVirtualId } from '../../virtual'
 import { MESSAGE_UNOCSS_ENTRY_NOT_FOUND } from './shared'
 
 const WARN_TIMEOUT = 20000
 const WS_EVENT_PREFIX = 'unocss:hmr'
 const HASH_LENGTH = 6
+
+/**
+ * Serve normal entries through a path id so prerendered `<link>` URLs round-trip (#5406),
+ * but keep inline requests virtual so Vite skips filesystem checks (#5494).
+ */
+function toServeId(id: string) {
+  const { filename, query } = splitEntryId(id)
+  const serveId = `/${filename}${query}`
+  return new URLSearchParams(query).has('inline')
+    ? toViteVirtualId(serveId)
+    : serveId
+}
 
 type TimeoutTimer = ReturnType<typeof setTimeout> | undefined
 
@@ -69,19 +81,20 @@ export function GlobalModeDevPlugin(ctx: UnocssPluginContext): Plugin[] {
     for (const server of servers) {
       server.ws.send({
         type: 'update',
-        updates: Array.from(ids)
-          .map((id) => {
-            const mod = server.moduleGraph.getModuleById(id)
-            if (!mod)
-              return null
-            return {
-              acceptedPath: mod.url,
-              path: mod.url,
-              timestamp: lastServedTime,
-              type: 'js-update',
-            } as Update
-          })
-          .filter(notNull),
+        updates: Array.from(ids).flatMap((id) => {
+          const mod = server.moduleGraph.getModuleById(id)
+          if (!mod)
+            return []
+          // Vite < 8.3 keys the client module registry by the wrapped
+          // `/@id/__x00__` form, >= 8.3 by the raw module URL (vitejs/vite#23172).
+          // Send both; the client silently ignores paths it doesn't know.
+          return [...new Set([mod.url, toViteClientPath(mod.url)])].map(path => ({
+            acceptedPath: path,
+            path,
+            timestamp: lastServedTime,
+            type: 'js-update',
+          } as Update))
+        }),
       })
     }
   }
@@ -162,14 +175,20 @@ export function GlobalModeDevPlugin(ctx: UnocssPluginContext): Plugin[] {
         if (entry) {
           resolved = true
           clearWarnTimer()
-          entries.add(entry)
-          return entry
+          const serveId = toServeId(entry)
+          entries.add(serveId)
+          return serveId
         }
       },
       async load(id) {
         const layer = await resolveLayer(ctx, getPath(id))
         if (!layer)
           return null
+
+        // Integrations (e.g. `@unocss/astro`) may resolve the entry to a plain
+        // path id instead of the virtual id returned from `resolveId`, so track
+        // every id that is actually served for HMR invalidation.
+        entries.add(id)
 
         const { hash, css } = await generateCSS(layer)
         return {

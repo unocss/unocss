@@ -1,7 +1,7 @@
 import type { Preflight } from '@unocss/core'
 import type { PresetWind4Options } from '..'
 import type { Theme } from '../theme'
-import { compressCSS, themeTracking } from '../utils'
+import { compressCSS, trackTheme } from '../utils'
 
 /*
  * Credits to Tailwind Labs for the original implementation:
@@ -43,8 +43,13 @@ html,
   tab-size: 4; /* 3 */
   font-family: var(
     --default-font-family,
-    ui-sans-serif,
-    system-ui,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    'Helvetica Neue',
+    'Noto Sans',
+    Arial,
     sans-serif,
     'Apple Color Emoji',
     'Segoe UI Emoji',
@@ -181,7 +186,7 @@ table {
   Use the modern Firefox focus style for all focusable elements.
 */
 
-:-moz-focusring {
+:-moz-focusring:where(:not(iframe)) {
   outline: auto;
 }
 
@@ -409,11 +414,11 @@ export function reset(options: PresetWind4Options): Preflight<Theme> | undefined
     return undefined
 
   return {
-    getCSS: ({ generator }) => {
-      themeTracking('font', 'sans')
-      themeTracking('font', 'mono')
-      themeTracking('default', ['font', 'family'])
-      themeTracking('default', ['monoFont', 'family'])
+    getCSS: ({ generator, theme }) => {
+      trackTheme(theme, 'font', 'sans')
+      trackTheme(theme, 'font', 'mono')
+      trackTheme(theme, 'default', ['font', 'family'])
+      trackTheme(theme, 'default', ['monoFont', 'family'])
 
       return compressCSS(resetCSS, generator.config.envMode === 'dev')
     },

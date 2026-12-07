@@ -56,7 +56,7 @@ export async function parseApply({ code, uno, applyVariable }: TransformerDirect
     .filter(notNull)
     .flat()
     .sort((a, b) => a[0] - b[0])
-    .sort((a, b) => (a[3] ? uno.parentOrders.get(a[3]) ?? 0 : 0) - (b[3] ? uno.parentOrders.get(b[3]) ?? 0 : 0))
+    .sort((a, b) => (a[3] ? uno.getParentOrder(a[3]) ?? 0 : 0) - (b[3] ? uno.getParentOrder(b[3]) ?? 0 : 0))
     .reduce<Writeable<StringifiedUtil>[]>((acc, item) => {
       if (item[4]?.layer === 'properties') {
         properties.set(item[1], item[2])
@@ -65,7 +65,9 @@ export async function parseApply({ code, uno, applyVariable }: TransformerDirect
 
       const target = acc.find(i => i[1] === item[1] && i[3] === item[3])
       if (target) {
-        if (!target[2].includes(item[2]))
+        // Skip a body already merged, matching on declaration boundaries: a plain substring
+        // check drops `width:100%;` because it appears inside `max-width:100%;`.
+        if (!`;${target[2]};`.includes(`;${item[2].replace(/;?$/, ';')}`))
           target[2] += item[2]
       }
       else {

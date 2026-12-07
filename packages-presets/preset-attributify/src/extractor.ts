@@ -9,7 +9,7 @@ const strippedPrefixes = [
 
 const splitterRE = /[\s'"`;]+/g
 // eslint-disable-next-line regexp/no-super-linear-backtracking, regexp/no-dupe-disjunctions
-const elementRE = /<[^>\s]*\s((?:'[^']*'|"[^"]*"|`[^`]*`|\{[^}]*\}|=>|[^>]*?)*)/g
+const elementRE = /<[^>\s]*\s((?:'[^']*'|"[^"]*"|`[^`\n]*`|\{[^}]*\}|=>|[^>]*?)*)/g
 const valuedAttributeRE = /(\?|(?!\d|-{2}|-\d)[\w\u00A0-\uFFFF:!%.~<-]+)=?(?:"([^"]*)"|'([^']*)'|\{([^}]*)\})?/g
 
 export const defaultIgnoreAttributes = ['placeholder', 'fill', 'opacity', 'stroke-opacity']
@@ -27,15 +27,15 @@ export function extractorAttributify(options?: AttributifyOptions): Extractor {
         .flatMap(([, name, ...contents]) => {
           const content = contents.filter(Boolean).join('')
 
-          if (ignoreAttributes.includes(name))
-            return []
-
           for (const prefix of strippedPrefixes) {
             if (name.startsWith(prefix)) {
               name = name.slice(prefix.length)
               break
             }
           }
+
+          if (ignoreAttributes.includes(name))
+            return []
 
           if (!content) {
             if (isValidSelector(name) && nonValuedAttribute !== false) {

@@ -1,18 +1,15 @@
 {
-  "version": "66.7.5",
+  "version": "66.13.1",
   "scripts": {
     "bench": "node run.mjs"
   },
   "devDependencies": {
-    "@unocss/vite": "workspace:*",
+    "@unocss/core": "workspace:*",
     "@vitejs/plugin-vue": "catalog:vite",
     "autoprefixer": "catalog:css",
-    "fs-extra": "catalog:utils",
     "local-pkg": "catalog:utils",
-    "postcss": "catalog:css",
     "tailwindcss4": "npm:tailwindcss@4.0.0-beta.1",
     "unocss": "workspace:*",
-    "vite": "catalog:vite",
     "vite-plugin-windicss": "catalog:vite",
     "vue": "catalog:vue",
     "windicss": "catalog:css"

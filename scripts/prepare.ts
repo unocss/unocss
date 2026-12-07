@@ -1,14 +1,16 @@
+import { readFileSync } from 'node:fs'
+import { readFile, writeFile } from 'node:fs/promises'
+import { execPath } from 'node:process'
 import { fileURLToPath } from 'node:url'
-import { execa } from 'execa'
-import fs from 'fs-extra'
 import { relative } from 'pathe'
+import { x } from 'tinyexec'
 import { globSync } from 'tinyglobby'
 
 async function fixVSCodePackage() {
-  const json = await fs.readJSON('./packages-integrations/vscode/package.json')
+  const json = JSON.parse(await readFile('./packages-integrations/vscode/package.json', 'utf-8'))
   if (json.name !== '@unocss/vscode') {
     json.name = '@unocss/vscode'
-    await fs.writeJSON('./packages-integrations/vscode/package.json', json, { spaces: 2, EOL: '\n' })
+    await writeFile('./packages-integrations/vscode/package.json', `${JSON.stringify(json, null, 2)}\n`, 'utf-8')
   }
 }
 
@@ -18,7 +20,7 @@ async function preparePackagesBundle() {
     { absolute: true, expandDirectories: false },
   )
     .map((p) => {
-      const json = JSON.parse(fs.readFileSync(p, 'utf-8'))
+      const json = JSON.parse(readFileSync(p, 'utf-8'))
       if (json.private)
         return undefined
       return json.name
@@ -38,18 +40,20 @@ async function preparePackagesBundle() {
     'reset',
     'svelte',
     'runtime',
+    'rollup',
     'shared',
     'scope',
     'babel',
     '/config',
     'extractor',
+    'processor-lightningcss',
     'language-server',
     'twoslash',
   ]
 
   const clientPackages = allPackages.filter(p => !ignores.some(i => p.includes(i)))
 
-  await fs.writeFile(
+  await writeFile(
     './virtual-shared/docs/src/packages.ts',
     [
       '// GENERATED FILE, DO NOT EDIT',
@@ -63,7 +67,7 @@ async function preparePackagesBundle() {
     'utf-8',
   )
 
-  await fs.writeFile(
+  await writeFile(
     './virtual-shared/docs/src/unocss-bundle.ts',
     [
       '// GENERATED FILE, DO NOT EDIT',
@@ -80,27 +84,71 @@ async function preparePackagesBundle() {
 
 async function updateTsconfig() {
   const root = fileURLToPath(new URL('..', import.meta.url))
-  const alias = await import('../alias').then(r => r.alias)
-  const tsconfig = await fs.readJSON('./tsconfig.json')
-  tsconfig.compilerOptions.paths = Object.fromEntries(
-    Object.entries(alias).flatMap(([k, v]) => {
-      let path = `./${relative(root, v)}`
-      if (!/\.\w+$/.test(path) && !path.endsWith('/'))
-        path = `${path}/`
+  const { alias, aliasSource } = await import('../alias')
 
-      return [[k, [path]]]
-    }),
+  function toPath(value: string) {
+    let path = `./${relative(root, value)}`
+    if (!/\.\w+$/.test(path) && !path.endsWith('/'))
+      path = `${path}/`
+    return path
+  }
+
+  // The root config is used by builds and by package sources, so workspace
+  // packages resolve through their declared dependencies. Only the test
+  // project maps them to source.
+  const virtualPaths = Object.fromEntries(
+    Object.entries(alias).map(([key, value]) => [key, [toPath(value)]]),
   )
-  await fs.writeJSON('./tsconfig.json', tsconfig, { spaces: 2, EOL: '\n' })
+  const tsconfig = JSON.parse(await readFile('./tsconfig.json', 'utf-8'))
+  tsconfig.compilerOptions.paths = Object.fromEntries(
+    Object.entries(virtualPaths).sort(([a], [b]) => a.localeCompare(b)),
+  )
+  await writeFile('./tsconfig.json', `${JSON.stringify(tsconfig, null, 2)}\n`, 'utf-8')
+
+  // TypeScript replaces paths instead of merging them across extends, so the
+  // generated test config merges the root paths explicitly.
+  const sourcePaths: Record<string, string[]> = {}
+  for (const [key, value] of Object.entries(aliasSource)) {
+    const path = toPath(value)
+    sourcePaths[key] = [path]
+    if (path.endsWith('/'))
+      sourcePaths[`${key}/*`] = [`${path}*`]
+  }
+  const testPaths = { ...tsconfig.compilerOptions.paths, ...sourcePaths }
+
+  await writeFile('./tsconfig.test.json', `${JSON.stringify({
+    extends: './tsconfig.json',
+    compilerOptions: {
+      lib: ['esnext', 'dom'],
+      paths: Object.fromEntries(
+        Object.entries(testPaths).sort(([a], [b]) => a.localeCompare(b)),
+      ),
+    },
+    include: [
+      'test/**/*.ts',
+      'packages-*/**/test/**/*.ts',
+      'packages-*/**/src/**/*.test.ts',
+      'virtual-shared/**/test/**/*.ts',
+    ],
+    exclude: [
+      '**/node_modules/**',
+      '**/dist/**',
+      '**/__snapshots__/**',
+      '**/test/dts/**',
+      '**/fixtures/**',
+      'packages-integrations/eslint-plugin/**',
+    ],
+  }, null, 2)}\n`, 'utf-8')
 }
 
 async function prepare() {
+  const gitHooksCli = fileURLToPath(import.meta.resolve('simple-git-hooks/cli.js'))
   await Promise.all([
-    execa('pnpm', ['run', 'update:iconify-collections']),
+    x('pnpm', ['run', 'update:iconify-collections'], { throwOnError: true }),
     fixVSCodePackage(),
     preparePackagesBundle(),
     updateTsconfig(),
-    execa('npx', ['simple-git-hooks']),
+    x(execPath, [gitHooksCli], { throwOnError: true }),
   ])
 }
 

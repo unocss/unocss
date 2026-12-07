@@ -12,9 +12,9 @@ To develop and test UnoCSS, follow these steps:
 
 1. Fork the UnoCSS repository to your own GitHub account and then clone it to your local environment.
 
-2. Ensure you are using the latest Node.js LTS (>= 18.x).
+2. Ensure you are using the latest Node.js LTS (>= 24.x).
 
-3. UnoCSS uses pnpm v11, if you are working on multiple projects with different versions of pnpm, it's recommended to enable [Corepack](https://github.com/nodejs/corepack) by running `corepack enable`.
+3. UnoCSS uses pnpm v12.26.0, if you are working on multiple projects with different versions of pnpm, it's recommended to enable [Corepack](https://github.com/nodejs/corepack) by running `corepack enable`.
 
 4. Install dependencies: run `pnpm install --frozen-lockfile` from UnoCSS's root folder.
 
@@ -32,7 +32,7 @@ git checkout -b my-new-branch-or-feature
 
 3. Add new tests when adding new features or fixing bugs (not always necessary, but it's a good practice): you can reuse existing tests or create new ones in the `test` folder. UnoCSS uses [Vitest](https://vitest.dev/) as the test runner.
 
-4. Test locally your changes by running the playground in your local environment
+4. Test your changes locally by running the playground in your local environment
 
 5. Run `pnpm stub` or `pnpm build` to stub/build the packages: the playground will use the built packages
 
@@ -50,11 +50,11 @@ git push origin my-new-branch-or-feature
 
 ## Documentation
 
-UnoCSS documentation is built using [VitePress](https://vitepress.vuejs.org/),you can find the documentation in the `docs` folder: the documentation is written in Markdown and Vue components.
+UnoCSS documentation is built using [VitePress](https://vitepress.vuejs.org/), you can find the documentation in the `docs` folder: the documentation is written in Markdown and Vue components.
 
 If you're working on fixing or enhancing the documentation, follow previous 1, 2 and 5 steps and then run `pnpm docs` to start the VitePress dev server.
 
-UnoCSS also have a package for the interactive documentation, can be found in the `interactive` folder. If you're working on fixing or enhancing the interactive documentation, follow previous 1, 2 and 5 steps and then run `pnpm interactive` to start the dev server.
+UnoCSS also has a package for the interactive documentation which can be found in the `interactive` folder. If you're working on fixing or enhancing the interactive documentation, follow previous 1, 2 and 5 steps and then run `pnpm interactive` to start the dev server.
 
 Finally, commit your changes and create a pull request to the `main` branch of the UnoCSS repository (check the previous step 8).
 

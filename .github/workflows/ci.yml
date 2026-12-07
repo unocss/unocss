@@ -18,8 +18,11 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest]
-        node_version: [22, lts/*]
+        node_version: [24, lts/*]
         include:
+          - os: ubuntu-latest
+            node_version: lts/*
+            typecheck: true
           - os: macos-latest
             node_version: lts/*
           - os: windows-latest
@@ -33,6 +36,8 @@ jobs:
           git config --global core.eol lf
 
       - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
 
       - name: Install pnpm
         uses: pnpm/action-setup@v6
@@ -60,4 +65,5 @@ jobs:
         run: pnpm test
 
       - name: Typecheck
+        if: matrix.typecheck
         run: pnpm typecheck

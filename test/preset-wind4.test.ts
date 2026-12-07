@@ -1,4 +1,5 @@
-import { createGenerator, escapeSelector } from '@unocss/core'
+import type { VariantHandler } from '@unocss/core'
+import { createGenerator, escapeSelector, symbols } from '@unocss/core'
 import presetWind4 from '@unocss/preset-wind4'
 import { createRemToPxProcessor } from '@unocss/preset-wind4/utils'
 import parserCSS from 'prettier/parser-postcss'
@@ -46,9 +47,6 @@ describe('preset-wind4', () => {
         "color-bluegray-400/10",
         "color-bluegray/10",
         "text-red2",
-        "text-[color:--variable]",
-        "text-[color:var(--color)]",
-        "text-[color:var(--color-x)]:[trick]",
         "ring-red2",
         "ring-red2/5",
         "ring-width-px",
@@ -128,6 +126,57 @@ describe('preset-wind4', () => {
     await expect(css).toMatchFileSnapshot('./assets/output/preset-wind4-reset.css')
   })
 
+  it('blend mode global keywords', async () => {
+    const uno = await createGenerator({
+      envMode: 'dev',
+      presets: [
+        presetWind4({ preflights: { reset: false } }),
+      ],
+    })
+
+    const { css } = await uno.generate('bg-blend-inherit bg-blend-unset mix-blend-revert mix-blend-unset', { preflights: false })
+
+    expect(css).toContain('background-blend-mode:inherit')
+    expect(css).toContain('background-blend-mode:unset')
+    expect(css).toContain('mix-blend-mode:revert')
+    expect(css).toContain('mix-blend-mode:unset')
+  })
+
+  it('sorts max-width container queries before min-width ones, with theme keys largest first', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4({ preflights: { reset: false } }),
+      ],
+    })
+
+    const { css } = await uno.generate('@lg:flex @sm:flex @max-sm:flex @min-md:flex @max-lg:flex @max-[500px]:flex', { preflights: false })
+
+    const blocks = [
+      '@container (width < 32rem){',
+      '@container (width < 24rem){',
+      '@container (width < 500px){',
+      '@container (width >= 24rem){',
+      '@container (width >= 28rem){',
+      '@container (width >= 32rem){',
+    ].map(block => css.indexOf(block))
+    expect(blocks).not.toContain(-1)
+    expect(blocks).toEqual([...blocks].sort((a, b) => a - b))
+  })
+
+  it('keeps max-[...] as a media query when container queries are matched first', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4({ preflights: { reset: false } }),
+      ],
+    })
+
+    const { css } = await uno.generate('max-[500px]:flex hover:max-[500px]:flex', { preflights: false })
+
+    expect(css).toContain('@media (max-width: 500px){')
+    expect(css).toContain(`.${escapeSelector('hover:max-[500px]:flex')}:hover{display:flex;}`)
+    expect(css).not.toContain('@container')
+  })
+
   it('scrollbar gutter utilities', async () => {
     const uno = await createGenerator({
       envMode: 'dev',
@@ -147,6 +196,81 @@ describe('preset-wind4', () => {
       .md\\:scrollbar-gutter-stable{scrollbar-gutter:stable;}
       }"
     `)
+  })
+
+  it('scrollbar width and color utilities', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4({ preflights: { reset: false, theme: false } }),
+      ],
+    })
+
+    const { css } = await uno.generate('scrollbar-thin scrollbar-none scrollbar-thumb-current scrollbar-track-[#0088cc]')
+
+    expect(css).toMatchInlineSnapshot(`
+      "/* layer: properties */
+      @supports ((-webkit-hyphens: none) and (not (margin-trim: inline))) or ((-moz-orient: inline) and (not (color:rgb(from red r g b)))){*, ::before, ::after, ::backdrop{--un-scrollbar-thumb:#0000;--un-scrollbar-track:#0000;--un-scrollbar-track-opacity:100%;}}
+      @property --un-scrollbar-thumb{syntax:"<color>";inherits:false;initial-value:#0000;}
+      @property --un-scrollbar-track{syntax:"<color>";inherits:false;initial-value:#0000;}
+      @property --un-scrollbar-track-opacity{syntax:"<percentage>";inherits:false;initial-value:100%;}
+      /* layer: default */
+      .scrollbar-thumb-current{--un-scrollbar-thumb:currentColor;scrollbar-color:var(--un-scrollbar-thumb) var(--un-scrollbar-track);}
+      .scrollbar-track-\\[\\#0088cc\\]{--un-scrollbar-track:color-mix(in oklab, #0088cc var(--un-scrollbar-track-opacity), transparent);scrollbar-color:var(--un-scrollbar-thumb) var(--un-scrollbar-track);}
+      .scrollbar-thin{scrollbar-width:thin;}
+      .scrollbar-none{scrollbar-width:none;}"
+    `)
+  })
+
+  it('scrollbar size utilities', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4({ preflights: { reset: false, theme: false } }),
+      ],
+    })
+
+    const { css } = await uno.generate('scrollbar-w-2px scrollbar-w-4 scrollbar-h-[3rem] scrollbar-radius-sm scrollbar-radius-full scrollbar-thumb-radius-4px scrollbar-track-radius-$my-radius md:scrollbar-w-4')
+
+    expect(css).toMatchInlineSnapshot(`
+      "/* layer: default */
+      .scrollbar-h-\\[3rem\\]::-webkit-scrollbar{height:3rem;}
+      .scrollbar-w-2px::-webkit-scrollbar{width:2px;}
+      .scrollbar-w-4::-webkit-scrollbar{width:calc(var(--spacing) * 4);}
+      .scrollbar-radius-full::-webkit-scrollbar-thumb{border-radius:calc(infinity * 1px);}
+      .scrollbar-radius-full::-webkit-scrollbar-track{border-radius:calc(infinity * 1px);}
+      .scrollbar-radius-sm::-webkit-scrollbar-thumb{border-radius:var(--radius-sm);}
+      .scrollbar-radius-sm::-webkit-scrollbar-track{border-radius:var(--radius-sm);}
+      .scrollbar-thumb-radius-4px::-webkit-scrollbar-thumb{border-radius:4px;}
+      .scrollbar-track-radius-\\$my-radius::-webkit-scrollbar-track{border-radius:var(--my-radius);}
+      @media (min-width: 48rem){
+      .md\\:scrollbar-w-4::-webkit-scrollbar{width:calc(var(--spacing) * 4);}
+      }"
+    `)
+  })
+
+  it('scrollbar size utilities compose with variants and shortcuts', async () => {
+    const uno = await createGenerator({
+      presets: [presetWind4({ preflights: { reset: false, theme: false } })],
+      shortcuts: { 'scrollbar-rounded': 'scrollbar-w-4 scrollbar-radius-sm' },
+    })
+
+    const { css } = await uno.generate([
+      'hover:scrollbar-w-4',
+      'focus:scrollbar-radius-sm',
+      'children:scrollbar-w-4',
+      '[&>div]:scrollbar-thumb-radius-4px',
+      'scrollbar-w-4!',
+      'hover:scrollbar-rounded',
+    ], { preflights: false })
+
+    expect(css).toContain('.hover\\:scrollbar-w-4:hover::-webkit-scrollbar{width:calc(var(--spacing) * 4);}')
+    expect(css).toContain('.focus\\:scrollbar-radius-sm:focus::-webkit-scrollbar-thumb{border-radius:var(--radius-sm);}')
+    expect(css).toContain('.focus\\:scrollbar-radius-sm:focus::-webkit-scrollbar-track{border-radius:var(--radius-sm);}')
+    expect(css).toContain('.children\\:scrollbar-w-4>*::-webkit-scrollbar{width:calc(var(--spacing) * 4);}')
+    expect(css).toContain('.\\[\\&\\>div\\]\\:scrollbar-thumb-radius-4px>div::-webkit-scrollbar-thumb{border-radius:4px;}')
+    expect(css).toContain('.scrollbar-w-4\\!::-webkit-scrollbar{width:calc(var(--spacing) * 4) !important;}')
+    expect(css).toContain('.hover\\:scrollbar-rounded:hover::-webkit-scrollbar{width:calc(var(--spacing) * 4);}')
+    expect(css).toContain('.hover\\:scrollbar-rounded:hover::-webkit-scrollbar-thumb{border-radius:var(--radius-sm);}')
+    expect(css).toContain('.hover\\:scrollbar-rounded:hover::-webkit-scrollbar-track{border-radius:var(--radius-sm);}')
   })
 
   it('fully theme prefight', async () => {
@@ -231,10 +355,58 @@ describe('preset-wind4', () => {
     expect(css).toMatchInlineSnapshot(`
       "/* layer: theme */
       :root, :host {
-      --spacing: 4px;
       --ui-red-DEFAULT: oklch(70.4% 0.191 22.216);
+      --spacing: 4px;
       }"
     `)
+  })
+
+  // https://github.com/unocss/unocss/issues/5370
+  // Arbitrary var() values are complete colors and must not be wrapped in
+  // color-mix(). This matches preset-mini/preset-wind3 and Tailwind v4, where
+  // bg-[var(--x)] emits background-color: var(--x).
+  it('arbitrary css variables are not wrapped in color-mix', async () => {
+    const uno = await createGenerator({
+      envMode: 'dev',
+      presets: [
+        presetWind4({
+          preflights: { reset: false },
+        }),
+      ],
+    })
+
+    const { css } = await uno.generate([
+      'bg-[var(--h-btn-bg,color-mix(in_oklab,var(--h-info)_100%,transparent))]',
+      'bg-[var(--some-var)]',
+      'text-[var(--some-var)]',
+      'bg-[var(--some-var)]/50',
+    ].join(' '), { preflights: false })
+
+    expect(css).toContain('background-color:var(--h-btn-bg,color-mix(in oklab,var(--h-info) 100%,transparent));')
+    expect(css).toContain('background-color:var(--some-var);')
+    expect(css).toContain('color:var(--some-var);')
+    expect(css).not.toContain('color-mix(in oklab, var(--h-btn-bg')
+    // an opacity modifier still has to use color-mix()
+    expect(css).toContain('background-color:color-mix(in oklab, var(--some-var) 50%, transparent)')
+  })
+
+  // Passing a var() through must not drop the on-demand theme dependency,
+  // otherwise the utility references --colors-* while nothing defines it.
+  it('keeps the theme dependency for arbitrary css variable colors', async () => {
+    const uno = await createGenerator({
+      envMode: 'dev',
+      presets: [presetWind4()],
+      theme: {
+        colors: {
+          brand: { 500: '#123456' },
+        },
+      },
+    })
+
+    const { css } = await uno.generate('bg-[var(--colors-brand-500)] bg-$colors-brand-500', { preflights: true })
+
+    expect(css).toContain('--colors-brand-500: #123456;')
+    expect(css).toContain('background-color:var(--colors-brand-500);')
   })
 
   it('unit resolve rem to px', async () => {
@@ -332,19 +504,19 @@ describe('preset-wind4', () => {
       @property --un-text-opacity{syntax:"<percentage>";inherits:false;initial-value:100%;}
       /* layer: theme */
       :root, :host {
-      --colors-foo-bar: #fff;
+      --colors-a2b: #000;
+      --colors-baz1-DEFAULT: #000;
+      --colors-baz1-qux1: #fff;
       --colors-foo-100-bar: #000;
+      --colors-foo-bar: #fff;
       --colors-foo-baz-qux: #f00;
       --colors-foo-primary-1-DEFAULT: red;
       --colors-foo-primary-2: red;
       --colors-foo-primary-3-kebab-value: red;
       --colors-foo-primary-veryCool-kebab-value-test: red;
-      --colors-red-DEFAULT: oklch(70.4% 0.191 22.216);
-      --colors-baz1-DEFAULT: #000;
-      --colors-baz1-qux1: #fff;
       --colors-qux-2: #000;
       --colors-quxx_1: #000;
-      --colors-a2b: #000;
+      --colors-red-DEFAULT: oklch(70.4% 0.191 22.216);
       }
       /* layer: default */
       .text-a2b{color:color-mix(in srgb, var(--colors-a2b) var(--un-text-opacity), transparent) /* #000 */;}
@@ -417,12 +589,12 @@ describe('preset-wind4', () => {
     expect(css).toMatchInlineSnapshot(`
       "/* layer: theme */
       :root, :host {
-      --spacing: 0.25rem;
-      --colors-red-100: oklch(93.6% 0.032 17.717);
       --breakpoint-sm: 40rem;
-      --custom-foo: var(--custom-bar);
+      --colors-red-100: oklch(93.6% 0.032 17.717);
       --custom-bar: var(--custom-baz-DEFAULT, inherit);
       --custom-baz-DEFAULT: inherit;
+      --custom-foo: var(--custom-bar);
+      --spacing: 0.25rem;
       }"
     `)
   })
@@ -451,35 +623,572 @@ describe('preset-wind4', () => {
     expect(prettified).toMatchInlineSnapshot(`
       "/* layer: default */
       .has-aria-\\[hidden\\=false\\]\\:in-data-\\[state\\=collapsed\\]\\:b-3 {
-        :where(*[data-state="collapsed"]) & {
-          &:has(*[aria-hidden="false"]) {
+        &:has(*[aria-hidden="false"]) {
+          :where(*[data-state="collapsed"]) & {
             border-width: 3px;
           }
         }
       }
       .peer-aria-checked\\:has-aria-\\[level\\=3\\]\\:b-2 {
-        &:has(*[aria-level="3"]) {
-          &:is(:where(.peer)[aria-checked="true"] ~ *) {
+        &:is(:where(.peer)[aria-checked="true"] ~ *) {
+          &:has(*[aria-level="3"]) {
             border-width: 2px;
           }
         }
       }
       .peer-data-\\[variant\\=inset\\]\\:peer-data-\\[state\\=collapsed\\]\\:b-1 {
-        &:is(:where(.peer)[data-state="collapsed"] ~ *) {
-          &:is(:where(.peer)[data-variant="inset"] ~ *) {
+        &:is(:where(.peer)[data-variant="inset"] ~ *) {
+          &:is(:where(.peer)[data-state="collapsed"] ~ *) {
             border-width: 1px;
           }
         }
       }
-      .md\\:has-aria-\\[hidden\\=false\\]\\:peer-data-\\[dialog\\=open\\]\\:group-data-\\[vv\\=w\\]\\/accordion\\:b-4 {
-        &:is(:where(.group\\/accordion)[data-vv="w"] *) {
-          &:is(:where(.peer)[data-dialog="open"] ~ *) {
-            @media (min-width: 48rem) {
-              &:has(*[aria-hidden="false"]) {
+      @media (min-width: 48rem) {
+        .md\\:has-aria-\\[hidden\\=false\\]\\:peer-data-\\[dialog\\=open\\]\\:group-data-\\[vv\\=w\\]\\/accordion\\:b-4 {
+          &:has(*[aria-hidden="false"]) {
+            &:is(:where(.peer)[data-dialog="open"] ~ *) {
+              &:is(:where(.group\\/accordion)[data-vv="w"] *) {
                 border-width: 4px;
               }
             }
           }
+        }
+      }
+      "
+    `)
+  })
+
+  // https://github.com/unocss/unocss/issues/5043
+  // https://github.com/unocss/unocss/issues/4726
+  // https://github.com/unocss/unocss/issues/4962
+  it('applies stacked variants left to right like Tailwind v4', async () => {
+    const uno = await createGenerator({
+      mergeSelectors: false,
+      presets: [
+        presetWind4({
+          preflights: { reset: false },
+        }),
+      ],
+      rules: [
+        // a rule cloning the handlers of its variants
+        [/^copied$/, () => ({ padding: '1px', [symbols.variants]: (variants: VariantHandler[]) => variants.map(v => ({ ...v })) })],
+        // a rule providing the order of its parent
+        [/^gridp$/, () => ({ padding: '20px', [symbols.parent]: ['@supports (display: grid)', -1] })],
+        // a rule providing the same order as the `md` breakpoint
+        [/^gridp2$/, () => ({ padding: '20px', [symbols.parent]: ['@supports (display: grid)', 3002] })],
+        // a rule replacing the handlers of its variants
+        [/^custom$/, () => ({ color: 'red', [symbols.variants]: () => [{ selector: () => '.target' }] })],
+        // a rule appending a handler
+        [/^icon$/, () => ({ color: 'red', [symbols.variants]: (variants: VariantHandler[]) => [...variants, { selector: (s: string) => `${s} > .icon` }] })],
+        // a rule appending a modified copy of a handler
+        [/^micon$/, () => ({ color: 'red', [symbols.variants]: (variants: VariantHandler[]) => [...variants, { ...variants[0], handle: undefined, selector: (s: string) => `${s} > .icon` }] })],
+        // a rule appending a copy of a handler with a property removed
+        [/^dicon$/, () => ({ color: 'red', [symbols.variants]: (variants: VariantHandler[]) => {
+          const { handle: _, ...rest } = variants[0]
+          return [...variants, { ...rest, selector: (s: string) => `${s} > .icon` }]
+        } })],
+      ],
+      shortcuts: [
+        ['child-pad', '*:p-2'],
+        ['fpad', 'group-focus:p-2'],
+        ['card', 'group-hover:container'],
+        ['copied-pad', '*:copied'],
+        ['sc-target', 'hover:custom'],
+        ['plain', 'icon'],
+        ['strong', '!icon'],
+        ['sc-micon', 'focus:micon'],
+        ['sc-dicon', 'focus:dicon'],
+        ['sc-alias', 'hover:icon'],
+        ['red', 'uno-layer-inner:p-2'],
+      ],
+    })
+
+    const result = await uno.generate([
+      '*:last:p-2',
+      'last:*:p-2',
+      '*:data-[avatar]:rounded-full',
+      'data-[avatar]:*:rounded-full',
+      '[&>*]:hover:p-2',
+      'hover:[&>*]:p-2',
+      'dark:group-hover:opacity-50',
+      'group-hover:dark:opacity-50',
+      'md:starting:opacity-0',
+      'md:outline-hidden',
+      'md:text-red-500',
+      'hover:space-x-4',
+      'hover:child-pad',
+      'group-hover:fpad',
+      'card',
+      'hover:copied-pad',
+      'focus:sc-target',
+      'hover:icon',
+      'hover:plain',
+      'hover:strong',
+      'hover:sc-micon',
+      'hover:sc-dicon',
+      'sc-alias',
+      'uno-layer-outer:red',
+      'md:gridp',
+      'md:lt-lg:gridp2',
+      'p-2',
+      '!-rotate-45',
+      '-rotate-45!',
+      '!outline-hidden',
+      '!text-red-500',
+      '-m-[theme(spacing.sm)]',
+      'sm:p-4',
+      'md:lt-lg:p-2',
+      'contrast-more:p-2',
+      '@dark:contrast-more:p-4',
+      'scope-[.foo]:[&>*]:p-2',
+    ])
+
+    const { css } = result
+    // the written order is the nesting order: leftmost variant is the outermost
+    expect(css).toContain(`.${escapeSelector('*:last:p-2')} > *:last-child{`)
+    expect(css).toContain(`.${escapeSelector('last:*:p-2')}:last-child > *{`)
+    expect(css).toContain(`.${escapeSelector('*:data-[avatar]:rounded-full')} > *[data-avatar]{`)
+    expect(css).toContain(`.${escapeSelector('data-[avatar]:*:rounded-full')}[data-avatar] > *{`)
+    expect(css).toContain(`.${escapeSelector('[&>*]:hover:p-2')}>*:hover{`)
+    expect(css).toContain(`.${escapeSelector('hover:[&>*]:p-2')}:hover>*{`)
+    // the scope placeholder survives the replacement of `&`
+    expect(css).toContain(`.foo .${escapeSelector('scope-[.foo]:[&>*]:p-2')}>*{`)
+    // prefix variants keep the written ancestor order
+    expect(css).toContain(`.dark .group:hover .${escapeSelector('dark:group-hover:opacity-50')}{`)
+    expect(css).toContain(`.group:hover .dark .${escapeSelector('group-hover:dark:opacity-50')}{`)
+    // at-rules nest in the written order, the parents set by the rules stay outermost
+    expect(css).toContain('@media (min-width: 48rem){@starting-style{')
+    expect(css).toContain('@media (forced-colors: active){@media (min-width: 48rem){')
+    expect(css).toContain('@supports (color: color-mix(in lab, red, red)){@media (min-width: 48rem){')
+    // variants of a shortcut wrap the variants of its utilities
+    expect(css).toContain(`.${escapeSelector('hover:child-pad')}:hover > *{`)
+    expect(css).toContain(`.group:hover:focus .${escapeSelector('group-hover:fpad')}{`)
+    // the `container` rule probes the handlers with an empty context
+    expect(css).toContain('.group:hover .card{')
+    // handlers cloned by a rule keep being the variants of the utility
+    expect(css).toContain(`.${escapeSelector('hover:copied-pad')}:hover > *{`)
+    // handlers replacing or appended to the ones of the utility are injected by the rule
+    expect(css).toContain(`.target:focus{`)
+    expect(css).toContain(`.${escapeSelector('hover:icon')}:hover > .icon{`)
+    expect(css).toContain(`.${escapeSelector('hover:plain')} > .icon:hover{`)
+    expect(css).toContain(`.${escapeSelector('hover:strong')} > .icon:hover{`)
+    expect(css).toContain(`.${escapeSelector('hover:sc-micon')} > .icon:hover:focus{`)
+    expect(css).toContain(`.${escapeSelector('hover:sc-dicon')} > .icon:hover:focus{`)
+    // a shortcut without variants keeps the order of the utility
+    expect(css).toContain('.sc-alias:hover > .icon{')
+    // the leftmost variant decides the layer
+    expect(result.getLayer('outer')).toContain(`.${escapeSelector('uno-layer-outer:red')}{`)
+    // the `parentOrder` provided by a rule is a default, the breakpoint decides
+    expect(css.indexOf('.p-2{')).toBeLessThan(css.indexOf(`.${escapeSelector('md:gridp')}{`))
+    expect(css.indexOf('@media (min-width: 40rem){')).toBeLessThan(css.indexOf(`.${escapeSelector('md:lt-lg:gridp2')}{`))
+    // body transforms keep their pipeline: theme() before negative before important
+    expect(css).toContain(`.${escapeSelector('!-rotate-45')}{rotate:-45deg !important;}`)
+    expect(css).toContain(`.${escapeSelector('-rotate-45!')}{rotate:-45deg !important;}`)
+    expect(css).toContain(`.${escapeSelector('-m-[theme(spacing.sm)]')}{margin:-0.875rem;}`)
+    expect(css).toContain('outline:2px solid transparent !important')
+    expect(css).not.toContain(' !important){')
+    // the leftmost breakpoint decides the position of the block: the `md`..`lg` range comes after `sm`
+    expect(css.indexOf('@media (min-width: 40rem){')).toBeLessThan(css.indexOf('@media (min-width: 48rem){@media (max-width: calc(64rem - 0.1px)){'))
+    // blocks with more conditions come after the ones with fewer, so `@dark:contrast-more:` wins over `contrast-more:`
+    expect(css.indexOf(`.${escapeSelector('contrast-more:p-2')}{`)).toBeLessThan(css.indexOf(`.${escapeSelector('@dark:contrast-more:p-4')}{`))
+
+    const prettified = await prettier.format(css, {
+      parser: 'css',
+      plugins: [parserCSS],
+    })
+
+    expect(prettified).toMatchInlineSnapshot(`
+      "/* layer: properties */
+      @supports ((-webkit-hyphens: none) and (not (margin-trim: inline))) or
+        ((-moz-orient: inline) and (not (color: rgb(from red r g b)))) {
+        *,
+        ::before,
+        ::after,
+        ::backdrop {
+          --un-space-x-reverse: initial;
+          --un-text-opacity: 100%;
+        }
+      }
+      @property --un-text-opacity {
+        syntax: "<percentage>";
+        inherits: false;
+        initial-value: 100%;
+      }
+      @property --un-space-x-reverse {
+        syntax: "*";
+        inherits: false;
+        initial-value: 0;
+      }
+      /* layer: theme */
+      :root,
+      :host {
+        --colors-red-500: oklch(63.7% 0.237 25.331);
+        --spacing: 0.25rem;
+      }
+      /* layer: shortcuts */
+      .hover\\:child-pad:hover > * {
+        padding: calc(var(--spacing) * 2);
+      }
+      .group:hover:focus .group-hover\\:fpad {
+        padding: calc(var(--spacing) * 2);
+      }
+      .hover\\:copied-pad:hover > * {
+        padding: 1px;
+      }
+      .target:focus {
+        color: red;
+      }
+      .hover\\:plain > .icon:hover {
+        color: red;
+      }
+      .sc-alias:hover > .icon {
+        color: red;
+      }
+      .hover\\:strong > .icon:hover {
+        color: red !important;
+      }
+      .hover\\:sc-micon > .icon:hover:focus {
+        color: red;
+      }
+      .hover\\:sc-dicon > .icon:hover:focus {
+        color: red;
+      }
+      @media (min-width: 40rem) {
+        .group:hover .card {
+          max-width: 40rem;
+        }
+      }
+      @media (min-width: 48rem) {
+        .group:hover .card {
+          max-width: 48rem;
+        }
+      }
+      @media (min-width: 64rem) {
+        .group:hover .card {
+          max-width: 64rem;
+        }
+      }
+      @media (min-width: 80rem) {
+        .group:hover .card {
+          max-width: 80rem;
+        }
+      }
+      @media (min-width: 96rem) {
+        .group:hover .card {
+          max-width: 96rem;
+        }
+      }
+      /* layer: default */
+      .\\!text-red-500 {
+        color: color-mix(
+          in srgb,
+          var(--colors-red-500) var(--un-text-opacity),
+          transparent
+        ) !important;
+      }
+      .-m-\\[theme\\(spacing\\.sm\\)\\] {
+        margin: -0.875rem;
+      }
+      .foo .scope-\\[\\.foo\\]\\:\\[\\&\\>\\*\\]\\:p-2 > * {
+        padding: calc(var(--spacing) * 2);
+      }
+      .p-2 {
+        padding: calc(var(--spacing) * 2);
+      }
+      .\\[\\&\\>\\*\\]\\:hover\\:p-2 > *:hover {
+        padding: calc(var(--spacing) * 2);
+      }
+      .hover\\:\\[\\&\\>\\*\\]\\:p-2:hover > * {
+        padding: calc(var(--spacing) * 2);
+      }
+      .\\*\\:last\\:p-2 > *:last-child {
+        padding: calc(var(--spacing) * 2);
+      }
+      .last\\:\\*\\:p-2:last-child > * {
+        padding: calc(var(--spacing) * 2);
+      }
+      .\\!outline-hidden {
+        outline-style: none !important;
+      }
+      .\\*\\:data-\\[avatar\\]\\:rounded-full > *[data-avatar] {
+        border-radius: calc(infinity * 1px);
+      }
+      .data-\\[avatar\\]\\:\\*\\:rounded-full[data-avatar] > * {
+        border-radius: calc(infinity * 1px);
+      }
+      .dark .group:hover .dark\\:group-hover\\:opacity-50 {
+        opacity: 50%;
+      }
+      .group:hover .dark .group-hover\\:dark\\:opacity-50 {
+        opacity: 50%;
+      }
+      .-rotate-45\\! {
+        rotate: -45deg !important;
+      }
+      .\\!-rotate-45 {
+        rotate: -45deg !important;
+      }
+      .hover\\:icon:hover > .icon {
+        color: red;
+      }
+      .hover\\:space-x-4:hover {
+        :where(& > :not(:last-child)) {
+          --un-space-x-reverse: 0;
+          margin-inline-start: calc(
+            calc(var(--spacing) * 4) * var(--un-space-x-reverse)
+          );
+          margin-inline-end: calc(
+            calc(var(--spacing) * 4) * calc(1 - var(--un-space-x-reverse))
+          );
+        }
+      }
+      @media (forced-colors: active) {
+        .\\!outline-hidden {
+          outline: 2px solid transparent !important;
+          outline-offset: 2px !important;
+        }
+      }
+      @media (prefers-contrast: more) {
+        .contrast-more\\:p-2 {
+          padding: calc(var(--spacing) * 2);
+        }
+      }
+      @supports (color: color-mix(in lab, red, red)) {
+        .\\!text-red-500 {
+          color: color-mix(
+            in oklab,
+            var(--colors-red-500) var(--un-text-opacity),
+            transparent
+          ) !important;
+        }
+      }
+      @media (prefers-color-scheme: dark) {
+        @media (prefers-contrast: more) {
+          .\\@dark\\:contrast-more\\:p-4 {
+            padding: calc(var(--spacing) * 4);
+          }
+        }
+      }
+      @media (min-width: 40rem) {
+        .sm\\:p-4 {
+          padding: calc(var(--spacing) * 4);
+        }
+      }
+      @media (min-width: 48rem) {
+        .md\\:text-red-500 {
+          color: color-mix(
+            in srgb,
+            var(--colors-red-500) var(--un-text-opacity),
+            transparent
+          );
+        }
+        .md\\:outline-hidden {
+          outline-style: none;
+        }
+      }
+      @media (forced-colors: active) {
+        @media (min-width: 48rem) {
+          .md\\:outline-hidden {
+            outline: 2px solid transparent;
+            outline-offset: 2px;
+          }
+        }
+      }
+      @media (min-width: 48rem) {
+        @media (max-width: calc(64rem - 0.1px)) {
+          .md\\:lt-lg\\:p-2 {
+            padding: calc(var(--spacing) * 2);
+          }
+        }
+      }
+      @media (min-width: 48rem) {
+        @starting-style {
+          .md\\:starting\\:opacity-0 {
+            opacity: 0%;
+          }
+        }
+      }
+      @supports (color: color-mix(in lab, red, red)) {
+        @media (min-width: 48rem) {
+          .md\\:text-red-500 {
+            color: color-mix(
+              in oklab,
+              var(--colors-red-500) var(--un-text-opacity),
+              transparent
+            );
+          }
+        }
+      }
+      @supports (display: grid) {
+        @media (min-width: 48rem) {
+          .md\\:gridp {
+            padding: 20px;
+          }
+        }
+      }
+      @supports (display: grid) {
+        @media (min-width: 48rem) {
+          @media (max-width: calc(64rem - 0.1px)) {
+            .md\\:lt-lg\\:gridp2 {
+              padding: 20px;
+            }
+          }
+        }
+      }
+      /* layer: outer */
+      .uno-layer-outer\\:red {
+        padding: calc(var(--spacing) * 2);
+      }
+      "
+    `)
+  })
+
+  it('negated data variants', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4({
+          preflights: { reset: false },
+        }),
+      ],
+    })
+
+    const { css } = await uno.generate([
+      'not-data-[state=collapsed]:flex',
+      'group-not-data-[state=collapsed]/sidebar:flex',
+      'peer-not-data-[state=collapsed]/sidebar:flex',
+      'group-not-data-[state=open]:b-1',
+      'peer-not-data-[state=open]:b-2',
+      'has-not-data-[state=open]:b-3',
+      'in-not-data-[state=open]:b-4',
+      'parent-not-data-[state=open]:b-5',
+      'previous-not-data-[state=open]:b-6',
+    ])
+
+    const prettified = await prettier.format(css, {
+      parser: 'css',
+      plugins: [parserCSS],
+    })
+
+    expect(prettified).toMatchInlineSnapshot(`
+      "/* layer: default */
+      .not-data-\\[state\\=collapsed\\]\\:flex:not([data-state="collapsed"]) {
+        display: flex;
+      }
+      .group-not-data-\\[state\\=collapsed\\]\\/sidebar\\:flex {
+        &:is(:where(.group\\/sidebar):not([data-state="collapsed"]) *) {
+          display: flex;
+        }
+      }
+      .group-not-data-\\[state\\=open\\]\\:b-1 {
+        &:is(:where(.group):not([data-state="open"]) *) {
+          border-width: 1px;
+        }
+      }
+      .has-not-data-\\[state\\=open\\]\\:b-3 {
+        &:has(*:not([data-state="open"])) {
+          border-width: 3px;
+        }
+      }
+      .in-not-data-\\[state\\=open\\]\\:b-4 {
+        :where(*:not([data-state="open"])) & {
+          border-width: 4px;
+        }
+      }
+      .parent-not-data-\\[state\\=open\\]\\:b-5 {
+        :where(*:not([data-state="open"]) > &) {
+          border-width: 5px;
+        }
+      }
+      .peer-not-data-\\[state\\=collapsed\\]\\/sidebar\\:flex {
+        &:is(:where(.peer\\/sidebar):not([data-state="collapsed"]) ~ *) {
+          display: flex;
+        }
+      }
+      .peer-not-data-\\[state\\=open\\]\\:b-2 {
+        &:is(:where(.peer):not([data-state="open"]) ~ *) {
+          border-width: 2px;
+        }
+      }
+      .previous-not-data-\\[state\\=open\\]\\:b-6 {
+        :where(*:not([data-state="open"]) + &) {
+          border-width: 6px;
+        }
+      }
+      "
+    `)
+  })
+
+  it('peer variants on space and divide', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4({
+          preflights: { reset: false },
+        }),
+      ],
+    })
+
+    const { css } = await uno.generate([
+      'peer-checked:space-x-8',
+      'peer-hover:divide-x-4',
+    ])
+
+    const prettified = await prettier.format(css, {
+      parser: 'css',
+      plugins: [parserCSS],
+    })
+
+    expect(prettified).toMatchInlineSnapshot(`
+      "/* layer: properties */
+      @supports ((-webkit-hyphens: none) and (not (margin-trim: inline))) or
+        ((-moz-orient: inline) and (not (color: rgb(from red r g b)))) {
+        *,
+        ::before,
+        ::after,
+        ::backdrop {
+          --un-border-style: solid;
+          --un-divide-x-reverse: initial;
+          --un-space-x-reverse: initial;
+        }
+      }
+      @property --un-space-x-reverse {
+        syntax: "*";
+        inherits: false;
+        initial-value: 0;
+      }
+      @property --un-border-style {
+        syntax: "*";
+        inherits: false;
+        initial-value: solid;
+      }
+      @property --un-divide-x-reverse {
+        syntax: "*";
+        inherits: false;
+        initial-value: 0;
+      }
+      /* layer: theme */
+      :root,
+      :host {
+        --spacing: 0.25rem;
+      }
+      /* layer: default */
+      .peer:checked ~ .peer-checked\\:space-x-8 {
+        :where(& > :not(:last-child)) {
+          --un-space-x-reverse: 0;
+          margin-inline-start: calc(
+            calc(var(--spacing) * 8) * var(--un-space-x-reverse)
+          );
+          margin-inline-end: calc(
+            calc(var(--spacing) * 8) * calc(1 - var(--un-space-x-reverse))
+          );
+        }
+      }
+      .peer:hover ~ .peer-hover\\:divide-x-4 {
+        :where(& > :not(:last-child)) {
+          --un-divide-x-reverse: 0;
+          border-left-width: calc(4px * var(--un-divide-x-reverse));
+          border-left-style: var(--un-border-style);
+          border-right-width: calc(4px * calc(1 - var(--un-divide-x-reverse)));
+          border-right-style: var(--un-border-style);
         }
       }
       "
@@ -527,6 +1236,204 @@ describe('preset-wind4', () => {
     expect(css).toContain('@media (prefers-color-scheme: dark){.dark\\:space-y-4{\n:where(&>:not(:last-child)){--un-space-y-reverse:0;')
     expect(css).not.toContain('.dark\\:divide-gray-700{@media')
     expect(css).not.toContain('.dark\\:space-y-4{@media')
+  })
+
+  it('in-* resolves pseudo-class names against the ancestor', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4({ preflights: { reset: false } }),
+      ],
+    })
+
+    const { css } = await uno.generate('in-focus:block in-odd:block in-open:block in-div:block in-[.card]:block', { preflights: false })
+
+    expect(css).toMatchInlineSnapshot(`
+      "/* layer: default */
+      .in-\\[\\.card\\]\\:block{
+      :where(*:is(.card)) &{display:block;}
+      }
+      .in-div\\:block{
+      :where(*:is(div)) &{display:block;}
+      }
+      .in-focus\\:block{
+      :where(*:is(:focus)) &{display:block;}
+      }
+      .in-odd\\:block{
+      :where(*:is(:nth-child(odd))) &{display:block;}
+      }
+      .in-open\\:block{
+      :where(*:is(:is([open],:popover-open,:open))) &{display:block;}
+      }"
+    `)
+
+    const { css: skipped } = await uno.generate('in-before:block in-nth:block', { preflights: false })
+    expect(skipped).toContain(':where(*:is(before)) &')
+    expect(skipped).toContain(':where(*:is(nth)) &')
+  })
+
+  it('h-screen-* uses verticalBreakpoint', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4({
+          preflights: { reset: false, theme: false },
+        }),
+      ],
+      theme: {
+        breakpoint: {
+          sm: '640px',
+          md: '768px',
+        },
+        verticalBreakpoint: {
+          sm: '400px',
+          md: '500px',
+        },
+      },
+    })
+
+    const { getLayer } = await uno.generate([
+      'h-screen-sm',
+      'h-screen-md',
+      'w-screen-sm',
+    ])
+
+    expect(getLayer('default')).toMatchInlineSnapshot(`
+      "/* layer: default */
+      .h-screen-md{height:500px;}
+      .h-screen-sm{height:400px;}
+      .w-screen-sm{width:640px;}"
+    `)
+  })
+
+  it('gradient angles keep a single declaration terminator', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4({
+          preflights: { reset: false, theme: false, property: false },
+        }),
+      ],
+    })
+
+    const { getLayer } = await uno.generate([
+      'bg-linear-45',
+      'bg-conic-90/srgb',
+      '!bg-linear-30',
+    ])
+
+    expect(getLayer('default')).toMatchInlineSnapshot(`
+      "/* layer: default */
+      .\\!bg-linear-30{--un-gradient-position:30deg in oklab !important;background-image:linear-gradient(var(--un-gradient-stops)) !important;}
+      .bg-conic-90\\/srgb{--un-gradient-position:from 90deg in srgb;background-image:conic-gradient(var(--un-gradient-stops));}
+      .bg-linear-45{--un-gradient-position:45deg in oklab;background-image:linear-gradient(var(--un-gradient-stops));}"
+    `)
+  })
+
+  it('radial gradients take a bracket position, not an angle', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4({
+          preflights: { reset: false, theme: false, property: false },
+        }),
+      ],
+    })
+
+    const { matched, getLayer } = await uno.generate([
+      'bg-radial-30',
+      'bg-radial-45/srgb',
+      '!bg-radial-30',
+      'bg-radial',
+      'bg-radial-[at_50%_75%]',
+    ])
+
+    expect([...matched].sort()).toEqual(['bg-radial', 'bg-radial-[at_50%_75%]'])
+    expect(getLayer('default')).toMatchInlineSnapshot(`
+      "/* layer: default */
+      .bg-radial-\\[at_50\\%_75\\%\\]{--un-gradient-position:at 50% 75%;background-image:radial-gradient(var(--un-gradient-stops));}
+      .bg-radial{--un-gradient-position: in oklab;background-image:radial-gradient(var(--un-gradient-stops));}"
+    `)
+  })
+
+  it('touch-action utilities use empty fallbacks for custom properties', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4({
+          preflights: { reset: false, theme: false },
+        }),
+      ],
+    })
+
+    const { getLayer } = await uno.generate([
+      'touch-pan-x',
+      'touch-pan-left',
+      'touch-pan-right',
+      'touch-pan-y',
+      'touch-pan-up',
+      'touch-pan-down',
+      'touch-pinch-zoom',
+      '!touch-pan-x',
+    ])
+
+    expect(getLayer('properties')).toMatchInlineSnapshot(`
+      "/* layer: properties */
+      @supports ((-webkit-hyphens: none) and (not (margin-trim: inline))) or ((-moz-orient: inline) and (not (color:rgb(from red r g b)))){*, ::before, ::after, ::backdrop{--un-pan-x:initial;--un-pan-y:initial;--un-pinch-zoom:initial;}}
+      @property --un-pan-x{syntax:"*";inherits:false;}
+      @property --un-pan-y{syntax:"*";inherits:false;}
+      @property --un-pinch-zoom{syntax:"*";inherits:false;}"
+    `)
+
+    expect(getLayer('default')).toMatchInlineSnapshot(`
+      "/* layer: default */
+      .\\!touch-pan-x{--un-pan-x:pan-x !important;touch-action:var(--un-pan-x,) var(--un-pan-y,) var(--un-pinch-zoom,) !important;}
+      .touch-pan-left{--un-pan-x:pan-left;touch-action:var(--un-pan-x,) var(--un-pan-y,) var(--un-pinch-zoom,);}
+      .touch-pan-right{--un-pan-x:pan-right;touch-action:var(--un-pan-x,) var(--un-pan-y,) var(--un-pinch-zoom,);}
+      .touch-pan-x{--un-pan-x:pan-x;touch-action:var(--un-pan-x,) var(--un-pan-y,) var(--un-pinch-zoom,);}
+      .touch-pan-down{--un-pan-y:pan-down;touch-action:var(--un-pan-x,) var(--un-pan-y,) var(--un-pinch-zoom,);}
+      .touch-pan-up{--un-pan-y:pan-up;touch-action:var(--un-pan-x,) var(--un-pan-y,) var(--un-pinch-zoom,);}
+      .touch-pan-y{--un-pan-y:pan-y;touch-action:var(--un-pan-x,) var(--un-pan-y,) var(--un-pinch-zoom,);}
+      .touch-pinch-zoom{--un-pinch-zoom:pinch-zoom;touch-action:var(--un-pan-x,) var(--un-pan-y,) var(--un-pinch-zoom,);}"
+    `)
+
+    const staticUno = await createGenerator({
+      presets: [
+        presetWind4({
+          preflights: { reset: false, theme: false },
+        }),
+      ],
+    })
+
+    const { css: staticCSS } = await staticUno.generate([
+      'touch-auto',
+      'touch-manipulation',
+      'touch-none',
+      'touch-inherit',
+    ])
+
+    expect(staticCSS).toMatchInlineSnapshot(`
+      "/* layer: default */
+      .touch-auto{touch-action:auto;}
+      .touch-manipulation{touch-action:manipulation;}
+      .touch-none{touch-action:none;}
+      .touch-inherit{touch-action:inherit;}"
+    `)
+
+    const prefixedUno = await createGenerator({
+      presets: [
+        presetWind4({
+          variablePrefix: 'custom-',
+          preflights: { reset: false, theme: false },
+        }),
+      ],
+    })
+
+    const { css: prefixedCSS } = await prefixedUno.generate(['touch-pan-x'])
+    expect(prefixedCSS).toMatchInlineSnapshot(`
+      "/* layer: properties */
+      @supports ((-webkit-hyphens: none) and (not (margin-trim: inline))) or ((-moz-orient: inline) and (not (color:rgb(from red r g b)))){*, ::before, ::after, ::backdrop{--custom-pan-x:initial;--custom-pan-y:initial;--custom-pinch-zoom:initial;}}
+      @property --custom-pan-x{syntax:"*";inherits:false;}
+      @property --custom-pan-y{syntax:"*";inherits:false;}
+      @property --custom-pinch-zoom{syntax:"*";inherits:false;}
+      /* layer: default */
+      .touch-pan-x{--custom-pan-x:pan-x;touch-action:var(--custom-pan-x,) var(--custom-pan-y,) var(--custom-pinch-zoom,);}"
+    `)
   })
 })
 
@@ -734,7 +1641,7 @@ describe('important', () => {
       @supports ((-webkit-hyphens: none) and (not (margin-trim: inline))) or ((-moz-orient: inline) and (not (color:rgb(from red r g b)))){*, ::before, ::after, ::backdrop{--un-text-opacity:100%;}}
       @property --un-text-opacity{syntax:"<percentage>";inherits:false;initial-value:100%;}
       /* layer: theme */
-      :root, :host { --colors-red-DEFAULT: oklch(70.4% 0.191 22.216); --colors-blue-DEFAULT: oklch(70.7% 0.165 254.624); }
+      :root, :host { --colors-blue-DEFAULT: oklch(70.7% 0.165 254.624); --colors-red-DEFAULT: oklch(70.4% 0.191 22.216); }
       /* layer: shortcuts */
       .dark .hover\\:btn:hover{color:color-mix(in srgb, var(--colors-blue-DEFAULT) var(--un-text-opacity), transparent);}
       .hover\\:btn:hover{color:color-mix(in srgb, var(--colors-red-DEFAULT) var(--un-text-opacity), transparent);}
@@ -742,6 +1649,34 @@ describe('important', () => {
       .dark .hover\\:btn:hover{color:color-mix(in oklab, var(--colors-blue-DEFAULT) var(--un-text-opacity), transparent);}
       .hover\\:btn:hover{color:color-mix(in oklab, var(--colors-red-DEFAULT) var(--un-text-opacity), transparent);}
       }"
+    `)
+  })
+
+  it('tailwind v4 parentheses css variable syntax', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4({ preflights: { reset: false } }),
+      ],
+      theme: {
+        bar: '10px',
+      } as any,
+    })
+
+    const { css } = await uno.generate([
+      'text-(--primary)',
+      'bg-(--brand-color)',
+      'w-(--sidebar-width)',
+      'text-(--primary)/50',
+    ], { preflights: false })
+
+    expect(css).toMatchInlineSnapshot(`
+      "/* layer: properties */
+      @property --un-text-opacity{syntax:"<percentage>";inherits:false;initial-value:100%;}
+      /* layer: default */
+      .text-\\(--primary\\){color:var(--primary);}
+      .text-\\(--primary\\)\\/50{color:color-mix(in oklab, var(--primary) 50%, transparent);}
+      .bg-\\(--brand-color\\){background-color:var(--brand-color);}
+      .w-\\(--sidebar-width\\){width:var(--sidebar-width);}"
     `)
   })
 
@@ -770,8 +1705,8 @@ describe('important', () => {
 
     expect(getLayer('default')).toMatchInlineSnapshot(`
       "/* layer: default */
-      .text-\\[--colors\\.blue\\,\\#000\\]{color:color-mix(in oklab, var(--colors-blue-DEFAULT, #000) var(--un-text-opacity), transparent);}
-      .text-\\[--colors\\.red\\.200\\,\\#fff\\]{color:color-mix(in oklab, var(--colors-red-200, #fff) var(--un-text-opacity), transparent);}
+      .text-\\[--colors\\.blue\\,\\#000\\]{color:var(--colors-blue-DEFAULT, #000);}
+      .text-\\[--colors\\.red\\.200\\,\\#fff\\]{color:var(--colors-red-200, #fff);}
       .m-\\[--spacing\\(2\\)\\]{margin:calc(var(--spacing) * 2);}
       .m-\\[--spacing\\]{margin:var(--spacing);}
       .px-\\[--spacing\\.sm\\(2\\.5\\)\\]{padding-inline:calc(var(--spacing-sm) * 2.5);}
@@ -779,5 +1714,59 @@ describe('important', () => {
       .w-\\[calc\\(var\\(--sidebar-width-icon\\)\\+--spacing\\(8\\)\\)\\]{width:calc(var(--sidebar-width-icon) + calc(var(--spacing) * 8));}
       .\\[--foo\\:--bar\\(8\\)\\]{--foo:calc(var(--bar) * 8);}"
     `)
+  })
+})
+
+describe('cross-generator state', () => {
+  const createUno = () => createGenerator({ presets: [presetWind4({ preflights: { reset: false } })] })
+
+  it('keeps tracked theme keys when another generator resolves its config', async () => {
+    const first = await createUno()
+    expect((await first.generate('max-w-md', { preflights: true })).css).toContain('--container-md:')
+
+    const second = await createUno()
+    expect((await second.generate('text-red-500', { preflights: true })).css).not.toContain('--container-md:')
+
+    expect((await first.generate('max-w-md', { preflights: true })).css).toContain('--container-md:')
+  })
+
+  it('keeps tracked properties when another generator resolves its config', async () => {
+    const first = await createUno()
+    expect((await first.generate('shadow', { preflights: true })).css).toContain('--un-shadow:0 0 #0000;')
+
+    const second = await createUno()
+    const secondCSS = (await second.generate('blur-sm', { preflights: true })).css
+    expect(secondCSS).toContain('--un-blur:initial;')
+    expect(secondCSS).not.toContain('--un-shadow:0 0 #0000;')
+
+    expect((await first.generate('shadow', { preflights: true })).css).toContain('--un-shadow:0 0 #0000;')
+  })
+})
+
+describe('theme preflight determinism', () => {
+  it('emits a deterministic theme preflight regardless of token order', async () => {
+    const tokens = [
+      'text-red-500',
+      'bg-blue-500',
+      'm-2',
+      'rounded-lg',
+      'p-4',
+      'border',
+      'text-sm',
+      'gap-4',
+    ]
+
+    const generate = async (list: string[]) => {
+      const uno = await createGenerator({ presets: [presetWind4()] })
+      return (await uno.generate(new Set(list), { preflights: true })).css
+    }
+
+    const forward = await generate(tokens)
+    const reversed = await generate(tokens.toReversed())
+    const rotated = await generate([...tokens.slice(4), ...tokens.slice(0, 4)])
+
+    expect(forward).toContain(':root, :host')
+    expect(reversed).toBe(forward)
+    expect(rotated).toBe(forward)
   })
 })

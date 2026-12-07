@@ -157,6 +157,7 @@ export const presetWind4 = definePreset<PresetWind4Options, Theme>((options = {}
 
   return {
     name: PRESET_NAME,
+    docs: 'https://unocss.dev/presets/wind4',
     rules,
     shortcuts,
     theme,
@@ -167,6 +168,7 @@ export const presetWind4 = definePreset<PresetWind4Options, Theme>((options = {}
     },
     preflights: preflights(options),
     variants: variants(options),
+    variantApplyOrder: 'left-to-right',
     prefix: options.prefix,
     postprocess: postprocessors(options),
     extractorDefault: options.arbitraryVariants === false
@@ -177,6 +179,8 @@ export const presetWind4 = definePreset<PresetWind4Options, Theme>((options = {}
     },
     options,
     configResolved() {
+      // Only the process-wide compatibility view; preflights read the
+      // per-generator state and are unaffected.
       trackedTheme.clear()
       trackedProperties.clear()
     },

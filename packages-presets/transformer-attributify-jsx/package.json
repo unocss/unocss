@@ -1,7 +1,7 @@
 {
   "name": "@unocss/transformer-attributify-jsx",
   "type": "module",
-  "version": "66.7.5",
+  "version": "66.13.1",
   "description": "Support valueless attributify in JSX/TSX.",
   "author": "Anthony Fu <anthonyfu117@hotmail.com>",
   "license": "MIT",
@@ -30,14 +30,16 @@
   ],
   "scripts": {
     "build": "tsdown --config-loader unrun",
+    "prepack": "turbo build --filter=.",
     "dev": "tsdown --config-loader unrun --watch"
   },
   "dependencies": {
     "@unocss/core": "workspace:*",
+    "magic-string": "catalog:utils",
     "oxc-parser": "catalog:oxc",
     "oxc-walker": "catalog:oxc"
   },
   "devDependencies": {
-    "magic-string": "catalog:utils"
+    "@oxc-project/types": "catalog:oxc"
   }
 }

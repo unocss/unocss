@@ -1,9 +1,13 @@
 import type { UserConfig } from '@unocss/core'
+import { mkdtemp, realpath, rm, utimes, writeFile } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { escapeSelector } from '@unocss/core'
 import postcssPlugin from '@unocss/postcss'
 import presetWind from '@unocss/preset-wind'
+import presetWind4 from '@unocss/preset-wind4'
 import postcss from 'postcss'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { targets } from './assets/preset-wind3-targets'
 
 const config: UserConfig = {
@@ -88,6 +92,18 @@ function pcssLite() {
   )
 }
 
+function pcssScreen(config: UserConfig, directiveName = 'screen') {
+  return postcss(
+    postcssPlugin({
+      directiveMap: { screen: directiveName },
+      configOrPath: {
+        content: { filesystem: [], inline: [] },
+        ...config,
+      },
+    }),
+  )
+}
+
 const file = 'style.css'
 const processOptions = { from: file, to: file }
 
@@ -146,6 +162,24 @@ describe('postcss', () => {
     expect(css).toMatchSnapshot()
   })
 
+  it('theme() in at-rule prelude', async () => {
+    const { css } = await pcssLite().process(`@media (min-width: theme('breakpoints.md')) {
+      div{color:theme('colors.red.600')}
+    }
+    @container (min-width: theme('breakpoints.lg')) {
+      span{color:red}
+    }`, processOptions)
+
+    expect(css).toMatchInlineSnapshot(`
+      "@media (min-width: 768px) {
+            div{color:#dc2626}
+          }
+          @container (min-width: 1024px) {
+            span{color:red}
+          }"
+    `)
+  })
+
   it('@screen', async () => {
     const { css } = await pcssLite().process(`@screen at-md {
       div{@apply bg-red hover:text-white dark:hover:[&>:focus]:text-[20px];}
@@ -155,9 +189,109 @@ describe('postcss', () => {
     expect(css).toMatchSnapshot()
   })
 
+  it('@screen rejects unknown breakpoints', async () => {
+    await expect(
+      pcssScreen({ presets: [presetWind()] }).process('@screen missing { .test { color: red } }', processOptions),
+    ).rejects.toThrow('breakpoint missing not found')
+  })
+
+  it('@screen preserves Wind3 breakpoint variants', async () => {
+    const { css } = await pcssScreen({ presets: [presetWind()] }).process(`
+      @screen sm { .sm { color: red } }
+      @screen lt-md { .lt { color: red } }
+      @screen at-md { .at { color: red } }
+    `, processOptions)
+
+    expect(css).toContain('@media (min-width: 640px)')
+    expect(css).toContain('@media (max-width: 767.9px)')
+    expect(css).toContain('@media (min-width: 768px) and (max-width: 1023.9px)')
+  })
+
+  it('@screen preserves configured directives and Wind4 breakpoints', async () => {
+    const { css } = await pcssScreen({ presets: [presetWind4()] }, 'custom-screen').process(`
+      @custom-screen sm { .sm { color: red } }
+      @custom-screen lt-md { .lt { color: red } }
+      @custom-screen at-md { .at { color: red } }
+    `, processOptions)
+
+    expect(css).toContain('@media (min-width: 40rem)')
+    expect(css).toContain('@media (max-width: calc(48rem - 0.1px))')
+    expect(css).toContain('@media (min-width: 48rem) and (max-width: calc(64rem - 0.1px))')
+  })
+
+  it('@screen resolves breakpoints from a renamed Wind4 preset', async () => {
+    const { css } = await pcssScreen({ presets: [{ ...presetWind4(), name: 'custom-wind4' }] }).process(`
+      @screen sm { .sm { color: red } }
+    `, processOptions)
+
+    expect(css).toContain('@media (min-width: 40rem)')
+  })
+
   it('inline media node type', async () => {
     const { root, css } = await pcssLite().process(`.test { @apply bg-green [@media(hover:hover)]:bg-red; }`, processOptions)
     expect(css).toMatchSnapshot()
     expect(root.nodes.every(({ type }) => ['atrule', 'comment', 'decl', 'rule'].includes(type))).toBeTruthy()
+  })
+})
+
+describe('postcss config reload', () => {
+  const configSource = (color: string) => `globalThis.__unoPostcssConfigLoads = (globalThis.__unoPostcssConfigLoads ?? 0) + 1
+export default {
+  content: { filesystem: ['*.html'] },
+  rules: [['probe', { color: '${color}' }]],
+}
+`
+
+  it('applies a config edit made before the first target file', async () => {
+    const cwd = await realpath(await mkdtemp(join(tmpdir(), 'unocss-postcss-')))
+    const configFile = join(cwd, 'uno.config.ts')
+    await writeFile(configFile, configSource('red'))
+    await writeFile(join(cwd, 'index.html'), '<div class="probe"></div>')
+    const globals = globalThis as { __unoPostcssConfigLoads?: number }
+    delete globals.__unoPostcssConfigLoads
+    const processor = postcss(postcssPlugin({ cwd }))
+
+    try {
+      await processor.process('a{color:black}', { from: join(cwd, 'plain.css') })
+      await vi.waitFor(() => expect(globals.__unoPostcssConfigLoads).toBe(1))
+      await writeFile(configFile, configSource('blue'))
+      const future = new Date(Date.now() + 60_000)
+      await utimes(configFile, future, future)
+
+      expect((await processor.process('@unocss;', { from: join(cwd, 'style.css') })).css).toContain('.probe{color:blue;}')
+    }
+    finally {
+      delete globals.__unoPostcssConfigLoads
+      await rm(cwd, { recursive: true, force: true })
+    }
+  })
+
+  it('reloads from the configured cwd only when the config changes', async () => {
+    const cwd = await realpath(await mkdtemp(join(tmpdir(), 'unocss-postcss-')))
+    const configFile = join(cwd, 'uno.config.ts')
+    const from = join(cwd, 'style.css')
+    await writeFile(configFile, configSource('red'))
+    const past = new Date(Date.now() - 60_000)
+    await utimes(configFile, past, past)
+    await writeFile(join(cwd, 'index.html'), '<div class="probe"></div>')
+    const globals = globalThis as { __unoPostcssConfigLoads?: number }
+    delete globals.__unoPostcssConfigLoads
+    const processor = postcss(postcssPlugin({ cwd }))
+
+    try {
+      expect((await processor.process('@unocss;', { from })).css).toContain('.probe{color:red;}')
+      expect((await processor.process('@unocss;', { from })).css).toContain('.probe{color:red;}')
+      expect(globals.__unoPostcssConfigLoads).toBe(1)
+
+      await writeFile(configFile, configSource('blue'))
+      const future = new Date(Date.now() + 60_000)
+      await utimes(configFile, future, future)
+
+      expect((await processor.process('@unocss;', { from })).css).toContain('.probe{color:blue;}')
+    }
+    finally {
+      delete globals.__unoPostcssConfigLoads
+      await rm(cwd, { recursive: true, force: true })
+    }
   })
 })

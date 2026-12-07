@@ -1,4 +1,4 @@
-import type { Preset, UserConfig } from '@unocss/core'
+import type { Preset, Rule, UserConfig } from '@unocss/core'
 import type { Theme } from '@unocss/preset-mini'
 import { createGenerator, mergeConfigs, noop } from '@unocss/core'
 import presetMini from '@unocss/preset-mini'
@@ -29,6 +29,103 @@ describe('config', () => {
       .text-blue{--un-text-opacity:1;color:rgb(96 165 250 / var(--un-text-opacity));}
       .text-red-500{--un-text-opacity:1;color:rgb(0 255 0 / var(--un-text-opacity));}"
     `)
+  })
+
+  it('replaces token processing state after a configuration change', async () => {
+    const uno = await createGenerator({
+      rules: [
+        ['foo', { color: 'red' }],
+      ],
+    })
+
+    expect((await uno.generate('foo', { preflights: false })).css).toContain('color:red;')
+
+    await uno.setConfig({
+      rules: [
+        ['foo', { color: 'blue' }],
+      ],
+    })
+
+    expect((await uno.generate('foo', { preflights: false })).css).toContain('color:blue;')
+  })
+
+  it('invalidates a cached token', async () => {
+    let color = 'red'
+    const uno = await createGenerator({
+      rules: [
+        [/^foo$/, () => ({ color })],
+      ],
+    })
+
+    expect((await uno.generate('foo', { preflights: false })).css).toContain('color:red;')
+
+    color = 'blue'
+    expect((await uno.generate('foo', { preflights: false })).css).toContain('color:red;')
+
+    uno.invalidateToken('foo')
+    expect((await uno.generate('foo', { preflights: false })).css).toContain('color:blue;')
+  })
+
+  it('blocks tokens until they are invalidated', async () => {
+    const uno = await createGenerator({
+      rules: [
+        ['foo', { color: 'red' }],
+      ],
+    })
+
+    uno.blockTokens(['foo'])
+    expect((await uno.generate('foo', { preflights: false })).css).not.toContain('color:red;')
+
+    uno.invalidateToken('foo')
+    expect((await uno.generate('foo', { preflights: false })).css).toContain('color:red;')
+  })
+
+  it('exposes cached token aliases', async () => {
+    const uno = await createGenerator({
+      rules: [
+        ['foo', { color: 'red' }],
+      ],
+    })
+
+    await uno.parseToken('foo', '-')
+
+    expect(uno.getCachedTokens('foo')).toEqual(['foo -'])
+    expect(uno.getCachedAliases('foo -')).toEqual(['foo -'])
+  })
+
+  it('keeps parent order with token processing state', async () => {
+    const uno = await createGenerator({
+      rules: [
+        [/^foo$/, () => ({ color: 'red' })],
+      ],
+      variants: [
+        (matcher) => {
+          if (!matcher.startsWith('parent:'))
+            return
+          return {
+            matcher: matcher.slice('parent:'.length),
+            parent: ['@supports (display: grid)', 10],
+          }
+        },
+      ],
+    })
+
+    await uno.generate('parent:foo', { preflights: false })
+    expect(uno.getParentOrder('@supports (display: grid)')).toBe(10)
+
+    await uno.setConfig({ rules: [] })
+    expect(uno.getParentOrder('@supports (display: grid)')).toBeUndefined()
+  })
+
+  it('returns a copy of activated rules', async () => {
+    const rule: Rule = ['foo', { color: 'red' }]
+    const uno = await createGenerator({ rules: [rule] })
+
+    await uno.generate('foo', { preflights: false })
+
+    const activatedRules = uno.getActivatedRules()
+    expect(activatedRules).toEqual(new Set([rule]))
+    expect(uno.getActivatedRules()).not.toBe(activatedRules)
   })
 
   it('extendTheme with return extend', async () => {
@@ -268,7 +365,6 @@ describe('mergeConfigs', () => {
         {
           "content": {
             "pipeline": {
-              "exclude": [],
               "include": [
                 "string",
                 /regex/,
@@ -279,6 +375,80 @@ describe('mergeConfigs', () => {
           },
         }
       `)
+
+    // Exclude patterns are merged as a union as well.
+    expect(mergeConfigs([
+      { content: { pipeline: { exclude: ['a/**'] } } },
+      { content: { pipeline: { exclude: [/b/] } } },
+    ]).content).toMatchInlineSnapshot(`
+      {
+        "pipeline": {
+          "exclude": [
+            "a/**",
+            /b/,
+          ],
+        },
+      }
+    `)
+
+    // Keys that no config declared are omitted, so integrations fall back to their
+    // defaults instead of treating an empty list as an all-matching filter.
+    expect(mergeConfigs([
+      { content: { filesystem: ['slides.md'] } },
+      { content: { inline: ['<div class="p-4" />'] } },
+    ]).content).toMatchInlineSnapshot(`
+      {
+        "filesystem": [
+          "slides.md",
+        ],
+        "inline": [
+          "<div class="p-4" />",
+        ],
+      }
+    `)
+
+    // An explicitly empty list still means "no constraint" and is preserved, the
+    // same way it is when passed to the integration directly.
+    expect(mergeConfigs([
+      { content: { pipeline: { include: [], exclude: [] } } },
+      { content: {} },
+    ]).content).toMatchInlineSnapshot(`
+      {
+        "pipeline": {
+          "exclude": [],
+          "include": [],
+        },
+      }
+    `)
+
+    expect(mergeConfigs([
+      { content: { pipeline: { exclude: [] } } },
+      { content: {} },
+    ]).content).toMatchInlineSnapshot(`
+      {
+        "pipeline": {
+          "exclude": [],
+        },
+      }
+    `)
+
+    // Falsy values are treated as undeclared, matching the fallback a directly
+    // passed config gets from the integrations.
+    expect(mergeConfigs([
+      { content: { pipeline: { include: '' } } },
+      { content: {} },
+    ]).content).toMatchInlineSnapshot(`{}`)
+
+    expect(mergeConfigs([
+      { content: { pipeline: { include: '' } } },
+      { content: { pipeline: { exclude: [] } } },
+    ]).content).toMatchInlineSnapshot(`
+      {
+        "pipeline": {
+          "exclude": [],
+        },
+      }
+    `)
 
     expect(mergeConfigs([
       {
@@ -306,6 +476,25 @@ describe('mergeConfigs', () => {
       `)
   })
 
+  it('keeps content sources when pipeline is disabled', () => {
+    expect(mergeConfigs([
+      { content: { pipeline: false, filesystem: ['a.md'], inline: ['<div class="p-1" />'] } },
+      { content: { filesystem: ['b.vue'], inline: ['<div class="p-2" />'] } },
+    ]).content).toMatchInlineSnapshot(`
+      {
+        "filesystem": [
+          "a.md",
+          "b.vue",
+        ],
+        "inline": [
+          "<div class="p-1" />",
+          "<div class="p-2" />",
+        ],
+        "pipeline": false,
+      }
+    `)
+  })
+
   it('content', async () => {
     const uno = await createGenerator({
       presets: [{
@@ -320,10 +509,40 @@ describe('mergeConfigs', () => {
       },
     })
 
-    expect(uno.config.content).toMatchObject({
-      filesystem: ['foo/bar.css', 'foo.js'],
-      inline: ['bg-blue-1'],
+    expect(uno.config.content).toMatchInlineSnapshot(`
+      {
+        "filesystem": [
+          "foo/bar.css",
+          "foo.js",
+        ],
+        "inline": [
+          "bg-blue-1",
+        ],
+      }
+    `)
+  })
+
+  it('keeps filesystem globs as written when merging content', async () => {
+    // Normalization is a filesystem concern and happens in the integrations that
+    // actually resolve the globs, so the merged config stays verbatim.
+    const uno = await createGenerator({
+      presets: [{
+        name: 'test',
+        content: {
+          filesystem: ['shared/**/*.md'],
+        },
+      }],
+      content: {
+        filesystem: ['./shared/**/*.md'],
+      },
     })
+
+    expect(uno.config.content?.filesystem).toMatchInlineSnapshot(`
+      [
+        "shared/**/*.md",
+        "./shared/**/*.md",
+      ]
+    `)
   })
 
   it('merge transformers', async () => {

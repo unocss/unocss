@@ -19,6 +19,7 @@ Configurations are what make UnoCSS powerful.
 - [Layers](/config/layers) - Define the order of each utilities layer.
 - [Presets](/config/presets) - Predefined configurations for common use cases.
 - [Transformers](/config/transformers) - Code transformers to user sources code to support conventions.
+- [Processors](/config/processors) - Transform generated CSS before it is exposed.
 - [Autocomplete](/config/autocomplete) - Define customized autocomplete suggestions.
 
 ## Options
@@ -85,8 +86,8 @@ Outputs the layers to CSS Cascade Layers.
 
 Specifies the name of the CSS layer the internal layer should be output to (can be a sublayer e.g. "mylayer.mysublayer").
 
-If `undefined` is return, the internal layer name wil be used as the CSS layer name.
-If `null` is return, the internal layer will not be output to a CSS layer.
+If `undefined` is returned, the internal layer name will be used as the CSS layer name.
+If `null` is returned, the internal layer will not be output to a CSS layer.
 
 #### allLayers
 
@@ -118,6 +119,12 @@ Predefined configurations for common use cases.
 
 Custom transformers to the source code.
 
+### processors
+
+- **Type:** `CSSProcessor<Theme>[]`
+
+Custom processors that transform generated CSS layers. See [Processors](/config/processors) for execution details.
+
 ### blocklist
 
 - **Type:** `BlocklistRule[]`
@@ -148,6 +155,20 @@ Postprocess the generate utils object.
 - **Default:** `[':', '-']`
 
 Variant separator.
+
+### variantApplyOrder
+
+- **Type:** `'right-to-left' | 'left-to-right'`
+- **Default:** `'right-to-left'`
+
+The order in which stacked variants are applied to a utility.
+
+- `'right-to-left'`: the rightmost variant is applied to the selector first, e.g. `hover:*:p-2` generates `.hover\:\*\:p-2 > *:hover`.
+- `'left-to-right'`: variants are applied in the order they are written, like Tailwind CSS v4, e.g. `hover:*:p-2` generates `.hover\:\*\:p-2:hover > *`.
+
+The handlers injected by the rules (`symbols.parent`, `symbols.variants`, ...) are applied before the variants of the utility in both orders. The presets are built around their default order: `presetWind4` sets `'left-to-right'`, `presetMini` and `presetWind3` expect `'right-to-left'`.
+
+It may be set by a preset or the user config, the user config takes precedence. [`@unocss/preset-wind4`](/presets/wind4#variant-stacking-order) sets it to `'left-to-right'`.
 
 ### extractorDefault
 

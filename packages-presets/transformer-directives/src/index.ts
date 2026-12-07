@@ -3,6 +3,7 @@ import type { TransformerDirectivesOptions } from './types'
 import { cssIdRE } from '@unocss/core'
 import { resolveApplyVariables, transformDirectives } from './transform'
 
+export { transformDirectives } from './transform'
 export * from './types'
 
 export default function transformerDirectives(options: TransformerDirectivesOptions = {}): SourceCodeTransformer {
@@ -10,6 +11,7 @@ export default function transformerDirectives(options: TransformerDirectivesOpti
 
   return {
     name: '@unocss/transformer-directives',
+    docs: 'https://unocss.dev/transformers/directives',
     enforce: options?.enforce,
     idFilter: id => cssIdRE.test(id),
     codeFilter: code =>

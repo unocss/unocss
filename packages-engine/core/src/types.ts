@@ -131,7 +131,8 @@ export interface ControlSymbolsValue {
   [SymbolShortcutsNoMerge]: true
   [SymbolNoMerge]: true
   [SymbolNoScope]: true
-  [SymbolVariants]: VariantHandler[] | ((handlers: VariantHandler[]) => VariantHandler[])
+  // `any` erases the theme generic, which this non-generic interface cannot carry
+  [SymbolVariants]: VariantHandler[] | ((handlers: VariantHandler[], context: RuleContext<any>) => VariantHandler[])
   [SymbolParent]: string
   [SymbolSelector]: (selector: string) => string
   [SymbolLayer]: string
@@ -333,6 +334,12 @@ export interface VariantHandlerContext {
    * @default false
    */
   noMerge?: boolean
+  /**
+   * Identifies the application of the variants to a utility. It is unique for each utility and
+   * kept across the handlers, so a variant can use it as a `WeakMap` key to share state with
+   * the handlers applied after it.
+   */
+  application?: object
 }
 
 export interface VariantHandler {
@@ -372,6 +379,36 @@ export interface VariantHandler {
 
 export type VariantFunction<Theme extends object = object> = (matcher: string, context: Readonly<VariantContext<Theme>>) => Awaitable<string | VariantHandler | VariantHandler[] | undefined>
 
+/**
+ * Optional prefilter hints used by the engine to skip invoking a variant's `match`
+ * function when a candidate token cannot possibly match.
+ *
+ * Hints must be sound (never reject a token that `match` would accept); omitting
+ * `matchHint` always falls back to running `match` unconditionally.
+ */
+export interface MatchHint {
+  /**
+   * Allowed ASCII first characters of the candidate token.
+   */
+  startChars?: string
+  /**
+   * Exact literal prefix required at the start of the candidate token.
+   */
+  prefix?: string
+  /**
+   * Literal substring that must appear somewhere in the candidate token.
+   */
+  includes?: string
+  /**
+   * Candidate token must contain at least one of these literal substrings.
+   */
+  includesAny?: string[]
+  /**
+   * If true, the candidate token must contain at least one configured separator.
+   */
+  requiresSeparator?: boolean
+}
+
 export interface VariantObject<Theme extends object = object> {
   /**
    * The name of the variant.
@@ -397,6 +434,11 @@ export interface VariantObject<Theme extends object = object> {
    * Custom function for auto complete
    */
   autocomplete?: Arrayable<AutoCompleteFunction | AutoCompleteTemplate>
+
+  /**
+   * Optional prefilter hints for fast variant dispatch.
+   */
+  matchHint?: MatchHint
 }
 
 export type Variant<Theme extends object = object> = VariantFunction<Theme> | VariantObject<Theme>
@@ -419,6 +461,22 @@ export interface ConfigBase<Theme extends object = object> {
    * @default [':', '-']
    */
   separators?: Arrayable<string>
+
+  /**
+   * The order in which stacked variants are applied to a utility.
+   *
+   * - `right-to-left`: the rightmost variant is applied to the selector first,
+   *   e.g. `hover:*:p-2` generates `.hover\:\*\:p-2 > *:hover`.
+   * - `left-to-right`: variants are applied in the order they are written, like Tailwind CSS v4,
+   *   e.g. `hover:*:p-2` generates `.hover\:\*\:p-2:hover > *`.
+   *
+   * The handlers injected by the rules (`symbols.parent`, `symbols.variants`, ...) are applied
+   * before the variants of the utility in both orders.
+   * Presets can set this option, the user config takes precedence.
+   *
+   * @default 'right-to-left'
+   */
+  variantApplyOrder?: 'right-to-left' | 'left-to-right'
 
   /**
    * Variants that preprocess the selectors,
@@ -574,6 +632,11 @@ export interface ConfigBase<Theme extends object = object> {
    * @see ContentOptions.pipeline
    */
   sfc?: SFCOptions
+
+  /**
+   * Processors to transform generated CSS layers before they are exposed.
+   */
+  processors?: CSSProcessor<Theme>[]
 }
 
 export interface OutputCssLayersOptions {
@@ -674,6 +737,11 @@ export interface Preset<Theme extends object = object> extends ConfigBase<Theme>
    * Custom metadata for the preset
    */
   meta?: Record<string, any>
+
+  /**
+   * Documentation URL for the preset
+   */
+  docs?: string
 }
 
 export type PresetFactory<Theme extends object = object, PresetOptions extends object | undefined = undefined> = (options?: PresetOptions) => Preset<Theme>
@@ -815,6 +883,10 @@ export type SourceCodeTransformerEnforce = 'pre' | 'post' | 'default'
 export interface SourceCodeTransformer {
   name: string
   /**
+   * Documentation URL for the transformer
+   */
+  docs?: string
+  /**
    * The order of transformer
    */
   enforce?: SourceCodeTransformerEnforce
@@ -838,9 +910,35 @@ export interface SourceCodeTransformer {
   ) => Awaitable<{ highlightAnnotations?: HighlightAnnotation[] } | void>
 }
 
+export interface CSSProcessorContext<Theme extends object = object> {
+  /**
+   * The current CSS layer being processed.
+   */
+  layer: string
+  /**
+   * The theme object
+   */
+  theme: Theme
+  /**
+   * Environment mode
+   *
+   * @default 'build'
+   */
+  envMode: 'dev' | 'build'
+}
+
+export interface CSSProcessor<Theme extends object = object> {
+  name: string
+  order?: number
+  process: (css: string, context: CSSProcessorContext<Theme>) => Awaitable<string>
+}
+
 export interface ContentOptions {
   /**
    * Glob patterns to extract from the file system, in addition to other content sources.
+   *
+   * Resolved against both the project root and the build tool root; backslashes
+   * (for example from `path.join()`) are normalized to `/`.
    *
    * In dev mode, the files will be watched and trigger HMR.
    *
@@ -856,7 +954,10 @@ export interface ContentOptions {
   /**
    * Filters to determine whether to extract certain modules from the build tools' transformation pipeline.
    *
-   * Currently only works for Vite and Webpack integration.
+   * Used by the Vite (all modes), Webpack and Rollup integrations and the language server.
+   *
+   * Undeclared `include`/`exclude` options fall back to their defaults, also
+   * after configs are merged with `mergeConfigs()`.
    *
    * Set `false` to disable.
    */
@@ -864,6 +965,9 @@ export interface ContentOptions {
     /**
      * Patterns that filter the files being extracted.
      * Supports regular expressions and `picomatch` glob patterns.
+     *
+     * Replaces the defaults instead of extending them; an empty array imposes no
+     * constraint.
      *
      * By default, `.ts` and `.js` files are NOT extracted.
      *
@@ -876,7 +980,9 @@ export interface ContentOptions {
      * Patterns that filter the files NOT being extracted.
      * Supports regular expressions and `picomatch` glob patterns.
      *
-     * By default, `node_modules` and `dist` are also extracted.
+     * Replaces the defaults instead of extending them; an empty array excludes
+     * nothing. By default only CSS files are excluded — `node_modules` and `dist`
+     * are still extracted.
      *
      * @see https://www.npmjs.com/package/picomatch
      * @default [/\.(css|postcss|sass|scss|less|stylus|styl)($|\?)/]
@@ -923,7 +1029,7 @@ export interface UserConfig<Theme extends object = object> extends ConfigBase<Th
 export interface UserConfigDefaults<Theme extends object = object> extends ConfigBase<Theme>, UserOnlyOptions<Theme> { }
 
 export interface ResolvedConfig<Theme extends object = object> extends Omit<
-  RequiredByKey<UserConfig<Theme>, 'mergeSelectors' | 'theme' | 'rules' | 'variants' | 'layers' | 'extractors' | 'blocklist' | 'safelist' | 'preflights' | 'sortLayers'>,
+  RequiredByKey<UserConfig<Theme>, 'mergeSelectors' | 'theme' | 'rules' | 'variants' | 'layers' | 'extractors' | 'blocklist' | 'safelist' | 'preflights' | 'sortLayers' | 'variantApplyOrder'>,
   'rules' | 'shortcuts' | 'autocomplete' | 'presets'
 > {
   presets: Preset<Theme>[]

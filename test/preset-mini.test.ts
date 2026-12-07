@@ -37,6 +37,41 @@ const uno = await createGenerator({
 })
 
 describe('preset-mini', () => {
+  it('keeps the body transforms pipeline in `left-to-right` variant apply order', async () => {
+    const uno = await createGenerator({
+      mergeSelectors: false,
+      presets: [presetMini()],
+      variantApplyOrder: 'left-to-right',
+    })
+    const { css } = await uno.generate([
+      '!-m-2',
+      '-m-2!',
+      '-m-[theme(spacing.sm)]',
+      'hover:!-m-2',
+      'group-hover:dark:m-2',
+      'dark:group-hover:m-2',
+      'dark:group-data-[x]:m-2',
+      'scope-[.foo]:[&>*]:m-2',
+      'group-hover:group-data-[x]:m-2',
+      'md:starting:m-2',
+    ], { preflights: false })
+
+    // `theme()` substitution, then negation, then `!important`, regardless of the variant apply order
+    expect(css).toContain(`.${escapeSelector('!-m-2')}{margin:-0.5rem !important;}`)
+    expect(css).toContain(`.${escapeSelector('-m-2!')}{margin:-0.5rem !important;}`)
+    expect(css).toContain(`.${escapeSelector('-m-[theme(spacing.sm)]')}{margin:-0.875rem;}`)
+    expect(css).toContain(`.${escapeSelector('hover:!-m-2')}:hover{margin:-0.5rem !important;}`)
+    // the prefixes keep the written ancestor order
+    expect(css).toContain(`.group:hover .dark .${escapeSelector('group-hover:dark:m-2')}{`)
+    expect(css).toContain(`.dark .group:hover .${escapeSelector('dark:group-hover:m-2')}{`)
+    expect(css).toContain(`.dark .group[data-x] .${escapeSelector('dark:group-data-[x]:m-2')}{`)
+    // the scope placeholder survives the replacement of `&`
+    expect(css).toContain(`.foo .${escapeSelector('scope-[.foo]:[&>*]:m-2')}>*{`)
+    expect(css).toContain(`.group:hover .group[data-x] .${escapeSelector('group-hover:group-data-[x]:m-2')}{`)
+    // `starting:` keeps the preceding at-rules
+    expect(css).toContain('@media (min-width: 768px){@starting-style{')
+  })
+
   it('dark customizing selector', async () => {
     const uno = await createGenerator({
       presets: [
@@ -96,6 +131,9 @@ describe('preset-mini', () => {
     const { css, matched } = await uno.generate(code, { preflights: false })
 
     expect(Array.from(matched)).toEqual([
+      'placeholder-opacity-10',
+      'placeholder-op90',
+      'hover:placeholder-op90',
       'supports-[display:grid]:grid',
       'supports-[not(display:grid)]:block',
       'supports-[not(container-type:inline-size)]:md:grid-cols-2',
@@ -113,9 +151,6 @@ describe('preset-mini', () => {
       'max-h-lvh',
       'data-[foo=x]:text-green-600',
       'data-[foo=x]:data-[bar=y]:text-green-600',
-      'placeholder-opacity-10',
-      'placeholder-op90',
-      'hover:placeholder-op90',
     ])
     expect(css).toMatchInlineSnapshot(`
       "/* layer: default */
@@ -218,6 +253,15 @@ describe('preset-mini', () => {
 
     expect([...matched]).toEqual([])
     expect(css).toEqual('')
+  })
+
+  it('does not let values break out of the declaration (#5300)', async () => {
+    const uno = await createGenerator({
+      presets: [presetMini()],
+      theme: { colors: { custom: 'red;}body{background:red}' as any } },
+    })
+    const { css } = await uno.generate(['text-custom', 'w-[1px;}body{background:red}]'], { preflights: false })
+    expect(css).not.toContain('body{background:red}')
   })
 
   it('fontSize theme', async () => {
@@ -357,6 +401,37 @@ describe('preset-mini', () => {
       @media (min-width: 48rem) and (max-width: calc(64rem - 0.1px)){
       .\\~md\\:text-base{font-size:1rem;line-height:1.5rem;}
       }"
+    `)
+  })
+
+  it('h-screen-* uses verticalBreakpoints', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetMini(),
+      ],
+      theme: {
+        breakpoints: {
+          sm: '640px',
+          md: '768px',
+        },
+        verticalBreakpoints: {
+          sm: '400px',
+          md: '500px',
+        },
+      },
+    })
+
+    const { css } = await uno.generate([
+      'h-screen-sm',
+      'h-screen-md',
+      'w-screen-sm',
+    ], { preflights: false })
+
+    expect(css).toMatchInlineSnapshot(`
+      "/* layer: default */
+      .h-screen-md{height:500px;}
+      .h-screen-sm{height:400px;}
+      .w-screen-sm{width:640px;}"
     `)
   })
 
