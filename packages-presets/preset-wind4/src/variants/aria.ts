@@ -5,6 +5,7 @@ import { h } from '../utils'
 
 export const variantAria: VariantObject<Theme> = {
   name: 'aria',
+  matchHint: { prefix: 'aria-' },
   match(matcher, ctx) {
     const variant = variantGetParameter('aria-', matcher, ctx.generator.config.separators)
     if (variant) {
@@ -25,6 +26,7 @@ export const variantAria: VariantObject<Theme> = {
 function taggedAria(tagName: string): Variant<Theme> {
   return {
     name: `${tagName}-aria`,
+    matchHint: { prefix: `${tagName}-aria-` },
     match(matcher, ctx) {
       const variant = variantGetParameter(`${tagName}-aria-`, matcher, ctx.generator.config.separators)
       if (variant) {

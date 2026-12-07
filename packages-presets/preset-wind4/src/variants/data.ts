@@ -22,6 +22,7 @@ function matchDataAttribute(prefix: string, matcher: string, ctx: Readonly<Varia
 
 export const variantDataAttribute: VariantObject<Theme> = {
   name: 'data',
+  matchHint: { startChars: 'dn', includes: 'data-' },
   match(matcher, ctx) {
     const variant = matchDataAttribute('', matcher, ctx)
     if (variant) {
@@ -38,6 +39,7 @@ export const variantDataAttribute: VariantObject<Theme> = {
 function taggedData(tagName: string): Variant<Theme> {
   return {
     name: `${tagName}-data`,
+    matchHint: { prefix: `${tagName}-`, includes: 'data-' },
     match(matcher, ctx) {
       const variant = matchDataAttribute(`${tagName}-`, matcher, ctx)
       if (variant) {
