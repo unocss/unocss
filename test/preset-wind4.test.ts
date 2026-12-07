@@ -1195,6 +1195,89 @@ describe('preset-wind4', () => {
     `)
   })
 
+  it('dark class variants keep ancestor specificity on divide and space', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4({
+          preflights: { reset: false },
+        }),
+      ],
+    })
+
+    const { css } = await uno.generate([
+      'divide-neutral-200',
+      'dark:divide-neutral-800',
+      'dark:peer-checked:space-x-8',
+    ])
+
+    const prettified = await prettier.format(css, {
+      parser: 'css',
+      plugins: [parserCSS],
+    })
+
+    expect(prettified).toMatchInlineSnapshot(`
+      "/* layer: properties */
+      @supports ((-webkit-hyphens: none) and (not (margin-trim: inline))) or
+        ((-moz-orient: inline) and (not (color: rgb(from red r g b)))) {
+        *,
+        ::before,
+        ::after,
+        ::backdrop {
+          --un-divide-opacity: 100%;
+          --un-space-x-reverse: initial;
+        }
+      }
+      @property --un-space-x-reverse {
+        syntax: "*";
+        inherits: false;
+        initial-value: 0;
+      }
+      @property --un-divide-opacity {
+        syntax: "<percentage>";
+        inherits: false;
+        initial-value: 100%;
+      }
+      /* layer: theme */
+      :root,
+      :host {
+        --colors-neutral-200: oklch(92.2% 0 0);
+        --colors-neutral-800: oklch(26.9% 0 0);
+        --spacing: 0.25rem;
+      }
+      /* layer: default */
+      .dark\\:divide-neutral-800 {
+        .dark :where(& > :not(:last-child)) {
+          border-color: color-mix(
+            in srgb,
+            var(--colors-neutral-800) var(--un-divide-opacity),
+            transparent
+          );
+        }
+      }
+      .divide-neutral-200 {
+        :where(& > :not(:last-child)) {
+          border-color: color-mix(
+            in srgb,
+            var(--colors-neutral-200) var(--un-divide-opacity),
+            transparent
+          );
+        }
+      }
+      .peer:checked ~ .dark\\:peer-checked\\:space-x-8 {
+        .dark :where(& > :not(:last-child)) {
+          --un-space-x-reverse: 0;
+          margin-inline-start: calc(
+            calc(var(--spacing) * 8) * var(--un-space-x-reverse)
+          );
+          margin-inline-end: calc(
+            calc(var(--spacing) * 8) * calc(1 - var(--un-space-x-reverse))
+          );
+        }
+      }
+      "
+    `)
+  })
+
   it('basic variable prefix', async () => {
     const uno = await createGenerator({
       presets: [
