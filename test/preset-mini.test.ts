@@ -131,6 +131,9 @@ describe('preset-mini', () => {
     const { css, matched } = await uno.generate(code, { preflights: false })
 
     expect(Array.from(matched)).toEqual([
+      'placeholder-opacity-10',
+      'placeholder-op90',
+      'hover:placeholder-op90',
       'supports-[display:grid]:grid',
       'supports-[not(display:grid)]:block',
       'supports-[not(container-type:inline-size)]:md:grid-cols-2',
@@ -148,9 +151,6 @@ describe('preset-mini', () => {
       'max-h-lvh',
       'data-[foo=x]:text-green-600',
       'data-[foo=x]:data-[bar=y]:text-green-600',
-      'placeholder-opacity-10',
-      'placeholder-op90',
-      'hover:placeholder-op90',
     ])
     expect(css).toMatchInlineSnapshot(`
       "/* layer: default */
