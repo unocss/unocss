@@ -324,7 +324,7 @@ export function colorResolver(property: string, varName: string) {
 
 export function colorableShadows(shadows: string | string[], colorVar: string, alpha?: string) {
   const colored = []
-  shadows = toArray(shadows)
+  shadows = toArray(shadows).flatMap(shadow => getStringComponents(shadow, ',', Infinity)?.map(part => part.trim()) ?? [shadow])
   for (let i = 0; i < shadows.length; i++) {
     // shadow values are between 3 to 6 terms including color
     const components = getStringComponents(shadows[i], ' ', 6)
@@ -350,10 +350,8 @@ export function colorableShadows(shadows: string | string[], colorVar: string, a
       if (color)
         colorVarValue = colorToString(color)
     }
-    else if (lastComp && lastComp.startsWith('var(')) {
-      const color = components.pop()
-      if (color)
-        colorVarValue = color
+    else if (lastComp && (lastComp.startsWith('var(') || /^[a-z]+$/i.test(lastComp))) {
+      colorVarValue = components.pop()!
     }
 
     colored.push(`${isInset ? 'inset ' : ''}${components.join(' ')} var(${colorVar}, ${alpha ? `oklab(from ${colorVarValue} l a b / ${alpha})` : colorVarValue})`)

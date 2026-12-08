@@ -2139,6 +2139,9 @@ unocss .scope-\[unocss\]\:block{display:block;}
 @media (prefers-color-scheme: dark){@media (prefers-contrast: more){
 .\@dark\:contrast-more\:p-10{padding:calc(var(--spacing) * 10);}
 }}
+@supports (color: color-mix(in lab, red, red)){.divide-green-500{
+:where(&>:not(:last-child)){border-color:color-mix(in oklab, var(--colors-green-500) var(--un-divide-opacity), transparent) /* oklch(72.3% 0.219 149.579) */;}
+}}
 @supports (color: color-mix(in lab, red, red)){.in-\[div\]\:bg-red-400{
 :where(*:is(div)) &{background-color:color-mix(in oklab, var(--colors-red-400) var(--un-bg-opacity), transparent) /* oklch(70.4% 0.191 22.216) */;}
 }}

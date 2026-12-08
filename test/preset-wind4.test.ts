@@ -504,6 +504,66 @@ describe('preset-wind4', () => {
     expect(css).toContain('background-color:var(--colors-brand-500);')
   })
 
+  it('orders arbitrary breakpoints by value among named breakpoints', async () => {
+    const uno = await createGenerator({ presets: [presetWind4()] })
+    const candidates = ['min-[1000px]:p-8', 'max-[500px]:m-1', 'min-[60rem]:p-2', 'max-md:m-3', 'md:p-1', 'min-[500px]:p-4', 'max-[60rem]:m-2']
+    for (const input of [candidates, [...candidates].reverse()]) {
+      const { css } = await uno.generate(input, { preflights: false })
+      const order = candidates
+        .map(candidate => ({ candidate, index: css.indexOf(`.${escapeSelector(candidate)}`) }))
+        .sort((a, b) => a.index - b.index)
+        .map(item => item.candidate)
+      expect(order).toEqual(['max-[60rem]:m-2', 'max-md:m-3', 'max-[500px]:m-1', 'min-[500px]:p-4', 'md:p-1', 'min-[60rem]:p-2', 'min-[1000px]:p-8'])
+    }
+  })
+
+  it('keeps the named breakpoint order for nested arbitrary breakpoints without a length', async () => {
+    const uno = await createGenerator({ presets: [presetWind4()] })
+    const candidates = ['md:min-[50vw]:p-1', 'lg:p-2', 'md:p-3', 'sm:p-4']
+    const { css } = await uno.generate(candidates, { preflights: false })
+    const order = candidates
+      .map(candidate => ({ candidate, index: css.indexOf(`.${escapeSelector(candidate)}`) }))
+      .sort((a, b) => a.index - b.index)
+      .map(item => item.candidate)
+    expect(order).toEqual(['sm:p-4', 'md:p-3', 'md:min-[50vw]:p-1', 'lg:p-2'])
+  })
+
+  it('uses each trailing named color in comma-separated arbitrary shadows as its color fallback', async () => {
+    const uno = await createGenerator({ presets: [presetWind4()] })
+    const { css } = await uno.generate([
+      'shadow-[0_0_3px_black,0_0_5px_red]',
+      'shadow-[inset_0_0_3px_black,0_0_5px_red]',
+      'text-shadow-[0_0_3px_black,0_0_5px_red]',
+      'drop-shadow-[0_0_3px_black,0_0_5px_red]',
+      'shadow-[0_0_3px_blue,_0_0_5px_green]',
+    ], { preflights: false })
+
+    expect(css).toContain('--un-shadow:0 0 3px var(--un-shadow-color, black),0 0 5px var(--un-shadow-color, red);')
+    expect(css).toContain('--un-shadow:inset 0 0 3px var(--un-shadow-color, black),0 0 5px var(--un-shadow-color, red);')
+    expect(css).toContain('--un-text-shadow:0 0 3px var(--un-text-shadow-color, black),0 0 5px var(--un-text-shadow-color, red);')
+    expect(css).toContain('--un-drop-shadow:drop-shadow(0 0 3px var(--un-drop-shadow-color, black)) drop-shadow(0 0 5px var(--un-drop-shadow-color, red));')
+    expect(css).toContain('--un-shadow:0 0 3px var(--un-shadow-color, blue),0 0 5px var(--un-shadow-color, green);')
+  })
+
+  it('uses a trailing named color in arbitrary shadows as the color fallback', async () => {
+    const uno = await createGenerator({ presets: [presetWind4()] })
+    const { css } = await uno.generate([
+      'shadow-[0_0_3px_black]',
+      'shadow-[inset_0_0_3px_black]',
+      'shadow-[0_0_3px_currentColor]',
+      'shadow-[0_0_3px_#fff]',
+      'text-shadow-[0_0_3px_black]',
+      'drop-shadow-[1px_2px_3px_black]',
+    ], { preflights: false })
+
+    expect(css).toContain('--un-shadow:0 0 3px var(--un-shadow-color, black);')
+    expect(css).toContain('--un-shadow:inset 0 0 3px var(--un-shadow-color, black);')
+    expect(css).toContain('--un-shadow:0 0 3px var(--un-shadow-color, currentColor);')
+    expect(css).toContain('--un-shadow:0 0 3px var(--un-shadow-color, rgb(255 255 255));')
+    expect(css).toContain('--un-text-shadow:0 0 3px var(--un-text-shadow-color, black);')
+    expect(css).toContain('--un-drop-shadow:drop-shadow(1px 2px 3px var(--un-drop-shadow-color, black));')
+  })
+
   it('unit resolve rem to px', async () => {
     const uno = await createGenerator({
       envMode: 'dev',
@@ -1367,6 +1427,28 @@ describe('preset-wind4', () => {
           margin-inline-end: calc(
             calc(var(--spacing) * 8) * calc(1 - var(--un-space-x-reverse))
           );
+        }
+      }
+      @supports (color: color-mix(in lab, red, red)) {
+        .dark\\:divide-neutral-800 {
+          .dark :where(& > :not(:last-child)) {
+            border-color: color-mix(
+              in oklab,
+              var(--colors-neutral-800) var(--un-divide-opacity),
+              transparent
+            );
+          }
+        }
+      }
+      @supports (color: color-mix(in lab, red, red)) {
+        .divide-neutral-200 {
+          :where(& > :not(:last-child)) {
+            border-color: color-mix(
+              in oklab,
+              var(--colors-neutral-200) var(--un-divide-opacity),
+              transparent
+            );
+          }
         }
       }
       "
