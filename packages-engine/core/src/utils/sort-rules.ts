@@ -1,4 +1,5 @@
 import type { UnoGenerator } from '../generator'
+import { compare } from './compare'
 import { notNull } from './helpers'
 import { collapseVariantGroup, parseVariantGroup, splitVariantGroupBody } from './variant-group'
 
@@ -41,7 +42,7 @@ export async function sortRules(rules: string, uno: UnoGenerator) {
     .sort((a, b) => {
       let result = a[0] - b[0]
       if (result === 0)
-        result = a[1].localeCompare(b[1])
+        result = compare(a[1], b[1])
       return result
     })
     .map(i => i[1])
