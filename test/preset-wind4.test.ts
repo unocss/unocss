@@ -258,6 +258,35 @@ describe('preset-wind4', () => {
     expect(blocks).toEqual([...blocks].sort((a, b) => a - b))
   })
 
+  it('keeps the emitted order when variablePrefix changes', async () => {
+    const tokens = [
+      'ring-2',
+      'shadow',
+      'bg-red-500',
+      'bg-opacity-45',
+      'ring-1',
+      'shadow-lg',
+      'bg-opacity-20',
+      'p-2',
+      'translate-x-1',
+      'border-2',
+      'border-red-500',
+    ]
+    const generate = async (options: Parameters<typeof presetWind4>[0]) => {
+      const uno = await createGenerator({ presets: [presetWind4(options)] })
+      return (await uno.generate(tokens, { preflights: false })).css
+    }
+
+    const base = await generate({})
+    // renaming the variables must not move anything: the order is decided from the declarations
+    expect((await generate({ variablePrefix: 'x-' })).replace(/--x-/g, '--un-')).toBe(base)
+
+    // an empty prefix turns `--un-bg-opacity` into `--bg-opacity`, which collides with references to
+    // unprefixed theme variables (`var(--spacing)`), so compare the emitted rule order instead
+    const selectors = (css: string) => [...css.matchAll(/^\.[^{]+\{/gm)].map(m => m[0])
+    expect(selectors(await generate({ variablePrefix: '' }))).toEqual(selectors(base))
+  })
+
   it('keeps max-[...] as a media query when container queries are matched first', async () => {
     const uno = await createGenerator({
       presets: [

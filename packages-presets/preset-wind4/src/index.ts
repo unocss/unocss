@@ -156,6 +156,11 @@ export const presetWind4 = definePreset<PresetWind4Options, Theme>((options = {}
   options.variablePrefix = options.variablePrefix ?? 'un-'
   options.important = options.important ?? false
 
+  // the order is written with the default `--un-` prefix, the emitted variables follow the option
+  const order = options.variablePrefix === 'un-'
+    ? propertyOrder
+    : propertyOrder.map(property => property.startsWith('--un-') ? `--${options.variablePrefix}${property.slice('--un-'.length)}` : property)
+
   return {
     name: PRESET_NAME,
     docs: 'https://unocss.dev/presets/wind4',
@@ -170,7 +175,7 @@ export const presetWind4 = definePreset<PresetWind4Options, Theme>((options = {}
     preflights: preflights(options),
     variants: variants(options),
     variantApplyOrder: 'left-to-right',
-    propertyOrder,
+    propertyOrder: order,
     cssVarShorthand: true,
     prefix: options.prefix,
     postprocess: postprocessors(options),
