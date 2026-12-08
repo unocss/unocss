@@ -1762,7 +1762,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
     parsed: ParsedUtil,
     variantHandlers = parsed[4],
     raw = parsed[1],
-    branchState?: { choices: number[], result?: { obj: UtilObject, ancestry: ParentAncestry, counts: number[] } },
+    branchState?: { choices: number[], baseSelector: string, result?: { obj: UtilObject, ancestry: ParentAncestry, counts: number[] } },
   ): UtilObject[] {
     if (variantHandlers.length === 0) {
       const obj: UtilObject = {
@@ -1823,13 +1823,13 @@ class UnoGeneratorInternal<Theme extends object = object> {
         }
       : input
 
-    const parentOrders = new Map<string, number | undefined>()
-    const leftToRightAncestry: ParentAncestry = []
+    let parentOrders: Map<string, number | undefined> | undefined
+    let leftToRightAncestry: ParentAncestry | undefined
     let splitCursor = 0
     let branchCounts: number[] | undefined
     const recordParent = (input: VariantHandlerContext) => {
       if (input.parent != null)
-        parentOrders.set(input.parent, input.parentOrder)
+        (parentOrders ??= new Map()).set(input.parent, input.parentOrder)
       return input
     }
 
@@ -1847,8 +1847,9 @@ class UnoGeneratorInternal<Theme extends object = object> {
           // and its layer: it is applied last by default, in `left-to-right` mode it is applied first
           // so its values are kept over the ones set by the following variants
           const next = (output: VariantHandlerContext) => {
-            if (output.selector?.includes(',')) {
-              const parts = splitSelectorList(output.selector)
+            const sel = output.selector
+            if (sel && sel !== input.selector && sel.includes(',', sel.startsWith(input.selector) ? input.selector.length : 0)) {
+              const parts = splitSelectorList(sel)
               if (parts) {
                 const idx = splitCursor++
                 ;(branchCounts ??= [])[idx] = parts.length
@@ -1860,7 +1861,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
               return previous({ ...output, application })
             }
             if (decided.parentOrder && output.parent != null && output.parent !== input.parent)
-              leftToRightAncestry.push(output.parentOrder)
+              (leftToRightAncestry ??= []).push(output.parentOrder)
             const keep = <K extends keyof typeof defaults>(key: K): VariantHandlerContext[K] => {
               if (!isUtilityVariant(v)) {
                 // a handler injected by the rule sets the default, also when it clears it
@@ -1903,9 +1904,10 @@ class UnoGeneratorInternal<Theme extends object = object> {
         seed,
       )
 
+    const baseSelector = branchState ? branchState.baseSelector : toEscapedSelector(raw)
     const variantContextResult = handler({
       prefix: '',
-      selector: toEscapedSelector(raw),
+      selector: baseSelector,
       pseudo: '',
       entries: parsed[2],
       application,
@@ -1915,12 +1917,13 @@ class UnoGeneratorInternal<Theme extends object = object> {
     if (parent != null && parentOrder != null)
       this.tokenProcessor.setParentOrder(parent, parentOrder)
 
-    const ancestry: ParentAncestry = []
+    let ancestry: ParentAncestry = []
     if (parent != null) {
       if (leftToRight) {
-        ancestry.push(...leftToRightAncestry)
+        if (leftToRightAncestry)
+          ancestry = leftToRightAncestry
       }
-      else {
+      else if (parentOrders) {
         let prefix = parent
         let index = prefix.lastIndexOf(' $$ ')
         while (index !== -1) {
@@ -1945,7 +1948,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
       return []
     }
     if (branchCounts)
-      return this.expandSelectorBranches(parsed, handlers, raw, { obj, ancestry, counts: branchCounts })
+      return this.expandSelectorBranches(parsed, handlers, raw, baseSelector, { obj, ancestry, counts: branchCounts })
 
     const utilities = this.config.postprocess.length === 0 ? [obj] : this.runPostprocess(obj)
     if (ancestry.length) {
@@ -1959,19 +1962,20 @@ class UnoGeneratorInternal<Theme extends object = object> {
     parsed: ParsedUtil,
     handlers: VariantHandler[],
     raw: string,
+    baseSelector: string,
     first: { obj: UtilObject, ancestry: ParentAncestry, counts: number[] },
   ): UtilObject[] {
     const collected = [first]
     const explore = (prefix: number[], counts: number[]) => {
-      for (let splitIdx = counts.length - 1; splitIdx >= prefix.length; splitIdx--) {
-        for (let c = 1; c < counts[splitIdx]; c++) {
+      for (let i = counts.length - 1; i >= prefix.length; i--) {
+        for (let c = 1; c < counts[i]; c++) {
           if (collected.length >= 500)
             throw new Error(`Too many selector branches generated for "${raw}"`)
           const choices = prefix.slice()
-          while (choices.length < splitIdx)
+          while (choices.length < i)
             choices.push(0)
           choices.push(c)
-          const state: { choices: number[], result?: { obj: UtilObject, ancestry: ParentAncestry, counts: number[] } } = { choices }
+          const state: { choices: number[], baseSelector: string, result?: { obj: UtilObject, ancestry: ParentAncestry, counts: number[] } } = { choices, baseSelector }
           this.applyVariants(parsed, handlers, raw, state)
           const res = state.result!
           collected.push(res)
@@ -1982,19 +1986,22 @@ class UnoGeneratorInternal<Theme extends object = object> {
     }
     explore([], first.counts)
 
-    // Recombine branches with identical metadata and declarations back into one selector list.
-    const groups = new Map<string, { obj: UtilObject, selectors: string[], ancestry: ParentAncestry }>()
+    // Recombine branches with identical metadata and declarations into comma-separated selectors.
+    const groups: { obj: UtilObject, selectors: string[], ancestry: ParentAncestry, css?: string }[] = []
     for (const { obj, ancestry } of collected) {
-      const key = `${obj.parent ?? '\x01'}\0${obj.layer ?? '\x01'}\0${obj.sort ?? ''}\0${obj.noMerge ? 1 : 0}\0${ancestry.length ? ancestry.map(o => o ?? '').join(',') : '-'}\0${entriesToCss(obj.entries)}`
-      const group = groups.get(key)
-      if (group)
-        group.selectors.push(obj.selector)
+      const match = groups.find(g =>
+        g.obj.parent === obj.parent && g.obj.layer === obj.layer && g.obj.sort === obj.sort && g.obj.noMerge === obj.noMerge
+        && g.ancestry.length === ancestry.length && g.ancestry.every((v, i) => v === ancestry[i])
+        && (g.obj.entries === obj.entries || (g.css ??= entriesToCss(g.obj.entries)) === entriesToCss(obj.entries)),
+      )
+      if (match)
+        match.selectors.push(obj.selector)
       else
-        groups.set(key, { obj, selectors: [obj.selector], ancestry })
+        groups.push({ obj, selectors: [obj.selector], ancestry })
     }
 
     const utilities: UtilObject[] = []
-    for (const { obj, selectors, ancestry } of groups.values()) {
+    for (const { obj, selectors, ancestry } of groups) {
       const combined = selectors.length === 1 ? obj : { ...obj, selector: selectors.join(',') }
       const processed = this.config.postprocess.length === 0 ? [combined] : this.runPostprocess(combined)
       if (ancestry.length) {
@@ -2905,25 +2912,21 @@ function applyScope(css: string, scope?: string) {
 function splitSelectorList(selector: string): string[] | undefined {
   if (!selector.includes(','))
     return undefined
-
   let paren = 0
   let bracket = 0
   let quote = 0
   let start = 0
   let parts: string[] | undefined
-
   for (let i = 0; i < selector.length; i++) {
     const ch = selector.charCodeAt(i)
     if (ch === 92 /* \ */) {
       i++
-      continue
     }
-    if (quote) {
+    else if (quote) {
       if (ch === quote)
         quote = 0
-      continue
     }
-    if (ch === 39 /* ' */ || ch === 34 /* " */) {
+    else if (ch === 39 /* ' */ || ch === 34 /* " */) {
       quote = ch
     }
     else if (ch === 40 /* ( */) {
@@ -2947,7 +2950,6 @@ function splitSelectorList(selector: string): string[] | undefined {
       start = i + 1
     }
   }
-
   if (!parts)
     return undefined
   const last = selector.slice(start).trim()
