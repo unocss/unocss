@@ -1762,7 +1762,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
     parsed: ParsedUtil,
     variantHandlers = parsed[4],
     raw = parsed[1],
-    branchState?: { choices: number[], baseSelector: string, result?: { obj: UtilObject, ancestry: ParentAncestry, counts: number[] } },
+    branchState?: { choices: number[], baseSelector: string, result?: SelectorBranchResult },
   ): UtilObject[] {
     if (variantHandlers.length === 0) {
       const obj: UtilObject = {
@@ -1947,68 +1947,30 @@ class UnoGeneratorInternal<Theme extends object = object> {
       branchState.result = { obj, ancestry, counts: branchCounts ?? [] }
       return []
     }
-    if (branchCounts)
-      return this.expandSelectorBranches(parsed, handlers, raw, baseSelector, { obj, ancestry, counts: branchCounts })
+    if (branchCounts) {
+      return expandSelectorBranches(
+        raw,
+        { obj, ancestry, counts: branchCounts },
+        (choices) => {
+          const state: { choices: number[], baseSelector: string, result?: SelectorBranchResult } = { choices, baseSelector }
+          this.applyVariants(parsed, handlers, raw, state)
+          return state.result!
+        },
+        (combined, combinedAncestry) => {
+          const processed = this.config.postprocess.length === 0 ? [combined] : this.runPostprocess(combined)
+          if (combinedAncestry.length) {
+            for (let i = 0; i < processed.length; i++)
+              this.tokenProcessor.setParentAncestries(processed[i], [processed[i].parent === combined.parent ? combinedAncestry : []])
+          }
+          return processed
+        },
+      )
+    }
 
     const utilities = this.config.postprocess.length === 0 ? [obj] : this.runPostprocess(obj)
     if (ancestry.length) {
       for (let i = 0; i < utilities.length; i++)
         this.tokenProcessor.setParentAncestries(utilities[i], [utilities[i].parent === parent ? ancestry : []])
-    }
-    return utilities
-  }
-
-  private expandSelectorBranches(
-    parsed: ParsedUtil,
-    handlers: VariantHandler[],
-    raw: string,
-    baseSelector: string,
-    first: { obj: UtilObject, ancestry: ParentAncestry, counts: number[] },
-  ): UtilObject[] {
-    const collected = [first]
-    const explore = (prefix: number[], counts: number[]) => {
-      for (let i = counts.length - 1; i >= prefix.length; i--) {
-        for (let c = 1; c < counts[i]; c++) {
-          if (collected.length >= 500)
-            throw new Error(`Too many selector branches generated for "${raw}"`)
-          const choices = prefix.slice()
-          while (choices.length < i)
-            choices.push(0)
-          choices.push(c)
-          const state: { choices: number[], baseSelector: string, result?: { obj: UtilObject, ancestry: ParentAncestry, counts: number[] } } = { choices, baseSelector }
-          this.applyVariants(parsed, handlers, raw, state)
-          const res = state.result!
-          collected.push(res)
-          if (res.counts.length > choices.length)
-            explore(choices, res.counts)
-        }
-      }
-    }
-    explore([], first.counts)
-
-    // Recombine branches with identical metadata and declarations into comma-separated selectors.
-    const groups: { obj: UtilObject, selectors: string[], ancestry: ParentAncestry, css?: string }[] = []
-    for (const { obj, ancestry } of collected) {
-      const match = groups.find(g =>
-        g.obj.parent === obj.parent && g.obj.layer === obj.layer && g.obj.sort === obj.sort && g.obj.noMerge === obj.noMerge
-        && g.ancestry.length === ancestry.length && g.ancestry.every((v, i) => v === ancestry[i])
-        && (g.obj.entries === obj.entries || (g.css ??= entriesToCss(g.obj.entries)) === entriesToCss(obj.entries)),
-      )
-      if (match)
-        match.selectors.push(obj.selector)
-      else
-        groups.push({ obj, selectors: [obj.selector], ancestry })
-    }
-
-    const utilities: UtilObject[] = []
-    for (const { obj, selectors, ancestry } of groups) {
-      const combined = selectors.length === 1 ? obj : { ...obj, selector: selectors.join(',') }
-      const processed = this.config.postprocess.length === 0 ? [combined] : this.runPostprocess(combined)
-      if (ancestry.length) {
-        for (let i = 0; i < processed.length; i++)
-          this.tokenProcessor.setParentAncestries(processed[i], [processed[i].parent === combined.parent ? ancestry : []])
-      }
-      utilities.push(...processed)
     }
     return utilities
   }
@@ -2907,6 +2869,57 @@ function applyScope(css: string, scope?: string) {
     return css
   const parts = splitSelectorList(css)
   return parts ? parts.map(s => `${scope} ${s}`).join(',') : `${scope} ${css}`
+}
+
+interface SelectorBranchResult {
+  obj: UtilObject
+  ancestry: ParentAncestry
+  counts: number[]
+}
+
+function expandSelectorBranches(
+  raw: string,
+  first: SelectorBranchResult,
+  runBranch: (choices: number[]) => SelectorBranchResult,
+  finalize: (obj: UtilObject, ancestry: ParentAncestry) => UtilObject[],
+): UtilObject[] {
+  const collected = [first]
+  const explore = (prefix: number[], counts: number[]) => {
+    for (let i = counts.length - 1; i >= prefix.length; i--) {
+      for (let c = 1; c < counts[i]; c++) {
+        if (collected.length >= 500)
+          throw new Error(`Too many selector branches generated for "${raw}"`)
+        const choices = prefix.slice()
+        while (choices.length < i)
+          choices.push(0)
+        choices.push(c)
+        const res = runBranch(choices)
+        collected.push(res)
+        if (res.counts.length > choices.length)
+          explore(choices, res.counts)
+      }
+    }
+  }
+  explore([], first.counts)
+
+  // Recombine branches with identical metadata and declarations into comma-separated selectors.
+  const groups: { obj: UtilObject, selectors: string[], ancestry: ParentAncestry, css?: string }[] = []
+  for (const { obj, ancestry } of collected) {
+    const match = groups.find(g =>
+      g.obj.parent === obj.parent && g.obj.layer === obj.layer && g.obj.sort === obj.sort && g.obj.noMerge === obj.noMerge
+      && g.ancestry.length === ancestry.length && g.ancestry.every((v, i) => v === ancestry[i])
+      && (g.obj.entries === obj.entries || (g.css ??= entriesToCss(g.obj.entries)) === entriesToCss(obj.entries)),
+    )
+    if (match)
+      match.selectors.push(obj.selector)
+    else
+      groups.push({ obj, selectors: [obj.selector], ancestry })
+  }
+
+  const utilities: UtilObject[] = []
+  for (const { obj, selectors, ancestry } of groups)
+    utilities.push(...finalize(selectors.length === 1 ? obj : { ...obj, selector: selectors.join(',') }, ancestry))
+  return utilities
 }
 
 function splitSelectorList(selector: string): string[] | undefined {
