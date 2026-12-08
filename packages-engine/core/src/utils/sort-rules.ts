@@ -2,7 +2,7 @@ import type { UnoGenerator } from '../generator'
 import type { StringifiedUtil } from '../types'
 import { compare } from './compare'
 import { notNull } from './helpers'
-import { comparePropertySort } from './property-sort'
+import { comparePropertySort, compareVariantPresence } from './sort-key'
 import { collapseVariantGroup, parseVariantGroup, splitVariantGroupBody } from './variant-group'
 
 /**
@@ -23,7 +23,7 @@ export async function sortRules(rules: string, uno: UnoGenerator) {
   const expandedResult = parseVariantGroup(rules, undefined, undefined, { cssVarShorthand: uno.config.cssVarShorthand }) // todo read separators from config
   rules = expandedResult.expanded
 
-  const result: Array<[utility: StringifiedUtil, order: number, token: string] | undefined> = []
+  const result: Array<[utility: StringifiedUtil, token: string] | undefined> = []
   const arr = splitVariantGroupBody(rules).map(item => item.value)
   for (const i of arr) {
     if (!i)
@@ -34,23 +34,26 @@ export async function sortRules(rules: string, uno: UnoGenerator) {
       result.push(undefined)
       continue
     }
-    const variantRank = (token[0][5]?.variantHandlers?.length || 0) * 100_000
-    const order = token[0][0] + variantRank
-    result.push([token[0], order, i])
+    result.push([token[0], i])
   }
 
   let sorted = result
     .filter(notNull)
     .sort((a, b) => {
-      const propertyDiff = comparePropertySort(uno.getPropertySort(a[0]), uno.getPropertySort(b[0]))
+      const aKey = uno.getSortKey(a[0])
+      const bKey = uno.getSortKey(b[0])
+      const variantDiff = compareVariantPresence(aKey, bKey)
+      if (variantDiff !== 0)
+        return variantDiff
+      const propertyDiff = comparePropertySort(aKey, bKey)
       if (propertyDiff !== 0)
         return propertyDiff
-      const orderDiff = a[1] - b[1]
-      if (orderDiff !== 0)
-        return orderDiff
-      return compare(a[2], b[2])
+      const indexDiff = a[0][0] - b[0][0]
+      if (indexDiff !== 0)
+        return indexDiff
+      return compare(a[1], b[1])
     })
-    .map(i => i[2])
+    .map(i => i[1])
     .join(' ')
 
   if (expandedResult?.prefixes.length)

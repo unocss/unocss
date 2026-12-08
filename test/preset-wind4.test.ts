@@ -1072,6 +1072,19 @@ describe('preset-wind4', () => {
       .-rotate-45\\! {
         rotate: -45deg !important;
       }
+      .p-2 {
+        padding: calc(var(--spacing) * 2);
+      }
+      .\\!text-red-500 {
+        color: color-mix(
+          in srgb,
+          var(--colors-red-500) var(--un-text-opacity),
+          transparent
+        ) !important;
+      }
+      .\\!outline-hidden {
+        outline-style: none !important;
+      }
       .\\*\\:data-\\[avatar\\]\\:rounded-full > *[data-avatar] {
         border-radius: calc(infinity * 1px);
       }
@@ -1079,9 +1092,6 @@ describe('preset-wind4', () => {
         border-radius: calc(infinity * 1px);
       }
       .foo .scope-\\[\\.foo\\]\\:\\[\\&\\>\\*\\]\\:p-2 > * {
-        padding: calc(var(--spacing) * 2);
-      }
-      .p-2 {
         padding: calc(var(--spacing) * 2);
       }
       .\\[\\&\\>\\*\\]\\:hover\\:p-2 > *:hover {
@@ -1096,13 +1106,6 @@ describe('preset-wind4', () => {
       .last\\:\\*\\:p-2:last-child > * {
         padding: calc(var(--spacing) * 2);
       }
-      .\\!text-red-500 {
-        color: color-mix(
-          in srgb,
-          var(--colors-red-500) var(--un-text-opacity),
-          transparent
-        ) !important;
-      }
       .hover\\:icon:hover > .icon {
         color: red;
       }
@@ -1111,9 +1114,6 @@ describe('preset-wind4', () => {
       }
       .group:hover .dark .group-hover\\:dark\\:opacity-50 {
         opacity: 50%;
-      }
-      .\\!outline-hidden {
-        outline-style: none !important;
       }
       .hover\\:space-x-4:hover {
         :where(& > :not(:last-child)) {

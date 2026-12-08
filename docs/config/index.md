@@ -116,6 +116,17 @@ Global order of CSS properties, used as the primary key of the generated order. 
 
 Empty by default: [`@unocss/preset-wind4`](/presets/wind4) sets its own table to follow Tailwind CSS v4, other presets keep the rule order alone. It may be set by a preset or the user config, the user config takes precedence.
 
+### variantOrder
+
+- **Type:** `'presence'`
+- **Default:** `undefined`
+
+Whether carrying a variant moves a utility in the generated order. With `'presence'`, a utility that carries a variant is emitted after the same utility without one — the first segment of Tailwind CSS v4's variant mask — so `[&>*]:my-0` lands after `my-4` and wins the cascade. Utilities with no variant keep the plain [rule order](/config/rules#ordering), and each at-rule block is still ordered on its own.
+
+A variant counts when it changes **where** the utility applies (its selector or its at-rule), not when it only changes the values: `-mt-1` and `!p-1` are variants internally but keep their own selector, so they stay next to `mt-1` and `p-1`, the way Tailwind treats them.
+
+Unset by default: [`@unocss/preset-wind4`](/presets/wind4) turns it on. It may be set by a preset or the user config, the user config takes precedence.
+
 ### presets
 
 - **Type:** `(PresetOrFactory<Theme> | PresetOrFactory<Theme>[])[]`

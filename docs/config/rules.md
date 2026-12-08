@@ -326,6 +326,8 @@ When using dynamic rules, it may match multiple tokens. By default, the output o
 
 A preset may also define a [`propertyOrder`](/config/#propertyorder): utilities are then placed by the properties they declare first, and by the rule order only when they declare the same properties. `@unocss/preset-wind4` does this to follow the order Tailwind CSS v4 uses, so `ring-1` lands after `shadow` and a border color after its width.
 
+It may also define a [`variantOrder`](/config/#variantorder): a utility carrying a variant is then emitted after the same utility without one, so `[&>*]:my-0` wins over `my-4` on the child, as in Tailwind CSS v4.
+
 ### Static rules are matched first
 
 For fast lookup, static rules (including the built-in rules provided by presets) are matched before dynamic rules. When a static rule already matches a token, the dynamic rules are not consulted.

@@ -51,6 +51,7 @@ export interface ConfigBase<Theme extends object = object> {
   outputToCssLayers?: boolean | OutputCssLayersOptions;
   sortLayers?: (_: string[]) => string[];
   propertyOrder?: string[];
+  variantOrder?: 'presence';
   preprocess?: Arrayable<Preprocessor>;
   postprocess?: Arrayable<Postprocessor>;
   extendTheme?: Arrayable<ThemeExtender<Theme>>;
@@ -540,7 +541,7 @@ declare class UnoGeneratorInternal<Theme extends object = object> {
   makeContext(_: string, _: VariantMatchedResult<Theme>): RuleContext<Theme>;
   resetTokenProcessing(): void;
   getParentOrder(_: string): number | undefined;
-  getPropertySort(_: StringifiedUtil<Theme> | undefined): PropertySort | undefined;
+  getSortKey(_: StringifiedUtil<Theme> | undefined): SortKey | undefined;
   getPropertyIndex(): Map<string, number> | undefined;
   getActivatedRules(): ReadonlySet<Rule<Theme>>;
   getCachedTokens(_: string): string[];

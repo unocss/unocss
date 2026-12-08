@@ -209,6 +209,10 @@ export async function resolveConfig<Theme extends object = object>(
     .find(i => i.cssVarShorthand !== undefined)
     ?.cssVarShorthand ?? false
 
+  const variantOrder = singleSource
+    ? config.variantOrder
+    : sourcesReversed.find(i => i.variantOrder !== undefined)?.variantOrder
+
   const rules = getMerged('rules')
   const rulesSize = rules.length
   const rulesStaticMap: ResolvedConfig<Theme>['rulesStaticMap'] = {}
@@ -301,6 +305,7 @@ export async function resolveConfig<Theme extends object = object>(
     variantApplyOrder,
     propertyOrder,
     cssVarShorthand,
+    variantOrder,
     details: config.details ?? (config.envMode === 'dev'),
     content,
     transformers,

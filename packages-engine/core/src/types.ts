@@ -570,6 +570,14 @@ export interface ConfigBase<Theme extends object = object> {
   propertyOrder?: string[]
 
   /**
+   * Whether carrying a variant moves an utility in the generated order.
+   *
+   * `'presence'` emits a utility that carries a variant after the same utility without one, which
+   * is the first segment of Tailwind's variant mask. Unset by default, so a preset opts in.
+   */
+  variantOrder?: 'presence'
+
+  /**
    * Preprocess the incoming utilities, return falsy value to exclude
    */
   preprocess?: Arrayable<Preprocessor>

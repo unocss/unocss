@@ -1,5 +1,5 @@
 import type { BlocklistMeta, BlocklistRule, BlocklistValue, ControlSymbols, ControlSymbolsEntry, CSSEntries, CSSEntriesInput, CSSEntry, CSSObject, CSSProcessorContext, CSSValueInput, ExtendedTokenInfo, ExtractorContext, GenerateOptions, GenerateResult, ParsedUtil, PreflightContext, PreparedRule, RawUtil, ResolvedConfig, Rule, RuleContext, RuleMeta, SafeListContext, Shortcut, ShortcutInlineValue, ShortcutValue, StringifiedUtil, UserConfig, UserConfigDefaults, UtilObject, Variant, VariantContext, VariantHandler, VariantHandlerContext, VariantMatchedResult, VariantObject } from './types'
-import type { PropertySort } from './utils/property-sort'
+import type { SortKey } from './utils/sort-key'
 import { version } from '../package.json'
 import { resolveConfig } from './config'
 import { LAYER_DEFAULT, LAYER_PREFLIGHTS } from './constants'
@@ -7,7 +7,7 @@ import { BetterMap, CountableSet, e, entriesToCss, expandVariantGroup, isCountab
 import { compare } from './utils/compare'
 import { createNanoEvents } from './utils/events'
 import { getDynamicRuleDispatch, getShortcutDispatch } from './utils/rule-dispatch'
-import { comparePropertySort, createPropertyIndex, readPropertySort } from './utils/property-sort'
+import { comparePropertySort, compareVariantPresence, createPropertyIndex, NO_PROPERTIES, readSortKey } from './utils/sort-key'
 import { getVariantDispatch, hasAnySeparator, matchesCompiledVariant } from './utils/variant-dispatch'
 
 export const symbols: ControlSymbols = {
@@ -54,7 +54,7 @@ class TokenProcessor<Theme extends object> {
   private blocked: Set<string> | null = null
   private parentOrders: Map<string, number> | null = null
   private parentAncestries: WeakMap<object, ParentAncestry[]> | null = null
-  private propertySorts: WeakMap<object, PropertySort> | null = null
+  private sortKeys: WeakMap<object, SortKey> | null = null
   private activatedRules: Set<Rule<Theme>> | null = null
 
   get cacheSize() {
@@ -432,12 +432,12 @@ class TokenProcessor<Theme extends object> {
     return this.parentAncestries?.get(output) ?? [[]]
   }
 
-  setPropertySort(output: object, propertySort: PropertySort) {
-    (this.propertySorts ??= new WeakMap()).set(output, propertySort)
+  setSortKey(output: object, sortKey: SortKey) {
+    (this.sortKeys ??= new WeakMap()).set(output, sortKey)
   }
 
-  getPropertySort(output: object) {
-    return this.propertySorts?.get(output)
+  getSortKey(output: object) {
+    return this.sortKeys?.get(output)
   }
 
   activateRule(rule: Rule<Theme>) {
@@ -656,11 +656,10 @@ class UnoGeneratorInternal<Theme extends object = object> {
   }
 
   /**
-   * The property positions of a parsed utility, or `undefined` when the config defines no
-   * `propertyOrder` or the utility declares no property the order knows about.
+   * The order key of a parsed utility, or `undefined` when the config asks for no key.
    */
-  getPropertySort(util: StringifiedUtil<Theme> | undefined) {
-    return util ? this.tokenProcessor.getPropertySort(util) : undefined
+  getSortKey(util: StringifiedUtil<Theme> | undefined) {
+    return util ? this.tokenProcessor.getSortKey(util) : undefined
   }
 
   /** @internal */
@@ -942,9 +941,17 @@ class UnoGeneratorInternal<Theme extends object = object> {
 
         if (filtered.length > 1) {
           const propertyIndex = this.getPropertyIndex()
+          const variantOrder = this.config.variantOrder
           filtered.sort((a, b) => {
+            const aKey = this.tokenProcessor.getSortKey(a)
+            const bKey = this.tokenProcessor.getSortKey(b)
+            if (variantOrder) {
+              const variantDiff = compareVariantPresence(aKey, bKey)
+              if (variantDiff !== 0)
+                return variantDiff
+            }
             if (propertyIndex) {
-              const propertyDiff = comparePropertySort(this.tokenProcessor.getPropertySort(a), this.tokenProcessor.getPropertySort(b))
+              const propertyDiff = comparePropertySort(aKey, bKey)
               if (propertyDiff !== 0)
                 return propertyDiff
             }
@@ -2515,6 +2522,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
     const parsedMeta = parsed[3]
     const detailsContext = this.config.details ? context : undefined
     const propertyIndex = this.getPropertyIndex()
+    const plainSelector = toEscapedSelector(parsed[1])
     const result: StringifiedUtil<Theme>[] = []
     for (let i = 0; i < utilities.length; i++) {
       const util = utilities[i]
@@ -2544,8 +2552,12 @@ class UnoGeneratorInternal<Theme extends object = object> {
       const ancestries = this.tokenProcessor.getParentAncestries(util)
       if (ancestries.length > 1 || ancestries[0].length > 0)
         this.tokenProcessor.setParentAncestries(output, ancestries)
-      if (propertyIndex)
-        this.tokenProcessor.setPropertySort(output, readPropertySort(util.entries, propertyIndex))
+      if (propertyIndex || this.config.variantOrder) {
+        // `-mt-1` and `!p-1` are variants too, but they only change the values: they keep their own
+        // selector, so they are emitted where the plain utility would be
+        const hasVariant = util.parent || util.selector !== plainSelector ? 1 : 0
+        this.tokenProcessor.setSortKey(output, readSortKey(util.entries, propertyIndex ?? NO_PROPERTIES, hasVariant))
+      }
       result.push(output)
     }
     return result
@@ -2747,7 +2759,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
     expanded: (string | ShortcutInlineValue)[],
     meta: RuleMeta = { layer: this.config.shortcutsLayer },
   ): Promise<StringifiedUtil<Theme>[] | undefined> {
-    const layerMap = new BetterMap<string | undefined, TwoKeyMap<string, string | undefined, [[CSSEntries, boolean, number][], number]>>()
+    const layerMap = new BetterMap<string | undefined, TwoKeyMap<string, string | undefined, [[CSSEntries, boolean, number][], number, 0 | 1]>>()
 
     const parsed = (
       await Promise.all(uniq(expanded)
@@ -2767,6 +2779,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
       .sort((a, b) => a[0] - b[0])
 
     const [raw, , parentVariants] = parent
+    const plainSelector = toEscapedSelector(raw)
     const rawStringifiedUtil: StringifiedUtil<Theme>[] = []
     for (const item of parsed) {
       if (isRawUtil(item)) {
@@ -2786,7 +2799,9 @@ class UnoGeneratorInternal<Theme extends object = object> {
         // find existing layer and merge
         const selectorMap = layerMap.getFallback(layer ?? meta.layer, new TwoKeyMap())
         // find existing selector/mediaQuery pair and merge
-        const mapItem = selectorMap.getFallback(selector, parent, [[], item[0]])
+        const mapItem = selectorMap.getFallback(selector, parent, [[], item[0], 0])
+        if (parent || selector !== plainSelector)
+          mapItem[2] = 1
         const utilAncestries = this.tokenProcessor.getParentAncestries(util)
         if (mapItem[0].length || utilAncestries.length > 1 || utilAncestries[0].length > 0) {
           this.tokenProcessor.setParentAncestries(mapItem, [
@@ -2803,7 +2818,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
     // before `.btn:hover`. Keep the blocks of one parent in variant sort order, as for the same
     // utilities used directly, by raising a block to the index of the block before it.
     for (const selectorMap of layerMap.values()) {
-      const blocksByParent = new BetterMap<string | undefined, { block: [unknown, number], sort: number }[]>()
+      const blocksByParent = new BetterMap<string | undefined, { block: [unknown, number, 0 | 1], sort: number }[]>()
       selectorMap.map((block, _, parent) => blocksByParent.getFallback(parent, []).push({
         block,
         sort: Math.max(...block[0].map(([, , sort]) => sort)),
@@ -2818,11 +2833,13 @@ class UnoGeneratorInternal<Theme extends object = object> {
       }
     }
 
-    // one property sort for the whole expansion: the blocks of one shortcut keep the order of the
-    // utilities inside it (base, hover, then active) instead of being reordered by their own properties
+    // the blocks of one shortcut keep the order of the utilities inside it (base, hover, then active):
+    // they share the property part of the key, and each block carries the variant depth of its selector
     const propertyIndex = this.getPropertyIndex()
-    let shortcutPropertySort: PropertySort | undefined
-    if (propertyIndex) {
+    const wantsKey = !!propertyIndex || !!this.config.variantOrder
+    let shortcutOrder: number[] = []
+    let shortcutCount = 0
+    if (wantsKey) {
       const allEntries: CSSEntries = []
       for (const selectorMap of layerMap.values()) {
         const blocks = selectorMap.map(item => item[0])
@@ -2831,15 +2848,16 @@ class UnoGeneratorInternal<Theme extends object = object> {
             allEntries.push(...block[i][0])
         }
       }
-      const [order, count] = readPropertySort(allEntries, propertyIndex)
-      shortcutPropertySort = [order, count]
+      const [order, count] = readSortKey(allEntries, propertyIndex ?? NO_PROPERTIES, 0)
+      shortcutOrder = order
+      shortcutCount = count
     }
 
     return rawStringifiedUtil.concat(layerMap
       .flatMap((selectorMap, layer) =>
         selectorMap
           .map((item, selector, joinedParents) => {
-            const [e, index] = item
+            const [e, index, variantsCount] = item
             const itemAncestries = this.tokenProcessor.getParentAncestries(item)
             const stringify = (flatten: boolean, noMerge: boolean, entrySortPair: [CSSEntries, number][]): (StringifiedUtil<Theme> | undefined)[] => {
               const maxSort = Math.max(...entrySortPair.map(e => e[1]))
@@ -2850,8 +2868,8 @@ class UnoGeneratorInternal<Theme extends object = object> {
                   const output: StringifiedUtil<Theme> = [index, selector, body, joinedParents, { ...meta, noMerge, sort: maxSort, layer }, context, undefined]
                   if (itemAncestries.length > 1 || itemAncestries[0].length > 0)
                     this.tokenProcessor.setParentAncestries(output, itemAncestries)
-                  if (shortcutPropertySort)
-                    this.tokenProcessor.setPropertySort(output, shortcutPropertySort)
+                  if (wantsKey)
+                    this.tokenProcessor.setSortKey(output, [shortcutOrder, shortcutCount, variantsCount])
                   return output
                 }
                 return undefined

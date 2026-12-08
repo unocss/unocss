@@ -22,6 +22,15 @@ export const orderContracts: [family: string, candidates: string[]][] = [
   ['align-items', ['items-stretch', 'items-start', 'items-end', 'items-center', 'items-baseline']],
   ['justify-content', ['justify-start', 'justify-center', 'justify-between', 'justify-end', 'justify-around']],
   ['object-fit', ['object-cover', 'object-contain', 'object-fill', 'object-none', 'object-scale-down']],
+
+  // a utility carrying a variant goes after the same utility without one
+  ['arbitrary child variant vs the child utility', ['[&>*]:my-0', 'my-4']],
+  ['child selector variant', ['*:p-1', 'p-10', 'p-2']],
+  ['data attribute variant', ['data-[state=open]:flex', 'block', 'grid', 'hidden']],
+  ['group variant', ['group-hover:opacity-100', 'opacity-50']],
+  // `-` and `!` are variants in wind4 but modifiers in Tailwind: they keep their own selector
+  ['negative value', ['-translate-x-1', 'translate-x-1']],
+  ['important value', ['!p-1', 'p-1']],
 ]
 
 describe.each(orderContracts)('variant ordering: %s', (_family, candidates) => {
