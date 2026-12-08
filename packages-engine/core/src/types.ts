@@ -136,7 +136,7 @@ export interface ControlSymbolsValue {
   [SymbolParent]: string
   [SymbolSelector]: (selector: string) => string
   [SymbolLayer]: string
-  [SymbolSort]: number
+  [SymbolSort]: number | string
   [SymbolBody]: string
 }
 
@@ -214,8 +214,11 @@ export interface RuleMeta {
 
   /**
    * Fine tune sort
+   *
+   * A number only orders between the utilities of the same rule. A property name anchors the
+   * utility to that property in `propertyOrder`, which places it anywhere in the layer.
    */
-  sort?: number
+  sort?: number | string
 
   /**
    * Templates to provide autocomplete suggestions

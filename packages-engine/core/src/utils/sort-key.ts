@@ -21,25 +21,44 @@ export function createPropertyIndex(properties: string[]) {
   return index
 }
 
-/** positions of the properties an utility declares, in the order of `propertyOrder` */
-export function readSortKey(entries: CSSEntries, index: Map<string, number>, hasVariant: 0 | 1): SortKey {
+/**
+ * Positions of the properties an utility declares, in the order of `propertyOrder`.
+ *
+ * `anchor` is the property a rule asked to be placed at (`symbols.sort` with a name): it replaces the
+ * derived positions, so the utility lands anywhere in the layer instead of next to its own rule.
+ */
+export function readSortKey(entries: CSSEntries, index: Map<string, number>, hasVariant: 0 | 1, anchor?: string): SortKey {
+  const anchorPosition = anchor === undefined ? undefined : index.get(anchor)
+  if (anchorPosition !== undefined) {
+    let count = 0
+    for (let i = 0; i < entries.length; i++) {
+      if (isDeclaration(entries[i]))
+        count++
+    }
+    return [[anchorPosition], count, hasVariant]
+  }
+
   const order: number[] = []
   let count = 0
   for (let i = 0; i < entries.length; i++) {
-    const key = entries[i][0]
-    const value = entries[i][1]
-    // skip exactly what `entriesToCss` drops, plus inline bodies that carry no property name
-    if (value == null || typeof value === 'function' || key === VirtualKey)
-      continue
-    if (key.charCodeAt(0) === DOLLAR && key.charCodeAt(1) === DOLLAR)
+    if (!isDeclaration(entries[i]))
       continue
     count++
-    const position = index.get(key)
+    const position = index.get(entries[i][0])
     if (position !== undefined && !order.includes(position))
       order.push(position)
   }
   order.sort((a, b) => a - b)
   return [order, count, hasVariant]
+}
+
+/** whether an entry ends up as a declaration, skipping what `entriesToCss` drops */
+function isDeclaration(entry: CSSEntries[number]) {
+  const key = entry[0]
+  const value = entry[1]
+  if (value == null || typeof value === 'function' || key === VirtualKey)
+    return false
+  return !(key.charCodeAt(0) === DOLLAR && key.charCodeAt(1) === DOLLAR)
 }
 
 export function comparePropertySort(a: SortKey | undefined, b: SortKey | undefined) {

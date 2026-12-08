@@ -287,6 +287,21 @@ describe('preset-wind4', () => {
     expect(selectors(await generate({ variablePrefix: '' }))).toEqual(selectors(base))
   })
 
+  it('anchors a custom rule to a property of the wind4 order', async () => {
+    const uno = await createGenerator({
+      presets: [presetWind4({ preflights: { reset: false } })],
+      // declares a margin, asks to be emitted where `box-shadow` is
+      rules: [[/^my-shadow$/, () => ({ margin: '1px', [symbols.sort]: 'box-shadow' })]],
+    })
+
+    const { css } = await uno.generate(['my-shadow', 'mt-1', 'p-2'], { preflights: false })
+    const [mt, p, mine] = ['.mt-1{', '.p-2{', '.my-shadow{'].map(s => css.indexOf(s))
+    expect(mine).toBeGreaterThan(-1)
+    // the anchor takes it out of the margin group: both `mt-1` and `p-2` come before it
+    expect(mt).toBeLessThan(mine)
+    expect(p).toBeLessThan(mine)
+  })
+
   it('keeps max-[...] as a media query when container queries are matched first', async () => {
     const uno = await createGenerator({
       presets: [

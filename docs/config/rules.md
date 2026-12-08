@@ -145,16 +145,16 @@ If you know exactly how a rule is generated, we recommend using **static rules**
 
 ### Available symbols
 
-| Symbols                    | Description                                                                                                |
-| -------------------------- | ---------------------------------------------------------------------------------------------------------- |
-| `symbols.parent`           | The parent wrapper of the generated CSS rule (e.g., `@supports`, `@media`, etc.)                           |
-| `symbols.selector`         | A function to modify the selector of the generated CSS rule (see example below)                            |
-| `symbols.layer`            | Sets the UnoCSS layer of the generated CSS rule (can be string, function, or regex match)                  |
-| `symbols.variants`         | An array of variant handlers applied to the current CSS object                                             |
-| `symbols.shortcutsNoMerge` | Boolean to disable merging of the current rule in shortcuts                                                |
-| `symbols.noMerge`          | Boolean to disable merging of the current rule                                                             |
-| `symbols.sort`             | Number to overwrite sorting order of the current CSS object                                                |
-| `symbols.body`             | Fully control the body of the generated CSS rule (see [#4889](https://github.com/unocss/unocss/pull/4889)) |
+| Symbols                    | Description                                                                                                                                 |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `symbols.parent`           | The parent wrapper of the generated CSS rule (e.g., `@supports`, `@media`, etc.)                                                            |
+| `symbols.selector`         | A function to modify the selector of the generated CSS rule (see example below)                                                             |
+| `symbols.layer`            | Sets the UnoCSS layer of the generated CSS rule (can be string, function, or regex match)                                                   |
+| `symbols.variants`         | An array of variant handlers applied to the current CSS object                                                                              |
+| `symbols.shortcutsNoMerge` | Boolean to disable merging of the current rule in shortcuts                                                                                 |
+| `symbols.noMerge`          | Boolean to disable merging of the current rule                                                                                              |
+| `symbols.sort`             | Number to order between the utilities of the same rule, or a property name to [anchor](/config/#propertyorder) the utility to that property |
+| `symbols.body`             | Fully control the body of the generated CSS rule (see [#4889](https://github.com/unocss/unocss/pull/4889))                                  |
 
 ## Multi-selector rules
 

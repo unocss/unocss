@@ -116,6 +116,8 @@ Global order of CSS properties, used as the primary key of the generated order. 
 
 Empty by default: [`@unocss/preset-wind4`](/presets/wind4) sets its own table to follow Tailwind CSS v4, other presets keep the rule order alone. It may be set by a preset or the user config, the user config takes precedence.
 
+A rule can place itself anywhere in that order with [`symbols.sort`](/config/rules#css-object) and a property name — `['margin', '1px', ...]` plus `[symbols.sort, 'box-shadow']` is emitted as if it declared `box-shadow`. A number only orders between the utilities of the same rule, which is why it cannot move across rules; a property name can.
+
 ### variantOrder
 
 - **Type:** `'presence'`

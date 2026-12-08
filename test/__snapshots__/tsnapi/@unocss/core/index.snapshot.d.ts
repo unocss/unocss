@@ -100,7 +100,7 @@ export interface ControlSymbolsValue {
   [SymbolParent]: string;
   [SymbolSelector]: (_: string) => string;
   [SymbolLayer]: string;
-  [SymbolSort]: number;
+  [SymbolSort]: number | string;
   [SymbolBody]: string;
 }
 export interface CSSProcessor<Theme extends object = object> {
@@ -229,7 +229,7 @@ export interface RuleMeta {
   layer?: string;
   noMerge?: boolean;
   noScope?: boolean;
-  sort?: number;
+  sort?: number | string;
   autocomplete?: Arrayable<AutoCompleteTemplate>;
   prefix?: string | string[];
   internal?: boolean;

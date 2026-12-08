@@ -34,6 +34,11 @@ function isThenable<T>(value: T | PromiseLike<T>): value is PromiseLike<T> {
   return value != null && (typeof value === 'object' || typeof value === 'function') && typeof (value as any).then === 'function'
 }
 
+/** `RuleMeta.sort` is a tiebreak when numeric and an order anchor when it names a property */
+function numericSort(meta: RuleMeta | undefined) {
+  return typeof meta?.sort === 'number' ? meta.sort : 0
+}
+
 function getAliasKey<Theme extends object>(utilities: StringifiedUtil<Theme>[]): string {
   const len = utilities.length
   if (len === 1)
@@ -958,7 +963,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
             const idxDiff = a[0] - b[0]
             if (idxDiff !== 0)
               return idxDiff
-            const sortDiff = (a[4]?.sort || 0) - (b[4]?.sort || 0)
+            const sortDiff = numericSort(a[4]) - numericSort(b[4])
             if (sortDiff !== 0)
               return sortDiff
             const currentSelectorDiff = compare(a[5]?.currentSelector ?? '', b[5]?.currentSelector ?? '')
@@ -979,7 +984,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
           const meta = item[4]
           const scopedSelector = (selector && !meta?.noScope) ? applyScope(selector, scope) : selector
           sorted[i] = [
-            [[scopedSelector ?? '', meta?.sort ?? 0]],
+            [[scopedSelector ?? '', numericSort(meta)]],
             item[2],
             !!(item[6] ?? meta?.noMerge),
           ]
@@ -2556,7 +2561,8 @@ class UnoGeneratorInternal<Theme extends object = object> {
         // `-mt-1` and `!p-1` are variants too, but they only change the values: they keep their own
         // selector, so they are emitted where the plain utility would be
         const hasVariant = util.parent || util.selector !== plainSelector ? 1 : 0
-        this.tokenProcessor.setSortKey(output, readSortKey(util.entries, propertyIndex ?? NO_PROPERTIES, hasVariant))
+        const anchor = typeof ruleMeta.sort === 'string' ? ruleMeta.sort : undefined
+        this.tokenProcessor.setSortKey(output, readSortKey(util.entries, propertyIndex ?? NO_PROPERTIES, hasVariant, anchor))
       }
       result.push(output)
     }
@@ -2837,6 +2843,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
     // they share the property part of the key, and each block carries the variant depth of its selector
     const propertyIndex = this.getPropertyIndex()
     const wantsKey = !!propertyIndex || !!this.config.variantOrder
+    const anchor = typeof meta.sort === 'string' ? meta.sort : undefined
     let shortcutOrder: number[] = []
     let shortcutCount = 0
     if (wantsKey) {
@@ -2848,7 +2855,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
             allEntries.push(...block[i][0])
         }
       }
-      const [order, count] = readSortKey(allEntries, propertyIndex ?? NO_PROPERTIES, 0)
+      const [order, count] = readSortKey(allEntries, propertyIndex ?? NO_PROPERTIES, 0, anchor)
       shortcutOrder = order
       shortcutCount = count
     }
