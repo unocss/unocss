@@ -8,7 +8,7 @@ import presetWebFonts from '@unocss/preset-web-fonts'
 import { createLocalFontProcessor } from '@unocss/preset-web-fonts/local'
 import presetWind3 from '@unocss/preset-wind3'
 import UnoCSS from '@unocss/vite'
-import { build } from 'vite'
+import { build, createServer } from 'vite'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 describe('vite filesystem content', () => {
@@ -163,5 +163,35 @@ describe('vite filesystem content', () => {
 
     const fonts = await readdir(join(outDir, 'assets/fonts')).catch(() => [] as string[])
     expect(fonts.some(name => name.endsWith('.woff2'))).toBe(true)
+  })
+
+  it('closes the content watcher when the dev server closes', async () => {
+    const countWatchers = () =>
+      process.getActiveResourcesInfo().filter(name => name === 'FSWatcher' || name === 'FSEventWrap').length
+
+    const server = await createServer({
+      root,
+      configFile: false,
+      publicDir: false,
+      logLevel: 'silent',
+      plugins: [
+        UnoCSS({
+          configFile: false,
+          presets: [presetWind3()],
+          content: { filesystem: ['slides.md'] },
+        }),
+      ],
+      server: { middlewareMode: true },
+    })
+
+    try {
+      await server.transformRequest('/entry.js')
+      await vi.waitFor(() => expect(countWatchers()).toBeGreaterThan(0))
+    }
+    finally {
+      await server.close()
+    }
+
+    await vi.waitFor(() => expect(countWatchers()).toBe(0))
   })
 })
