@@ -855,4 +855,63 @@ describe('preset-mini', () => {
     expect(css).toContain(`.${escapeSelector('hover:*:focus:p-2')}:hover > *:focus{padding:0.5rem;}`)
     expect(css).toContain(`@media(print){\n.${escapeSelector('[@media(print)]:*:last:p-2')} > *:last-child{padding:0.5rem;}\n}`)
   })
+
+  describe('custom separators', () => {
+    it('supports separators: [\'__\'] for literal colon variants and separator-dependent variants', async () => {
+      const uno = await createGenerator({
+        presets: [presetMini()],
+        separators: ['__'],
+      })
+
+      const { css } = await uno.generate([
+        'starting:opacity-0',
+        'min-[600px]:flex',
+        'max-[600px]:hidden',
+        'hover__starting:opacity-0',
+        'hover__min-[600px]:flex',
+        'sm__flex',
+        '[&_p]__text-red',
+      ], { preflights: false })
+
+      expect(css).toContain(`@starting-style{\n.${escapeSelector('starting:opacity-0')}{opacity:0;}\n.${escapeSelector('hover__starting:opacity-0')}:hover{opacity:0;}\n}`)
+      expect(css).toContain(`@media (min-width: 600px){\n.${escapeSelector('min-[600px]:flex')}{display:flex;}\n.${escapeSelector('hover__min-[600px]:flex')}:hover{display:flex;}\n}`)
+      expect(css).toContain(`@media (max-width: 600px){\n.${escapeSelector('max-[600px]:hidden')}{display:none;}\n}`)
+      expect(css).toContain('@media (min-width: 640px){\n.sm__flex{display:flex;}\n}')
+      expect(css).toContain(`.${escapeSelector('[&_p]__text-red')} p{`)
+
+      const nonMatching = await uno.generate(['hover:p-4', 'sm:flex'], { preflights: false })
+      expect(nonMatching.css).toBe('')
+    })
+
+    it('supports separators: [\'-\']', async () => {
+      const uno = await createGenerator({
+        presets: [presetMini()],
+        separators: ['-'],
+      })
+
+      const { css } = await uno.generate([
+        'starting:flex',
+        'starting:opacity-0',
+        'min-[600px]:flex',
+      ], { preflights: false })
+
+      expect(css).toContain(`@starting-style{\n.${escapeSelector('starting:flex')}{display:flex;}\n.${escapeSelector('starting:opacity-0')}{opacity:0;}\n}`)
+      expect(css).toContain(`@media (min-width: 600px){\n.${escapeSelector('min-[600px]:flex')}{display:flex;}\n}`)
+    })
+
+    it('falls back to default separators when separators: []', async () => {
+      const uno = await createGenerator({
+        presets: [presetMini()],
+        separators: [],
+      })
+
+      const { css } = await uno.generate([
+        'starting:opacity-0',
+        'min-[600px]:flex',
+      ], { preflights: false })
+
+      expect(css).toContain(`@starting-style{\n.${escapeSelector('starting:opacity-0')}{opacity:0;}`)
+      expect(css).toContain(`@media (min-width: 600px){\n.${escapeSelector('min-[600px]:flex')}{display:flex;}`)
+    })
+  })
 })
