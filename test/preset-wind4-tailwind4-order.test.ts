@@ -11,6 +11,17 @@ export const orderContracts: [family: string, candidates: string[]][] = [
   ['variant order', ['disabled:flex', 'focus:flex', 'active:flex', 'flex']],
   ['variants with the same root are sorted deterministically', ['data-[state=open]:flex', 'data-[state=closed]:flex']],
   ['move modifier of compound variant to sub-variant if its also a compound variant', ['group-has-checked/menu:flex', 'group-has-focus/menu:flex']],
+
+  // utilities are placed by the properties they declare, not by their position in the preset
+  ['numeric values', ['p-10', 'p-2', 'p-[3px]', 'p-1']],
+  ['ring and shadow', ['ring-2', 'shadow-lg', 'ring-1', 'shadow']],
+  ['border before its color', ['border-red-500', 'border-2', 'border']],
+  ['inset before its longhands', ['left-0', 'top-0', 'inset-0', 'right-0']],
+  ['display', ['table-row', 'inline-flex', 'hidden', 'grid', 'flex', 'contents', 'block', 'inline-grid', 'inline', 'table', 'flow-root', 'inline-block', 'list-item', 'table-cell', 'inline-table']],
+  ['flex-direction', ['flex-row-reverse', 'flex-col', 'flex-row', 'flex-col-reverse']],
+  ['align-items', ['items-stretch', 'items-start', 'items-end', 'items-center', 'items-baseline']],
+  ['justify-content', ['justify-start', 'justify-center', 'justify-between', 'justify-end', 'justify-around']],
+  ['object-fit', ['object-cover', 'object-contain', 'object-fill', 'object-none', 'object-scale-down']],
 ]
 
 describe.each(orderContracts)('variant ordering: %s', (_family, candidates) => {

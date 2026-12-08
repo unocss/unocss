@@ -74,9 +74,9 @@ describe('sort rules with presetWind4', async () => {
 
   it.each([
     ['bg-(--primary)', 'bg-(--primary)'],
-    ['bg-(--primary) p-4', 'p-4 bg-(--primary)'],
+    ['p-4 bg-(--primary)', 'bg-(--primary) p-4'],
     ['bg-(red-500) bg-(--primary)', 'bg-(--primary) bg-(red-500)'],
-    ['hover:(bg-(--primary) p-4) m-2', 'm-2 hover:(p-4 bg-(--primary))'],
+    ['hover:(p-4 bg-(--primary)) m-2', 'm-2 hover:(bg-(--primary) p-4)'],
   ])('keeps css variable shorthand in %s', async (input, sorted) => {
     const output = await sortRules(input, uno)
     expect(output).toBe(sorted)

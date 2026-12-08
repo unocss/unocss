@@ -4,6 +4,7 @@ import { definePreset } from '@unocss/core'
 import { extractorArbitraryVariants } from '@unocss/extractor-arbitrary-variants'
 import { postprocessors } from './postprocess'
 import { preflights } from './preflights'
+import { propertyOrder } from './property-order'
 import { rules } from './rules'
 import { shortcuts } from './shortcuts'
 import { shorthands } from './shorthands'
@@ -11,7 +12,7 @@ import { theme } from './theme'
 import { PRESET_NAME, trackedProperties, trackedTheme } from './utils'
 import { variants } from './variants'
 
-export { postprocessors, preflights, rules, shortcuts, shorthands, theme, variants }
+export { postprocessors, preflights, propertyOrder, rules, shortcuts, shorthands, theme, variants }
 
 export type { Theme }
 
@@ -169,6 +170,7 @@ export const presetWind4 = definePreset<PresetWind4Options, Theme>((options = {}
     preflights: preflights(options),
     variants: variants(options),
     variantApplyOrder: 'left-to-right',
+    propertyOrder,
     cssVarShorthand: true,
     prefix: options.prefix,
     postprocess: postprocessors(options),

@@ -309,10 +309,10 @@ describe('preset-wind4', () => {
       @property --un-scrollbar-track{syntax:"<color>";inherits:false;initial-value:#0000;}
       @property --un-scrollbar-track-opacity{syntax:"<percentage>";inherits:false;initial-value:100%;}
       /* layer: default */
-      .scrollbar-thumb-current{--un-scrollbar-thumb:currentColor;scrollbar-color:var(--un-scrollbar-thumb) var(--un-scrollbar-track);}
-      .scrollbar-track-\\[\\#0088cc\\]{--un-scrollbar-track:color-mix(in oklab, #0088cc var(--un-scrollbar-track-opacity), transparent);scrollbar-color:var(--un-scrollbar-thumb) var(--un-scrollbar-track);}
       .scrollbar-thin{scrollbar-width:thin;}
-      .scrollbar-none{scrollbar-width:none;}"
+      .scrollbar-none{scrollbar-width:none;}
+      .scrollbar-thumb-current{--un-scrollbar-thumb:currentColor;scrollbar-color:var(--un-scrollbar-thumb) var(--un-scrollbar-track);}
+      .scrollbar-track-\\[\\#0088cc\\]{--un-scrollbar-track:color-mix(in oklab, #0088cc var(--un-scrollbar-track-opacity), transparent);scrollbar-color:var(--un-scrollbar-thumb) var(--un-scrollbar-track);}"
     `)
   })
 
@@ -1034,15 +1034,20 @@ describe('preset-wind4', () => {
         }
       }
       /* layer: default */
-      .\\!text-red-500 {
-        color: color-mix(
-          in srgb,
-          var(--colors-red-500) var(--un-text-opacity),
-          transparent
-        ) !important;
-      }
       .-m-\\[theme\\(spacing\\.sm\\)\\] {
         margin: -0.875rem;
+      }
+      .\\!-rotate-45 {
+        rotate: -45deg !important;
+      }
+      .-rotate-45\\! {
+        rotate: -45deg !important;
+      }
+      .\\*\\:data-\\[avatar\\]\\:rounded-full > *[data-avatar] {
+        border-radius: calc(infinity * 1px);
+      }
+      .data-\\[avatar\\]\\:\\*\\:rounded-full[data-avatar] > * {
+        border-radius: calc(infinity * 1px);
       }
       .foo .scope-\\[\\.foo\\]\\:\\[\\&\\>\\*\\]\\:p-2 > * {
         padding: calc(var(--spacing) * 2);
@@ -1062,14 +1067,15 @@ describe('preset-wind4', () => {
       .last\\:\\*\\:p-2:last-child > * {
         padding: calc(var(--spacing) * 2);
       }
-      .\\!outline-hidden {
-        outline-style: none !important;
+      .\\!text-red-500 {
+        color: color-mix(
+          in srgb,
+          var(--colors-red-500) var(--un-text-opacity),
+          transparent
+        ) !important;
       }
-      .\\*\\:data-\\[avatar\\]\\:rounded-full > *[data-avatar] {
-        border-radius: calc(infinity * 1px);
-      }
-      .data-\\[avatar\\]\\:\\*\\:rounded-full[data-avatar] > * {
-        border-radius: calc(infinity * 1px);
+      .hover\\:icon:hover > .icon {
+        color: red;
       }
       .dark .group:hover .dark\\:group-hover\\:opacity-50 {
         opacity: 50%;
@@ -1077,14 +1083,8 @@ describe('preset-wind4', () => {
       .group:hover .dark .group-hover\\:dark\\:opacity-50 {
         opacity: 50%;
       }
-      .\\!-rotate-45 {
-        rotate: -45deg !important;
-      }
-      .-rotate-45\\! {
-        rotate: -45deg !important;
-      }
-      .hover\\:icon:hover > .icon {
-        color: red;
+      .\\!outline-hidden {
+        outline-style: none !important;
       }
       .hover\\:space-x-4:hover {
         :where(& > :not(:last-child)) {
@@ -1606,16 +1606,16 @@ describe('preset-wind4', () => {
 
     expect(css).toMatchInlineSnapshot(`
       "/* layer: default */
-      .p-lh{padding:1lh;}
+      .size-lh{width:1lh;height:1lh;}
+      .h-2lh{height:2lh;}
+      .h-lh{height:1lh;}
+      .w-lh{width:1lh;}
       .flex-2{flex:2;}
       .flex-2\\.5{flex:2.5;}
       .flex-2\\/3{flex:66.6666666667%;}
       .flex-1,
       .flex-\\[1_1_0\\%\\]{flex:1 1 0%;}
-      .size-lh{width:1lh;height:1lh;}
-      .h-2lh{height:2lh;}
-      .h-lh{height:1lh;}
-      .w-lh{width:1lh;}"
+      .p-lh{padding:1lh;}"
     `)
   })
 
@@ -1811,26 +1811,26 @@ describe('important', () => {
 
     expect(css).toMatchInlineSnapshot(`
       "/* layer: properties */
-      @property --un-inset-ring-color{syntax:"*";inherits:false;}
       @property --un-inset-ring-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000;}
       @property --un-inset-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000;}
-      @property --un-inset-shadow-color{syntax:"*";inherits:false;}
-      @property --un-ring-color{syntax:"*";inherits:false;}
-      @property --un-ring-inset{syntax:"*";inherits:false;}
-      @property --un-ring-offset-color{syntax:"*";inherits:false;}
       @property --un-ring-offset-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000;}
       @property --un-ring-offset-width{syntax:"<length>";inherits:false;initial-value:0px;}
       @property --un-ring-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000;}
       @property --un-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000;}
-      @property --un-shadow-color{syntax:"*";inherits:false;}
       @property --un-shadow-opacity{syntax:"<percentage>";inherits:false;initial-value:100%;}
+      @property --un-inset-ring-color{syntax:"*";inherits:false;}
+      @property --un-inset-shadow-color{syntax:"*";inherits:false;}
+      @property --un-ring-color{syntax:"*";inherits:false;}
+      @property --un-ring-inset{syntax:"*";inherits:false;}
+      @property --un-ring-offset-color{syntax:"*";inherits:false;}
+      @property --un-shadow-color{syntax:"*";inherits:false;}
       /* layer: default */
+      .shadow-sm\\/50,
+      .shadow\\/50{--un-shadow-opacity:50%;--un-shadow:0 1px 3px 0 var(--un-shadow-color, oklab(from rgb(0 0 0 / 0.1) l a b / 50%)),0 1px 2px -1px var(--un-shadow-color, oklab(from rgb(0 0 0 / 0.1) l a b / 50%));box-shadow:var(--un-inset-shadow), var(--un-inset-ring-shadow), var(--un-ring-offset-shadow), var(--un-ring-shadow), var(--un-shadow);}
       .shadow,
       .shadow-sm{--un-shadow:0 1px 3px 0 var(--un-shadow-color, rgb(0 0 0 / 0.1)),0 1px 2px -1px var(--un-shadow-color, rgb(0 0 0 / 0.1));box-shadow:var(--un-inset-shadow), var(--un-inset-ring-shadow), var(--un-ring-offset-shadow), var(--un-ring-shadow), var(--un-shadow);}
       .shadow-red-300{--un-shadow-color:color-mix(in srgb, var(--colors-red-300) var(--un-shadow-opacity), transparent);}
       .shadow-red-300\\/30{--un-shadow-color:color-mix(in srgb, var(--colors-red-300) 30%, transparent);}
-      .shadow-sm\\/50,
-      .shadow\\/50{--un-shadow-opacity:50%;--un-shadow:0 1px 3px 0 var(--un-shadow-color, oklab(from rgb(0 0 0 / 0.1) l a b / 50%)),0 1px 2px -1px var(--un-shadow-color, oklab(from rgb(0 0 0 / 0.1) l a b / 50%));box-shadow:var(--un-inset-shadow), var(--un-inset-ring-shadow), var(--un-ring-offset-shadow), var(--un-ring-shadow), var(--un-shadow);}
       @supports (color: color-mix(in lab, red, red)){
       .shadow-red-300{--un-shadow-color:color-mix(in oklab, var(--colors-red-300) var(--un-shadow-opacity), transparent);}
       .shadow-red-300\\/30{--un-shadow-color:color-mix(in oklab, color-mix(in oklab, var(--colors-red-300) 30%, transparent) var(--un-shadow-opacity), transparent);}
@@ -1856,10 +1856,10 @@ describe('important', () => {
       "/* layer: properties */
       @property --un-text-shadow-opacity{syntax:"<percentage>";inherits:false;initial-value:100%;}
       /* layer: default */
+      .text-shadow-sm\\/50{--un-text-shadow-opacity:50%;--un-text-shadow:0 1px 0 var(--un-text-shadow-color, oklab(from rgb(0 0 0 / 0.075) l a b / 50%)),0 1px 1px var(--un-text-shadow-color, oklab(from rgb(0 0 0 / 0.075) l a b / 50%)),0 2px 2px var(--un-text-shadow-color, oklab(from rgb(0 0 0 / 0.075) l a b / 50%));text-shadow:var(--un-text-shadow);}
+      .text-shadow-sm{--un-text-shadow:0 1px 0 var(--un-text-shadow-color, rgb(0 0 0 / 0.075)),0 1px 1px var(--un-text-shadow-color, rgb(0 0 0 / 0.075)),0 2px 2px var(--un-text-shadow-color, rgb(0 0 0 / 0.075));text-shadow:var(--un-text-shadow);}
       .text-shadow-red-300{--un-text-shadow-color:color-mix(in srgb, var(--colors-red-300) var(--un-text-shadow-opacity), transparent);}
       .text-shadow-red-300\\/30{--un-text-shadow-color:color-mix(in srgb, var(--colors-red-300) 30%, transparent);}
-      .text-shadow-sm{--un-text-shadow:0 1px 0 var(--un-text-shadow-color, rgb(0 0 0 / 0.075)),0 1px 1px var(--un-text-shadow-color, rgb(0 0 0 / 0.075)),0 2px 2px var(--un-text-shadow-color, rgb(0 0 0 / 0.075));text-shadow:var(--un-text-shadow);}
-      .text-shadow-sm\\/50{--un-text-shadow-opacity:50%;--un-text-shadow:0 1px 0 var(--un-text-shadow-color, oklab(from rgb(0 0 0 / 0.075) l a b / 50%)),0 1px 1px var(--un-text-shadow-color, oklab(from rgb(0 0 0 / 0.075) l a b / 50%)),0 2px 2px var(--un-text-shadow-color, oklab(from rgb(0 0 0 / 0.075) l a b / 50%));text-shadow:var(--un-text-shadow);}
       @supports (color: color-mix(in lab, red, red)){
       .text-shadow-red-300{--un-text-shadow-color:color-mix(in oklab, var(--colors-red-300) var(--un-text-shadow-opacity), transparent);}
       .text-shadow-red-300\\/30{--un-text-shadow-color:color-mix(in oklab, color-mix(in oklab, var(--colors-red-300) 30%, transparent) var(--un-text-shadow-opacity), transparent);}
@@ -1885,23 +1885,23 @@ describe('important', () => {
 
     expect(css).toMatchInlineSnapshot(`
       "/* layer: properties */
+      @property --un-drop-shadow-opacity{syntax:"<percentage>";inherits:false;initial-value:100%;}
       @property --un-blur{syntax:"*";inherits:false;}
       @property --un-brightness{syntax:"*";inherits:false;}
       @property --un-contrast{syntax:"*";inherits:false;}
       @property --un-drop-shadow{syntax:"*";inherits:false;}
-      @property --un-drop-shadow-opacity{syntax:"<percentage>";inherits:false;initial-value:100%;}
       @property --un-grayscale{syntax:"*";inherits:false;}
       @property --un-hue-rotate{syntax:"*";inherits:false;}
       @property --un-invert{syntax:"*";inherits:false;}
       @property --un-saturate{syntax:"*";inherits:false;}
       @property --un-sepia{syntax:"*";inherits:false;}
       /* layer: default */
-      .drop-shadow{--un-drop-shadow:drop-shadow(0 1px 2px var(--un-drop-shadow-color, rgb(0 0 0 / 0.1))) drop-shadow(0 1px 1px var(--un-drop-shadow-color, rgb(0 0 0 / 0.06)));filter:var(--un-blur,) var(--un-brightness,) var(--un-contrast,) var(--un-grayscale,) var(--un-hue-rotate,) var(--un-invert,) var(--un-saturate,) var(--un-sepia,) var(--un-drop-shadow,);}
-      .drop-shadow-red-300{--un-drop-shadow-color:color-mix(in srgb, var(--colors-red-300) var(--un-drop-shadow-opacity), transparent);}
-      .drop-shadow-red-300\\/30{--un-drop-shadow-color:color-mix(in srgb, var(--colors-red-300) 30%, transparent);}
-      .drop-shadow-sm{--un-drop-shadow:drop-shadow(0 1px 2px var(--un-drop-shadow-color, rgb(0 0 0 / 0.15)));filter:var(--un-blur,) var(--un-brightness,) var(--un-contrast,) var(--un-grayscale,) var(--un-hue-rotate,) var(--un-invert,) var(--un-saturate,) var(--un-sepia,) var(--un-drop-shadow,);}
       .drop-shadow-sm\\/50{--un-drop-shadow-opacity:50%;--un-drop-shadow:drop-shadow(0 1px 2px var(--un-drop-shadow-color, oklab(from rgb(0 0 0 / 0.15) l a b / 50%)));filter:var(--un-blur,) var(--un-brightness,) var(--un-contrast,) var(--un-grayscale,) var(--un-hue-rotate,) var(--un-invert,) var(--un-saturate,) var(--un-sepia,) var(--un-drop-shadow,);}
       .drop-shadow\\/50{--un-drop-shadow-opacity:50%;--un-drop-shadow:drop-shadow(0 1px 2px var(--un-drop-shadow-color, oklab(from rgb(0 0 0 / 0.1) l a b / 50%))) drop-shadow(0 1px 1px var(--un-drop-shadow-color, oklab(from rgb(0 0 0 / 0.06) l a b / 50%)));filter:var(--un-blur,) var(--un-brightness,) var(--un-contrast,) var(--un-grayscale,) var(--un-hue-rotate,) var(--un-invert,) var(--un-saturate,) var(--un-sepia,) var(--un-drop-shadow,);}
+      .drop-shadow{--un-drop-shadow:drop-shadow(0 1px 2px var(--un-drop-shadow-color, rgb(0 0 0 / 0.1))) drop-shadow(0 1px 1px var(--un-drop-shadow-color, rgb(0 0 0 / 0.06)));filter:var(--un-blur,) var(--un-brightness,) var(--un-contrast,) var(--un-grayscale,) var(--un-hue-rotate,) var(--un-invert,) var(--un-saturate,) var(--un-sepia,) var(--un-drop-shadow,);}
+      .drop-shadow-sm{--un-drop-shadow:drop-shadow(0 1px 2px var(--un-drop-shadow-color, rgb(0 0 0 / 0.15)));filter:var(--un-blur,) var(--un-brightness,) var(--un-contrast,) var(--un-grayscale,) var(--un-hue-rotate,) var(--un-invert,) var(--un-saturate,) var(--un-sepia,) var(--un-drop-shadow,);}
+      .drop-shadow-red-300{--un-drop-shadow-color:color-mix(in srgb, var(--colors-red-300) var(--un-drop-shadow-opacity), transparent);}
+      .drop-shadow-red-300\\/30{--un-drop-shadow-color:color-mix(in srgb, var(--colors-red-300) 30%, transparent);}
       @supports (color: color-mix(in lab, red, red)){
       .drop-shadow-red-300{--un-drop-shadow-color:color-mix(in oklab, var(--colors-red-300) var(--un-drop-shadow-opacity), transparent);}
       .drop-shadow-red-300\\/30{--un-drop-shadow-color:color-mix(in oklab, color-mix(in oklab, var(--colors-red-300) 30%, transparent) var(--un-drop-shadow-opacity), transparent);}
@@ -1988,10 +1988,10 @@ describe('important', () => {
       "/* layer: properties */
       @property --un-text-opacity{syntax:"<percentage>";inherits:false;initial-value:100%;}
       /* layer: default */
-      .text-\\(--primary\\){color:var(--primary);}
-      .text-\\(--primary\\)\\/50{color:color-mix(in oklab, var(--primary) 50%, transparent);}
+      .w-\\(--sidebar-width\\){width:var(--sidebar-width);}
       .bg-\\(--brand-color\\){background-color:var(--brand-color);}
-      .w-\\(--sidebar-width\\){width:var(--sidebar-width);}"
+      .text-\\(--primary\\){color:var(--primary);}
+      .text-\\(--primary\\)\\/50{color:color-mix(in oklab, var(--primary) 50%, transparent);}"
     `)
   })
 
@@ -2020,13 +2020,13 @@ describe('important', () => {
 
     expect(getLayer('default')).toMatchInlineSnapshot(`
       "/* layer: default */
-      .text-\\[--colors\\.blue\\,\\#000\\]{color:var(--colors-blue-DEFAULT, #000);}
-      .text-\\[--colors\\.red\\.200\\,\\#fff\\]{color:var(--colors-red-200, #fff);}
       .m-\\[--spacing\\(2\\)\\]{margin:calc(var(--spacing) * 2);}
       .m-\\[--spacing\\]{margin:var(--spacing);}
-      .px-\\[--spacing\\.sm\\(2\\.5\\)\\]{padding-inline:calc(var(--spacing-sm) * 2.5);}
       .w-\\[--sidebar-width-icon\\+--spacing\\(8\\)\\+2px\\)\\+var\\(--foo\\)\\+theme\\(spacing\\.sm\\)\\]{width:var(--sidebar-width-icon)+calc(var(--spacing) * 8) + 2px) + var(--foo) + 0.875rem;}
       .w-\\[calc\\(var\\(--sidebar-width-icon\\)\\+--spacing\\(8\\)\\)\\]{width:calc(var(--sidebar-width-icon) + calc(var(--spacing) * 8));}
+      .px-\\[--spacing\\.sm\\(2\\.5\\)\\]{padding-inline:calc(var(--spacing-sm) * 2.5);}
+      .text-\\[--colors\\.blue\\,\\#000\\]{color:var(--colors-blue-DEFAULT, #000);}
+      .text-\\[--colors\\.red\\.200\\,\\#fff\\]{color:var(--colors-red-200, #fff);}
       .\\[--foo\\:--bar\\(8\\)\\]{--foo:calc(var(--bar) * 8);}"
     `)
   })
@@ -2143,7 +2143,7 @@ describe('custom separators', () => {
       'placeholder-op90',
     ], { preflights: false })
 
-    expect(css).toContain(`@starting-style{\n.${escapeSelector('starting:opacity-0')}{opacity:0%;}\n.${escapeSelector('starting:flex')}{display:flex;}\n}`)
+    expect(css).toContain(`@starting-style{\n.${escapeSelector('starting:flex')}{display:flex;}\n.${escapeSelector('starting:opacity-0')}{opacity:0%;}\n}`)
     expect(css).toContain(`@media (min-width: 600px){\n.${escapeSelector('min-[600px]:flex')}{display:flex;}\n}`)
     expect(css).toContain('.placeholder-red-500::placeholder{')
     expect(css).toContain('.placeholder-op90::placeholder{--un-placeholder-opacity:90%;}')

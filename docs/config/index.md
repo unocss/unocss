@@ -107,6 +107,15 @@ For example:
 
 Custom function to sort layers.
 
+### propertyOrder
+
+- **Type:** `string[]`
+- **Default:** `[]`
+
+Global order of CSS properties, used as the primary key of the generated order. A utility is placed by the properties it declares, so `ring-1`, `border`, or `shadow` land where their properties do instead of where the rules happen to be defined. A property that is not listed contributes no position, and a utility that only declares unlisted properties is emitted after the ones that are placed; utilities declaring the same properties keep the [rule order](/config/rules#ordering).
+
+Empty by default: [`@unocss/preset-wind4`](/presets/wind4) sets its own table to follow Tailwind CSS v4, other presets keep the rule order alone. It may be set by a preset or the user config, the user config takes precedence.
+
 ### presets
 
 - **Type:** `(PresetOrFactory<Theme> | PresetOrFactory<Theme>[])[]`

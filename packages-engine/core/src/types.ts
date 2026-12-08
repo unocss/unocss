@@ -561,6 +561,15 @@ export interface ConfigBase<Theme extends object = object> {
   sortLayers?: (layers: string[]) => string[]
 
   /**
+   * Global order of CSS properties, used as the primary key of the generated order.
+   *
+   * An utility is placed by the properties it declares: a property that is not listed
+   * contributes no position, and an utility that only declares unlisted properties is
+   * emitted after the ones that are placed. Empty by default, so a preset opts in.
+   */
+  propertyOrder?: string[]
+
+  /**
    * Preprocess the incoming utilities, return falsy value to exclude
    */
   preprocess?: Arrayable<Preprocessor>
@@ -1028,7 +1037,7 @@ export interface UserConfig<Theme extends object = object> extends ConfigBase<Th
 export interface UserConfigDefaults<Theme extends object = object> extends ConfigBase<Theme>, UserOnlyOptions<Theme> { }
 
 export interface ResolvedConfig<Theme extends object = object> extends Omit<
-  RequiredByKey<UserConfig<Theme>, 'mergeSelectors' | 'theme' | 'rules' | 'variants' | 'layers' | 'extractors' | 'blocklist' | 'safelist' | 'preflights' | 'sortLayers' | 'variantApplyOrder'>,
+  RequiredByKey<UserConfig<Theme>, 'mergeSelectors' | 'theme' | 'rules' | 'variants' | 'layers' | 'extractors' | 'blocklist' | 'safelist' | 'preflights' | 'sortLayers' | 'variantApplyOrder' | 'propertyOrder'>,
   'rules' | 'shortcuts' | 'autocomplete' | 'presets'
 > {
   presets: Preset<Theme>[]

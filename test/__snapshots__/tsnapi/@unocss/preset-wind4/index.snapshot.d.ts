@@ -74,6 +74,7 @@ export declare function variants(_: PresetWind4Options): Variant<Theme>[];
 // #region Variables
 export declare const preflights: (options: PresetWind4Options) => Preflight<Theme>[];
 export declare const presetWind4: import("@unocss/core").PresetFactory<Theme, PresetWind4Options>;
+export declare const propertyOrder: string[];
 export declare const rules: Rule<Theme$1>[];
 export declare const shortcuts: import("@unocss/core").Shortcut<Theme>[];
 export declare const shorthands: {

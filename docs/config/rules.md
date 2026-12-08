@@ -324,6 +324,8 @@ UnoCSS respects the order of the rules you defined in the generated CSS. Latter 
 
 When using dynamic rules, it may match multiple tokens. By default, the output of those matched under a single dynamic rule is sorted by code unit, with runs of digits compared as numbers: `p-2` comes before `p-10`, and arbitrary values come after literal ones. The order never depends on the host's locale or its ICU build.
 
+A preset may also define a [`propertyOrder`](/config/#propertyorder): utilities are then placed by the properties they declare first, and by the rule order only when they declare the same properties. `@unocss/preset-wind4` does this to follow the order Tailwind CSS v4 uses, so `ring-1` lands after `shadow` and a border color after its width.
+
 ### Static rules are matched first
 
 For fast lookup, static rules (including the built-in rules provided by presets) are matched before dynamic rules. When a static rule already matches a token, the dynamic rules are not consulted.
