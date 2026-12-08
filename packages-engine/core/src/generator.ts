@@ -1803,136 +1803,236 @@ class UnoGeneratorInternal<Theme extends object = object> {
       ? variantHandlers.slice().sort((a, b) => (a.order || 0) - (b.order || 0))
       : variantHandlers
 
-    // identifies this application of the variants for the handlers, see `VariantHandlerContext.application`
-    const application = {}
-    // in `left-to-right` mode the `parentOrder`, `sort` and `layer` set by the handlers injected
-    // by the rule are defaults, the first variant of the utility setting them decides
-    const defaults: Partial<Pick<VariantHandlerContext, 'parentOrder' | 'sort' | 'layer'>> = {}
-    const decided = { parentOrder: false, sort: false, layer: false }
-    // a value decided by a variant is kept even when it is `undefined`, like the one of the leftmost
-    // variant in `right-to-left` mode (an arbitrary `group-[...]` or a pseudo element resets the `sort`)
-    const decide = <K extends keyof typeof defaults>(input: VariantHandlerContext, key: K): (typeof defaults)[K] =>
-      decided[key] ? input[key] : input[key] ?? defaults[key]
-    const seed = (input: VariantHandlerContext): VariantHandlerContext => leftToRight
-      ? {
-          ...input,
-          parentOrder: decide(input, 'parentOrder'),
-          sort: decide(input, 'sort'),
-          layer: decide(input, 'layer'),
-        }
-      : input
+    const baseSelector = toEscapedSelector(raw)
 
-    const parentOrders = new Map<string, number | undefined>()
-    const leftToRightAncestry: ParentAncestry = []
-    const recordParent = (input: VariantHandlerContext) => {
-      if (input.parent != null)
-        parentOrders.set(input.parent, input.parentOrder)
-      return input
-    }
-
-    const handler = handlers
-      .reduceRight(
-        (previous, v) => (input: VariantHandlerContext) => {
-          const entries = v.body?.(input.entries) || input.entries
-          const parents: [string | undefined, number | undefined] = Array.isArray(v.parent)
-            ? v.parent
-            : [v.parent, undefined]
-
-          const selector = v.selector?.(input.selector, entries)
-
-          // the leftmost variant decides the position of the rule (`sort`), of its block (`parentOrder`)
-          // and its layer: it is applied last by default, in `left-to-right` mode it is applied first
-          // so its values are kept over the ones set by the following variants
-          const next = (output: VariantHandlerContext) => {
-            if (!leftToRight) {
-              recordParent(output)
-              return previous({ ...output, application })
-            }
-            if (decided.parentOrder && output.parent != null && output.parent !== input.parent)
-              leftToRightAncestry.push(output.parentOrder)
-            const keep = <K extends keyof typeof defaults>(key: K): VariantHandlerContext[K] => {
-              if (!isUtilityVariant(v)) {
-                // a handler injected by the rule sets the default, also when it clears it
-                if (key in output)
-                  defaults[key] = output[key]
-                return input[key]
-              }
-              if (decided[key])
-                return input[key]
-              // a handler setting the value decides it, also when it sets it to `undefined`
-              if (key in output)
-                decided[key] = true
-              return output[key]
-            }
-            return previous({ ...output, application, parentOrder: keep('parentOrder'), sort: keep('sort'), layer: keep('layer') })
-          }
-
-          // in `left-to-right` mode the handlers injected by the rule build on the defaults set before them
-          const base = leftToRight && !isUtilityVariant(v) ? defaults : input
-          const context: VariantHandlerContext = {
+    const runBranch = (choices: number[]) => {
+      // identifies this application of the variants for the handlers, see `VariantHandlerContext.application`
+      const application = {}
+      // in `left-to-right` mode the `parentOrder`, `sort` and `layer` set by the handlers injected
+      // by the rule are defaults, the first variant of the utility setting them decides
+      const defaults: Partial<Pick<VariantHandlerContext, 'parentOrder' | 'sort' | 'layer'>> = {}
+      const decided = { parentOrder: false, sort: false, layer: false }
+      // a value decided by a variant is kept even when it is `undefined`, like the one of the leftmost
+      // variant in `right-to-left` mode (an arbitrary `group-[...]` or a pseudo element resets the `sort`)
+      const decide = <K extends keyof typeof defaults>(input: VariantHandlerContext, key: K): (typeof defaults)[K] =>
+        decided[key] ? input[key] : input[key] ?? defaults[key]
+      const seed = (input: VariantHandlerContext): VariantHandlerContext => leftToRight
+        ? {
             ...input,
-            entries,
-            selector: selector || input.selector,
-            parent: parents[0] || input.parent,
-            parentOrder: parents[1] || (leftToRight && decided.parentOrder ? undefined : base.parentOrder),
-            layer: v.layer || base.layer,
-            sort: v.sort || base.sort,
+            parentOrder: decide(input, 'parentOrder'),
+            sort: decide(input, 'sort'),
+            layer: decide(input, 'layer'),
           }
-          // in `left-to-right` mode the values still unset are left out, so that `keep` can tell a
-          // handler setting one to `undefined` from a handler passing it through
-          if (leftToRight) {
-            for (const key of ['parentOrder', 'layer', 'sort'] as const) {
-              if (context[key] === undefined)
-                delete context[key]
-            }
-          }
+        : input
 
-          return (v.handle ?? defaultVariantHandler)(leftToRight ? context : recordParent(context), next)
-        },
-        seed,
-      )
-
-    const variantContextResult = handler({
-      prefix: '',
-      selector: toEscapedSelector(raw),
-      pseudo: '',
-      entries: parsed[2],
-      application,
-    })
-
-    const { parent, parentOrder } = variantContextResult
-    if (parent != null && parentOrder != null)
-      this.tokenProcessor.setParentOrder(parent, parentOrder)
-
-    const ancestry: ParentAncestry = []
-    if (parent != null) {
-      if (leftToRight) {
-        ancestry.push(...leftToRightAncestry)
+      const parentOrders = new Map<string, number | undefined>()
+      const leftToRightAncestry: ParentAncestry = []
+      const recordParent = (input: VariantHandlerContext) => {
+        if (input.parent != null)
+          parentOrders.set(input.parent, input.parentOrder)
+        return input
       }
-      else {
-        let prefix = parent
-        let index = prefix.lastIndexOf(' $$ ')
-        while (index !== -1) {
-          prefix = prefix.slice(0, index)
-          ancestry.push(parentOrders.get(prefix))
-          index = prefix.lastIndexOf(' $$ ')
+
+      let splitCursor = 0
+      const branchCounts: number[] = []
+      const pickSelector = (sel: string): string => {
+        const parts = splitSelectorList(sel)
+        if (!parts)
+          return sel
+        const idx = splitCursor++
+        branchCounts[idx] = parts.length
+        return parts[choices[idx] ?? 0] ?? parts[0]
+      }
+
+      const handler = handlers
+        .reduceRight(
+          (previous, v) => (input: VariantHandlerContext) => {
+            const entries = v.body?.(input.entries) || input.entries
+            const parents: [string | undefined, number | undefined] = Array.isArray(v.parent)
+              ? v.parent
+              : [v.parent, undefined]
+
+            const selector = v.selector?.(input.selector, entries)
+
+            // the leftmost variant decides the position of the rule (`sort`), of its block (`parentOrder`)
+            // and its layer: it is applied last by default, in `left-to-right` mode it is applied first
+            // so its values are kept over the ones set by the following variants
+            const next = (output: VariantHandlerContext) => {
+              const resolvedOutput = output.selector?.includes(',')
+                ? { ...output, selector: pickSelector(output.selector) }
+                : output
+              if (!leftToRight) {
+                recordParent(resolvedOutput)
+                return previous({ ...resolvedOutput, application })
+              }
+              if (decided.parentOrder && resolvedOutput.parent != null && resolvedOutput.parent !== input.parent)
+                leftToRightAncestry.push(resolvedOutput.parentOrder)
+              const keep = <K extends keyof typeof defaults>(key: K): VariantHandlerContext[K] => {
+                if (!isUtilityVariant(v)) {
+                  // a handler injected by the rule sets the default, also when it clears it
+                  if (key in resolvedOutput)
+                    defaults[key] = resolvedOutput[key]
+                  return input[key]
+                }
+                if (decided[key])
+                  return input[key]
+                // a handler setting the value decides it, also when it sets it to `undefined`
+                if (key in resolvedOutput)
+                  decided[key] = true
+                return resolvedOutput[key]
+              }
+              return previous({ ...resolvedOutput, application, parentOrder: keep('parentOrder'), sort: keep('sort'), layer: keep('layer') })
+            }
+
+            // in `left-to-right` mode the handlers injected by the rule build on the defaults set before them
+            const base = leftToRight && !isUtilityVariant(v) ? defaults : input
+            const context: VariantHandlerContext = {
+              ...input,
+              entries,
+              selector: selector || input.selector,
+              parent: parents[0] || input.parent,
+              parentOrder: parents[1] || (leftToRight && decided.parentOrder ? undefined : base.parentOrder),
+              layer: v.layer || base.layer,
+              sort: v.sort || base.sort,
+            }
+            // in `left-to-right` mode the values still unset are left out, so that `keep` can tell a
+            // handler setting one to `undefined` from a handler passing it through
+            if (leftToRight) {
+              for (const key of ['parentOrder', 'layer', 'sort'] as const) {
+                if (context[key] === undefined)
+                  delete context[key]
+              }
+            }
+
+            const res = (v.handle ?? defaultVariantHandler)(leftToRight ? context : recordParent(context), next)
+            return res.selector?.includes(',')
+              ? { ...res, selector: pickSelector(res.selector) }
+              : res
+          },
+          seed,
+        )
+
+      const variantContextResult = handler({
+        prefix: '',
+        selector: baseSelector,
+        pseudo: '',
+        entries: parsed[2],
+        application,
+      })
+
+      const { parent, parentOrder } = variantContextResult
+      if (parent != null && parentOrder != null)
+        this.tokenProcessor.setParentOrder(parent, parentOrder)
+
+      const ancestry: ParentAncestry = []
+      if (parent != null) {
+        if (leftToRight) {
+          ancestry.push(...leftToRightAncestry)
+        }
+        else {
+          let prefix = parent
+          let index = prefix.lastIndexOf(' $$ ')
+          while (index !== -1) {
+            prefix = prefix.slice(0, index)
+            ancestry.push(parentOrders.get(prefix))
+            index = prefix.lastIndexOf(' $$ ')
+          }
         }
       }
+
+      const obj: UtilObject = {
+        selector: `${variantContextResult.prefix}${variantContextResult.selector}${variantContextResult.pseudo}`,
+        entries: variantContextResult.entries,
+        parent,
+        layer: variantContextResult.layer,
+        sort: variantContextResult.sort,
+        noMerge: variantContextResult.noMerge,
+      }
+
+      return { obj, ancestry, branchCounts }
     }
 
-    const obj: UtilObject = {
-      selector: `${variantContextResult.prefix}${variantContextResult.selector}${variantContextResult.pseudo}`,
-      entries: variantContextResult.entries,
-      parent,
-      layer: variantContextResult.layer,
-      sort: variantContextResult.sort,
-      noMerge: variantContextResult.noMerge,
+    const first = runBranch([])
+    let branchResults: { obj: UtilObject, ancestry: ParentAncestry }[]
+    if (first.branchCounts.length === 0) {
+      branchResults = [first]
+    }
+    else {
+      const collected: { obj: UtilObject, ancestry: ParentAncestry }[] = [first]
+      const explore = (prefixChoices: number[], branchCounts: number[]) => {
+        for (let splitIdx = branchCounts.length - 1; splitIdx >= prefixChoices.length; splitIdx--) {
+          const count = branchCounts[splitIdx]
+          for (let c = 1; c < count; c++) {
+            if (collected.length >= 500)
+              throw new Error(`Too many selector branches generated for "${raw}"`)
+            const nextChoices = prefixChoices.slice()
+            while (nextChoices.length < splitIdx)
+              nextChoices.push(0)
+            nextChoices.push(c)
+            const nextResult = runBranch(nextChoices)
+            collected.push(nextResult)
+            if (nextResult.branchCounts.length > nextChoices.length)
+              explore(nextChoices, nextResult.branchCounts)
+          }
+        }
+      }
+      explore([], first.branchCounts)
+
+      // Merge branch outputs that share identical rule metadata and body back into one selector list
+      const merged: { obj: UtilObject, selectors: string[], ancestry: ParentAncestry, entriesCss?: string }[] = []
+      for (let i = 0; i < collected.length; i++) {
+        const { obj, ancestry } = collected[i]
+        let found = false
+        for (let j = 0; j < merged.length; j++) {
+          const group = merged[j]
+          if (
+            group.obj.parent === obj.parent
+            && group.obj.layer === obj.layer
+            && group.obj.sort === obj.sort
+            && group.obj.noMerge === obj.noMerge
+            && sameAncestry(group.ancestry, ancestry)
+          ) {
+            const sameEntries = group.obj.entries === obj.entries
+              || (group.entriesCss ?? (group.entriesCss = entriesToCss(group.obj.entries))) === entriesToCss(obj.entries)
+            if (sameEntries) {
+              group.selectors.push(obj.selector)
+              found = true
+              break
+            }
+          }
+        }
+        if (!found) {
+          merged.push({ obj, selectors: [obj.selector], ancestry })
+        }
+      }
+      branchResults = merged.map(group => ({
+        obj: group.selectors.length === 1
+          ? group.obj
+          : { ...group.obj, selector: group.selectors.join(',') },
+        ancestry: group.ancestry,
+      }))
     }
 
-    const utilities = this.config.postprocess.length === 0 ? [obj] : this.runPostprocess(obj)
-    if (ancestry.length) {
-      for (let i = 0; i < utilities.length; i++)
-        this.tokenProcessor.setParentAncestries(utilities[i], [utilities[i].parent === parent ? ancestry : []])
+    if (branchResults.length === 1) {
+      const { obj, ancestry } = branchResults[0]
+      const utilities = this.config.postprocess.length === 0 ? [obj] : this.runPostprocess(obj)
+      if (ancestry.length) {
+        for (let i = 0; i < utilities.length; i++)
+          this.tokenProcessor.setParentAncestries(utilities[i], [utilities[i].parent === obj.parent ? ancestry : []])
+      }
+      return utilities
+    }
+
+    const utilities: UtilObject[] = []
+    for (let i = 0; i < branchResults.length; i++) {
+      const { obj, ancestry } = branchResults[i]
+      const processed = this.config.postprocess.length === 0 ? [obj] : this.runPostprocess(obj)
+      if (ancestry.length) {
+        for (let j = 0; j < processed.length; j++)
+          this.tokenProcessor.setParentAncestries(processed[j], [processed[j].parent === obj.parent ? ancestry : []])
+      }
+      for (let j = 0; j < processed.length; j++)
+        utilities.push(processed[j])
     }
     return utilities
   }
@@ -2827,7 +2927,80 @@ export function hasScopePlaceholder(css: string) {
 function applyScope(css: string, scope?: string) {
   if (css.includes('$$') && hasScopePlaceholder(css))
     return css.replace(regexScopePlaceholder, scope ? ` ${scope} ` : ' ')
-  return scope ? `${scope} ${css}` : css
+  if (!scope)
+    return css
+  const parts = splitSelectorList(css)
+  return parts ? parts.map(s => `${scope} ${s}`).join(',') : `${scope} ${css}`
+}
+
+function splitSelectorList(selector: string): string[] | undefined {
+  if (!selector.includes(','))
+    return undefined
+
+  let parenDepth = 0
+  let bracketDepth = 0
+  let quote = 0
+  let start = 0
+  let parts: string[] | undefined
+
+  for (let i = 0; i < selector.length; i++) {
+    const ch = selector.charCodeAt(i)
+    if (ch === 92 /* \ */) {
+      i++
+      continue
+    }
+    if (quote !== 0) {
+      if (ch === quote)
+        quote = 0
+      continue
+    }
+    if (ch === 39 /* ' */ || ch === 34 /* " */) {
+      quote = ch
+    }
+    else if (ch === 40 /* ( */) {
+      parenDepth++
+    }
+    else if (ch === 41 /* ) */) {
+      if (parenDepth > 0) {
+        parenDepth--
+      }
+    }
+    else if (ch === 91 /* [ */) {
+      bracketDepth++
+    }
+    else if (ch === 93 /* ] */) {
+      if (bracketDepth > 0) {
+        bracketDepth--
+      }
+    }
+    else if (ch === 44 /* , */ && parenDepth === 0 && bracketDepth === 0) {
+      const part = selector.slice(start, i).trim()
+      if (!part) {
+        return undefined
+      }
+      ;(parts ??= []).push(part)
+      start = i + 1
+    }
+  }
+
+  if (!parts)
+    return undefined
+
+  const last = selector.slice(start).trim()
+  if (!last)
+    return undefined
+  parts.push(last)
+  return parts
+}
+
+function sameAncestry(a: ParentAncestry, b: ParentAncestry): boolean {
+  if (a.length !== b.length)
+    return false
+  for (let i = 0; i < a.length; i++) {
+    if (a[i] !== b[i])
+      return false
+  }
+  return true
 }
 
 function wrapWithParent(parent: string, css: string, nl = '') {

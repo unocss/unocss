@@ -294,4 +294,50 @@ describe('shortcuts', async () => {
     expect(css).toMatch(/[;{]color:color-mix\(in oklab,/)
     await prettier.format(css, { parser: 'css', plugins: [parserCSS] })
   })
+
+  it('distributes shortcut variants across comma-separated arbitrary variant selectors', async () => {
+    const unoWind4 = await createGenerator({
+      presets: [presetWind4()],
+      shortcuts: {
+        someutil: 'bg-red hover:bg-blue',
+        pseudoel: 'before:content-["a"]',
+        darkutil: 'dark:bg-blue',
+      },
+    })
+
+    const { css: cssHover } = await unoWind4.generate('[&>p,&>span]:someutil', { preflights: false })
+    expect(cssHover).toContain('.\\[\\&\\>p\\,\\&\\>span\\]\\:someutil>p,.\\[\\&\\>p\\,\\&\\>span\\]\\:someutil>span{')
+    expect(cssHover).toContain('.\\[\\&\\>p\\,\\&\\>span\\]\\:someutil>p:hover,.\\[\\&\\>p\\,\\&\\>span\\]\\:someutil>span:hover{')
+
+    const { css: cssPseudo } = await unoWind4.generate('[&>p,&>span]:pseudoel', { preflights: false })
+    expect(cssPseudo).toContain('.\\[\\&\\>p\\,\\&\\>span\\]\\:pseudoel>p::before,.\\[\\&\\>p\\,\\&\\>span\\]\\:pseudoel>span::before{')
+
+    const { css: cssDark } = await unoWind4.generate('[&>p,&>span]:darkutil', { preflights: false })
+    expect(cssDark).toContain('.dark .\\[\\&\\>p\\,\\&\\>span\\]\\:darkutil>p,.dark .\\[\\&\\>p\\,\\&\\>span\\]\\:darkutil>span{')
+
+    const { css: cssGroup } = await unoWind4.generate('group-hover:[&>p,&>span]:group-focus:bg-blue', { preflights: false })
+    expect(cssGroup).toContain('.group:hover:focus .group-hover\\:\\[\\&\\>p\\,\\&\\>span\\]\\:group-focus\\:bg-blue>p,.group:hover:focus .group-hover\\:\\[\\&\\>p\\,\\&\\>span\\]\\:group-focus\\:bg-blue>span{')
+
+    const unoWind3 = await createGenerator({
+      presets: [presetWind3()],
+      shortcuts: {
+        someutil: 'bg-red hover:bg-blue',
+        pseudoel: 'before:content-["a"]',
+        darkutil: 'dark:bg-blue',
+        childutil: '*:bg-blue',
+      },
+    })
+
+    const { css: cssWind3Hover } = await unoWind3.generate('[&>p,&>span]:someutil', { preflights: false })
+    expect(cssWind3Hover).toContain('.\\[\\&\\>p\\,\\&\\>span\\]\\:someutil:hover>p,.\\[\\&\\>p\\,\\&\\>span\\]\\:someutil:hover>span{')
+
+    const { css: cssWind3Pseudo } = await unoWind3.generate('[&>p,&>span]:pseudoel', { preflights: false })
+    expect(cssWind3Pseudo).toContain('.\\[\\&\\>p\\,\\&\\>span\\]\\:pseudoel>p::before,.\\[\\&\\>p\\,\\&\\>span\\]\\:pseudoel>span::before{')
+
+    const { css: cssWind3Dark } = await unoWind3.generate('[&>p,&>span]:darkutil', { preflights: false })
+    expect(cssWind3Dark).toContain('.dark .\\[\\&\\>p\\,\\&\\>span\\]\\:darkutil>p,.dark .\\[\\&\\>p\\,\\&\\>span\\]\\:darkutil>span{')
+
+    const { css: cssWind3Child } = await unoWind3.generate('[&>p,&>span]:childutil', { preflights: false })
+    expect(cssWind3Child).toContain('.\\[\\&\\>p\\,\\&\\>span\\]\\:childutil>p > *,.\\[\\&\\>p\\,\\&\\>span\\]\\:childutil>span > *{')
+  })
 })
