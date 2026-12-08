@@ -20,7 +20,8 @@ export function GlobalModeBuildPlugin(ctx: UnocssPluginContext<VitePluginConfig>
   const resolveContexts = new Map<string, Rollup.PluginContext>()
   const unocssImporters = new Set<string>()
   let viteConfig: ResolvedConfig
-  let contentWatcher: FSWatcher | undefined
+  const contentWatchers = new Set<FSWatcher>()
+  let isClosed = false
 
   // use maps to differentiate multiple build. using outDir as key
   const cssPostPlugins = new Map<string | undefined, Plugin | undefined>()
@@ -196,17 +197,23 @@ export function GlobalModeBuildPlugin(ctx: UnocssPluginContext<VitePluginConfig>
         viteConfig = config
       },
       buildStart() {
+        isClosed = false
         tasks.push(setupContentExtractor(
           ctx,
           viteConfig.mode !== 'test' && viteConfig.command === 'serve',
           (watcher) => {
-            contentWatcher = watcher
+            if (isClosed) {
+              watcher.close()
+              return
+            }
+            contentWatchers.add(watcher)
           },
         ))
       },
-      closeBundle() {
-        contentWatcher?.close()
-        contentWatcher = undefined
+      async closeBundle() {
+        isClosed = true
+        await Promise.all([...contentWatchers].map(watcher => watcher.close()))
+        contentWatchers.clear()
       },
     },
     {

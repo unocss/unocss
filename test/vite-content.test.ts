@@ -186,7 +186,7 @@ describe('vite filesystem content', () => {
 
     try {
       await server.transformRequest('/entry.js')
-      expect(countWatchers()).toBeGreaterThan(0)
+      await vi.waitFor(() => expect(countWatchers()).toBeGreaterThan(0))
     }
     finally {
       await server.close()
