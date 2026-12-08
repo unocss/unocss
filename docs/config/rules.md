@@ -125,7 +125,7 @@ rules: [
 
 :::
 
-:::warning
+:::info
 The two snippets above are only equivalent when no static rule for `grid` already exists. Presets such as `preset-mini` ship `grid` as a static rule, and static rules are matched first, so with the default presets the dynamic version never runs for `grid`; see [Static rules are matched first](#static-rules-are-matched-first).
 :::
 
