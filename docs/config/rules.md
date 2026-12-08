@@ -322,7 +322,7 @@ Will generate fully CSS rules from `hover:custom-red`:
 
 UnoCSS respects the order of the rules you defined in the generated CSS. Latter ones come with higher priority.
 
-When using dynamic rules, it may match multiple tokens. By default, the output of those matched under a single dynamic rule will be sorted alphabetically within the group.
+When using dynamic rules, it may match multiple tokens. By default, the output of those matched under a single dynamic rule is sorted by code unit, with runs of digits compared as numbers: `p-2` comes before `p-10`, and arbitrary values come after literal ones. The order never depends on the host's locale or its ICU build.
 
 ### Static rules are matched first
 

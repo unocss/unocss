@@ -162,8 +162,8 @@ it('arbitrary tagged pseudo variant order', async () => {
     .toMatchInlineSnapshot(`
       "/* layer: default */
       .foo-1{text:foo-1;}
-      .group:not(.off) .group-not-\\[\\.off\\]\\:foo-4{text:foo-4;}
       .group.on .group-\\[\\.on\\]\\:foo-3{text:foo-3;}
+      .group:not(.off) .group-not-\\[\\.off\\]\\:foo-4{text:foo-4;}
       .peer.on~.peer-\\[\\.on\\]\\:foo-5{text:foo-5;}
       .group:hover .group-hover\\:foo-2{text:foo-2;}"
     `)
@@ -468,20 +468,20 @@ it('nth-child with bracket notation', async () => {
   expect(result.css)
     .toMatchInlineSnapshot(`
       "/* layer: default */
-      .nth-\\[2n\\+1_of_li\\.foo\\]\\:foo-1:nth-child(2n+1 of li.foo){order:1;}
       .nth-\\[2n\\+1\\]\\:foo-1:nth-child(2n+1){order:1;}
+      .nth-\\[2n\\+1_of_li\\.foo\\]\\:foo-1:nth-child(2n+1 of li.foo){order:1;}
       .nth-\\[3\\]\\:foo-3:nth-child(3){order:3;}
       .nth-\\[odd\\]\\:foo-2:nth-child(odd){order:2;}
-      .nth-last-\\[2n\\+1_of_li\\.foo\\]\\:foo-1:nth-last-child(2n+1 of li.foo){order:1;}
       .nth-last-\\[2n\\+1\\]\\:foo-1:nth-last-child(2n+1){order:1;}
+      .nth-last-\\[2n\\+1_of_li\\.foo\\]\\:foo-1:nth-last-child(2n+1 of li.foo){order:1;}
       .nth-last-\\[3\\]\\:foo-3:nth-last-child(3){order:3;}
       .nth-last-\\[odd\\]\\:foo-2:nth-last-child(odd){order:2;}
-      .nth-last-of-type-\\[2n\\+1_of_li\\.foo\\]\\:foo-1:nth-last-of-type(2n+1 of li.foo){order:1;}
       .nth-last-of-type-\\[2n\\+1\\]\\:foo-1:nth-last-of-type(2n+1){order:1;}
+      .nth-last-of-type-\\[2n\\+1_of_li\\.foo\\]\\:foo-1:nth-last-of-type(2n+1 of li.foo){order:1;}
       .nth-last-of-type-\\[3\\]\\:foo-3:nth-last-of-type(3){order:3;}
       .nth-last-of-type-\\[odd\\]\\:foo-2:nth-last-of-type(odd){order:2;}
-      .nth-of-type-\\[2n\\+1_of_li\\.foo\\]\\:foo-1:nth-of-type(2n+1 of li.foo){order:1;}
       .nth-of-type-\\[2n\\+1\\]\\:foo-1:nth-of-type(2n+1){order:1;}
+      .nth-of-type-\\[2n\\+1_of_li\\.foo\\]\\:foo-1:nth-of-type(2n+1 of li.foo){order:1;}
       .nth-of-type-\\[3\\]\\:foo-3:nth-of-type(3){order:3;}
       .nth-of-type-\\[odd\\]\\:foo-2:nth-of-type(odd){order:2;}"
     `)
