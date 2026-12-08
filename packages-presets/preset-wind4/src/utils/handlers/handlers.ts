@@ -181,8 +181,9 @@ function processThemeVariable(theme: Theme, themeKey: string, themeKeyPaths: str
 }
 
 function bracketWithType(str: string, requiredType?: string, theme?: Theme) {
-  // Tailwind v4 shorthand: `(--foo)` is an alias of `[--foo]`
-  if (str && /^\(--[^()]+\)$/.test(str))
+  // Tailwind v4 shorthand: `(--foo)` is an alias of `[--foo]`, `(length:--foo)` of `[length:--foo]`
+  const shorthand = str?.match(/^\((?:([a-z]+):)?--[^()]+\)$/i)
+  if (shorthand && (!shorthand[1] || bracketTypeRe.test(`[${shorthand[1]}:`)))
     str = `[${str.slice(1, -1)}]`
 
   if (str && str.startsWith('[') && str.endsWith(']')) {

@@ -37,7 +37,6 @@ export function variantBreakpoints(themeKey: 'breakpoint' | 'breakpoints' = 'bre
 
   return {
     name: 'breakpoints',
-    matchHint: { requiresSeparator: true },
     match(matcher, context) {
       if (cachedTheme !== context.theme) {
         cachedTheme = context.theme
@@ -73,8 +72,18 @@ export function variantBreakpoints(themeKey: 'breakpoint' | 'breakpoints' = 'bre
       if (!cachedBreakpoints!.length || !cachedStartChars!.has(matcher.charCodeAt(0)))
         return
 
-      const breakpoints = cachedBreakpoints!
       const separators = context.generator.config.separators
+      let hasSep = false
+      for (let i = 0; i < separators.length; i++) {
+        if (matcher.includes(separators[i])) {
+          hasSep = true
+          break
+        }
+      }
+      if (!hasSep)
+        return
+
+      const breakpoints = cachedBreakpoints!
       for (let index = 0; index < breakpoints.length; index++) {
         const { point, size } = breakpoints[index]
         let re = regexCache[point]

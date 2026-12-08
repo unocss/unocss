@@ -69,11 +69,3 @@ export const variantContracts: [candidate: string, condition: RegExp][] = [
 export const variantGaps: Record<string, string> = {
   'max-[900px]:flex': 'Boundary gap: Wind4 max-width includes 900px; Tailwind width < 900px excludes it',
 }
-
-export const utilityGaps: Record<string, string> = {
-  'font-features-["smcp"]': 'Missing font-features utility; arbitrary CSS properties remain available',
-  'scroll-ms-[13px]': 'Syntax difference: Wind4 uses scroll-mis, not Tailwind scroll-ms',
-  'scroll-me-[13px]': 'Syntax difference: Wind4 uses scroll-mie, not Tailwind scroll-me',
-  'scroll-ps-[13px]': 'Syntax difference: Wind4 uses scroll-pis, not Tailwind scroll-ps',
-  'scroll-pe-[13px]': 'Syntax difference: Wind4 uses scroll-pie, not Tailwind scroll-pe',
-}

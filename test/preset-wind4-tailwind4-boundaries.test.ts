@@ -29,7 +29,7 @@ function assertPseudoTargets(root: ReturnType<typeof parse>, candidate: string, 
 describe('wind4 / Tailwind explicit capability boundaries', () => {
   describe.each(['translate', 'scale'])('%s-3d', (property) => {
     for (const [engine, prefix] of [['tailwind', 'tw'], ['wind', 'un']] as const) {
-      it.skipIf(engine === 'wind')(`${engine}: missing 3d composition utility in Wind4`, async () => {
+      it(`${engine}: 3d composition utility`, async () => {
         const output = await generate(`${property}-3d`)
         expect(declarations(output[engine], `${property}-3d`)[property]).toBe(`var(--${prefix}-${property}-x) var(--${prefix}-${property}-y) var(--${prefix}-${property}-z)`)
       })

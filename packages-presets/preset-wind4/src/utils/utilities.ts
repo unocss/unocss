@@ -100,6 +100,8 @@ export function splitShorthand(body: string, type: string) {
  */
 export function parseColor(body: string, theme: Theme) {
   let split
+  // `(color:--foo)` is the Tailwind v4 shorthand of `[color:--foo]`, keep the hint with its variable
+  body = body.replace(/^\(color:(--[^()]+)\)/i, '[color:$1]')
   // Group by brackets so a `[color:...]` type hint is not split on its own colon.
   const [front, ...rest] = getStringComponents(body, ['/', ':'], 3, '[', ']') ?? []
 
