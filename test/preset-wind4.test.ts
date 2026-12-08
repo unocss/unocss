@@ -1025,10 +1025,10 @@ describe('preset-wind4', () => {
         --spacing: 0.25rem;
       }
       /* layer: shortcuts */
-      .hover\\:child-pad:hover > * {
+      .group:hover:focus .group-hover\\:fpad {
         padding: calc(var(--spacing) * 2);
       }
-      .group:hover:focus .group-hover\\:fpad {
+      .hover\\:child-pad:hover > * {
         padding: calc(var(--spacing) * 2);
       }
       .hover\\:copied-pad:hover > * {
@@ -1040,11 +1040,11 @@ describe('preset-wind4', () => {
       .hover\\:plain > .icon:hover {
         color: red;
       }
-      .sc-alias:hover > .icon {
-        color: red;
-      }
       .hover\\:strong > .icon:hover {
         color: red !important;
+      }
+      .sc-alias:hover > .icon {
+        color: red;
       }
       .hover\\:sc-micon > .icon:hover:focus {
         color: red;
@@ -1855,13 +1855,13 @@ describe('important', () => {
 
     expect(css).toMatchInlineSnapshot(`
       "/* layer: properties */
+      @property --un-shadow-opacity{syntax:"<percentage>";inherits:false;initial-value:100%;}
       @property --un-inset-ring-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000;}
       @property --un-inset-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000;}
       @property --un-ring-offset-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000;}
       @property --un-ring-offset-width{syntax:"<length>";inherits:false;initial-value:0px;}
       @property --un-ring-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000;}
       @property --un-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000;}
-      @property --un-shadow-opacity{syntax:"<percentage>";inherits:false;initial-value:100%;}
       @property --un-inset-ring-color{syntax:"*";inherits:false;}
       @property --un-inset-shadow-color{syntax:"*";inherits:false;}
       @property --un-ring-color{syntax:"*";inherits:false;}

@@ -7,7 +7,7 @@ import { BetterMap, CountableSet, e, entriesToCss, expandVariantGroup, isCountab
 import { compare } from './utils/compare'
 import { createNanoEvents } from './utils/events'
 import { getDynamicRuleDispatch, getShortcutDispatch } from './utils/rule-dispatch'
-import { comparePropertySort, compareVariantPresence, createPropertyIndex, NO_PROPERTIES, readSortKey } from './utils/sort-key'
+import { comparePropertySort, compareRaw, compareVariantPresence, createPropertyIndex, NO_PROPERTIES, readSortKey } from './utils/sort-key'
 import { getVariantDispatch, hasAnySeparator, matchesCompiledVariant } from './utils/variant-dispatch'
 
 export const symbols: ControlSymbols = {
@@ -966,6 +966,9 @@ class UnoGeneratorInternal<Theme extends object = object> {
             const sortDiff = numericSort(a[4]) - numericSort(b[4])
             if (sortDiff !== 0)
               return sortDiff
+            const rawDiff = compareRaw(aKey, bKey)
+            if (rawDiff !== 0)
+              return rawDiff
             const currentSelectorDiff = compare(a[5]?.currentSelector ?? '', b[5]?.currentSelector ?? '')
             if (currentSelectorDiff !== 0)
               return currentSelectorDiff
@@ -2562,7 +2565,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
         // selector, so they are emitted where the plain utility would be
         const hasVariant = util.parent || util.selector !== plainSelector ? 1 : 0
         const anchor = typeof ruleMeta.sort === 'string' ? ruleMeta.sort : undefined
-        this.tokenProcessor.setSortKey(output, readSortKey(util.entries, propertyIndex ?? NO_PROPERTIES, hasVariant, anchor))
+        this.tokenProcessor.setSortKey(output, readSortKey(util.entries, propertyIndex ?? NO_PROPERTIES, hasVariant, parsed[1], anchor))
       }
       result.push(output)
     }
@@ -2855,7 +2858,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
             allEntries.push(...block[i][0])
         }
       }
-      const [order, count] = readSortKey(allEntries, propertyIndex ?? NO_PROPERTIES, 0, anchor)
+      const [order, count] = readSortKey(allEntries, propertyIndex ?? NO_PROPERTIES, 0, raw, anchor)
       shortcutOrder = order
       shortcutCount = count
     }
@@ -2876,7 +2879,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
                   if (itemAncestries.length > 1 || itemAncestries[0].length > 0)
                     this.tokenProcessor.setParentAncestries(output, itemAncestries)
                   if (wantsKey)
-                    this.tokenProcessor.setSortKey(output, [shortcutOrder, shortcutCount, variantsCount])
+                    this.tokenProcessor.setSortKey(output, [shortcutOrder, shortcutCount, variantsCount, raw])
                   return output
                 }
                 return undefined
