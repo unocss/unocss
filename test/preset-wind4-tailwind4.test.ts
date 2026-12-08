@@ -1,7 +1,7 @@
 import { escapeSelector } from '@unocss/core'
 import { describe, expect, it } from 'vitest'
 import { utilityContracts } from './assets/wind4-tailwind4-utilities'
-import { utilityGaps, variantContracts, variantGaps } from './assets/wind4-tailwind4-variants'
+import { variantContracts, variantGaps } from './assets/wind4-tailwind4-variants'
 
 import { declarationPaths, declarations, generate } from './utils/wind4-tailwind4'
 
@@ -115,8 +115,7 @@ describe('wind4 / Tailwind 4.3.3 capability contracts', () => {
     ['variable shorthand', 'bg-(length:--custom)', 'background-size', 'var(--custom)'],
   ])('%s: %s', (_family, candidate, property, value) => {
     for (const engine of ['tailwind', 'wind'] as const) {
-      const reason = engine === 'wind' ? utilityGaps[candidate] : undefined
-      it.skipIf(Boolean(reason))(`${engine}: ${reason ?? 'declaration contract'}`, async () => {
+      it(`${engine}: declaration contract`, async () => {
         const output = await generate(candidate)
         const actual = declarations(output[engine], candidate)[property]
         if (typeof value === 'string')

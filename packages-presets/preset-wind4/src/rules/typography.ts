@@ -97,6 +97,7 @@ export const fonts: Rule<Theme>[] = [
   ['font-synthesis-small-caps', { 'font-synthesis': 'small-caps' }],
   ['font-synthesis-none', { 'font-synthesis': 'none' }],
   [/^font-synthesis-(.+)$/, ([, s], { theme }) => ({ 'font-synthesis': h.bracket.cssvar.global(s, theme) })],
+  [/^font-features-(.+)$/, ([, s], { theme }) => ({ 'font-feature-settings': h.bracket.cssvar(s, theme) })],
 
   // tracking
   [
