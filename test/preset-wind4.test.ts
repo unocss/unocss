@@ -500,6 +500,16 @@ describe('preset-wind4', () => {
     `)
   })
 
+  // the `@supports` block repeats the rule with a better colour function, so it has to be emitted
+  // after it: a block position a variant could move would let the fallback win in the browsers that
+  // support the enhancement
+  it('emits the colour fallback after the rule it enhances', async () => {
+    const uno = await createGenerator({ presets: [presetWind4()], mergeSelectors: false })
+    const { css } = await uno.generate(['text-red-500', 'p-4', 'hover:m-2'], { preflights: false })
+
+    expect(css.indexOf('.text-red-500{')).toBeLessThan(css.indexOf('@supports (color: color-mix'))
+  })
+
   // https://github.com/unocss/unocss/issues/5370
   // Arbitrary var() values are complete colors and must not be wrapped in
   // color-mix(). This matches preset-mini/preset-wind3 and Tailwind v4, where
@@ -1136,15 +1146,6 @@ describe('preset-wind4', () => {
           outline-offset: 2px !important;
         }
       }
-      @supports (color: color-mix(in lab, red, red)) {
-        .\\!text-red-500 {
-          color: color-mix(
-            in oklab,
-            var(--colors-red-500) var(--un-text-opacity),
-            transparent
-          ) !important;
-        }
-      }
       .hover\\:space-x-4:hover {
         :where(& > :not(:last-child)) {
           --un-space-x-reverse: 0;
@@ -1159,6 +1160,15 @@ describe('preset-wind4', () => {
       @media (prefers-contrast: more) {
         .contrast-more\\:p-2 {
           padding: calc(var(--spacing) * 2);
+        }
+      }
+      @supports (color: color-mix(in lab, red, red)) {
+        .\\!text-red-500 {
+          color: color-mix(
+            in oklab,
+            var(--colors-red-500) var(--un-text-opacity),
+            transparent
+          ) !important;
         }
       }
       @media (min-width: 40rem) {
@@ -1453,17 +1463,6 @@ describe('preset-wind4', () => {
           );
         }
       }
-      @supports (color: color-mix(in lab, red, red)) {
-        .divide-neutral-200 {
-          :where(& > :not(:last-child)) {
-            border-color: color-mix(
-              in oklab,
-              var(--colors-neutral-200) var(--un-divide-opacity),
-              transparent
-            );
-          }
-        }
-      }
       .peer:checked ~ .dark\\:peer-checked\\:space-x-8 {
         .dark :where(& > :not(:last-child)) {
           --un-space-x-reverse: 0;
@@ -1490,6 +1489,17 @@ describe('preset-wind4', () => {
             border-color: color-mix(
               in oklab,
               var(--colors-neutral-800) var(--un-divide-opacity),
+              transparent
+            );
+          }
+        }
+      }
+      @supports (color: color-mix(in lab, red, red)) {
+        .divide-neutral-200 {
+          :where(& > :not(:last-child)) {
+            border-color: color-mix(
+              in oklab,
+              var(--colors-neutral-200) var(--un-divide-opacity),
               transparent
             );
           }

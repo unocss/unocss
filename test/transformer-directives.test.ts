@@ -1651,6 +1651,14 @@ describe('wind4', () => {
             transparent
           );
         }
+        .dark .foo,
+        .dark .bar {
+          color: color-mix(
+            in srgb,
+            var(--colors-blue-DEFAULT) var(--un-text-opacity),
+            transparent
+          );
+        }
         @supports (color: color-mix(in lab, red, red)) {
           .foo,
           .bar {
@@ -1660,14 +1668,6 @@ describe('wind4', () => {
               transparent
             );
           }
-        }
-        .dark .foo,
-        .dark .bar {
-          color: color-mix(
-            in srgb,
-            var(--colors-blue-DEFAULT) var(--un-text-opacity),
-            transparent
-          );
         }
         @supports (color: color-mix(in lab, red, red)) {
           .dark .foo,
