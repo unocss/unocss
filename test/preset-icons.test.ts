@@ -1,8 +1,9 @@
 import type { IconsAPI } from '@unocss/preset-icons'
 import { createGenerator } from '@unocss/core'
-import presetIcons from '@unocss/preset-icons'
+import presetIcons, { createCDNFetchLoader, icons, parseIconWithLoader } from '@unocss/preset-icons'
+import presetIconsBrowser from '@unocss/preset-icons/browser'
 import presetWind3 from '@unocss/preset-wind3'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 describe('preset-icons', async () => {
   const fixtures = [
@@ -151,5 +152,162 @@ describe('preset-icons', async () => {
       .i-custom\\:foo{background:url("data:image/svg+xml;utf8,%3Csvg width='1em' height='1em' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3C/svg%3E") no-repeat;background-size:100% 100%;background-color:transparent;width:1em;height:1em;}
       .i-custom\\:qux{background:url("data:image/svg+xml;utf8,%3Csvg width='auto' height='auto' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3C/svg%3E") no-repeat;background-size:100% 100%;background-color:transparent;width:auto;height:auto;}"
     `)
+  })
+
+  it('parses collections with 4 or more hyphen-separated parts', async () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/></svg>'
+    const loader = vi.fn(async (collection: string, name: string) => {
+      if (collection === 'fluent-emoji-high-contrast' && name === 'avocado')
+        return svg
+      if (collection === 'a-b-c-d-e' && name === 'home-fill')
+        return svg
+    })
+
+    // Built-in 4-part Iconify collection
+    const builtInDash = await parseIconWithLoader('fluent-emoji-high-contrast-avocado', loader)
+    expect(builtInDash).toEqual({
+      collection: 'fluent-emoji-high-contrast',
+      name: 'avocado',
+      svg,
+    })
+
+    const builtInColon = await parseIconWithLoader('fluent-emoji-high-contrast:avocado', loader)
+    expect(builtInColon).toEqual({
+      collection: 'fluent-emoji-high-contrast',
+      name: 'avocado',
+      svg,
+    })
+
+    // 5-part collection via safeCollectionsNames
+    const safeDash = await parseIconWithLoader('a-b-c-d-e-home-fill', loader, {}, ['a-b-c-d-e'])
+    expect(safeDash).toEqual({
+      collection: 'a-b-c-d-e',
+      name: 'home-fill',
+      svg,
+    })
+
+    // 4-part custom collection through presetIcons
+    const uno = await createGenerator({
+      presets: [
+        presetIcons({
+          collections: {
+            'my-yet-other-icons': {
+              star: svg,
+            },
+          },
+        }),
+      ],
+    })
+    const { css } = await uno.generate('i-my-yet-other-icons-star', { preflights: false })
+    expect(css).toContain('.i-my-yet-other-icons-star{')
+  })
+
+  it('parses every built-in collection in both colon and dash syntax', async () => {
+    expect(icons).toEqual([...new Set(icons)].sort())
+    expect(icons).toContain('fluent-emoji-high-contrast')
+
+    for (const collection of icons) {
+      const loader = async (col: string, name: string) =>
+        col === collection && name === 'sample-icon' ? '<svg />' : undefined
+
+      expect(await parseIconWithLoader(`${collection}:sample-icon`, loader)).toEqual({
+        collection,
+        name: 'sample-icon',
+        svg: '<svg />',
+      })
+      expect(await parseIconWithLoader(`${collection}-sample-icon`, loader)).toEqual({
+        collection,
+        name: 'sample-icon',
+        svg: '<svg />',
+      })
+    }
+  })
+
+  it('skips empty icon names without invoking the loader', async () => {
+    const loader = vi.fn(async () => '<svg />')
+
+    expect(await parseIconWithLoader('carbon:', loader)).toBeUndefined()
+    expect(await parseIconWithLoader('carbon-', loader)).toBeUndefined()
+    expect(await parseIconWithLoader('carbon', loader)).toBeUndefined()
+    expect(loader).not.toHaveBeenCalled()
+
+    await parseIconWithLoader('heroicons-solid', loader)
+    expect(loader).toHaveBeenCalledTimes(1)
+    expect(loader).toHaveBeenCalledWith('heroicons', 'solid', {})
+  })
+
+  it('supports iconifyCollectionsNames, trailing-slash normalization, and error recovery in CDN loader', async () => {
+    const urls: string[] = []
+    let shouldFail = true
+
+    const customFetch = vi.fn(async (url: string) => {
+      urls.push(url)
+      if (url.includes('@iconify-json/flaky-new-set/') && shouldFail) {
+        shouldFail = false
+        throw new Error('503 Service Unavailable')
+      }
+      if (url.includes('@iconify-json/new-extra-icon-set/')) {
+        return {
+          prefix: 'new-extra-icon-set',
+          icons: {
+            star: { body: '<path fill="currentColor" d="M0 0h24v24H0z"/>' },
+          },
+        }
+      }
+      if (url.includes('@iconify-json/flaky-new-set/')) {
+        return {
+          prefix: 'flaky-new-set',
+          icons: {
+            bolt: { body: '<path fill="currentColor" d="M1 1h22v22H1z"/>' },
+          },
+        }
+      }
+      throw new Error('404 Not Found')
+    })
+
+    // Node preset respects customFetch, iconifyCollectionsNames, and cdnBase without trailing slash
+    const unoNode = await createGenerator({
+      presets: [
+        presetIcons({
+          cdn: 'https://esm.sh',
+          customFetch,
+          iconifyCollectionsNames: ['new-extra-icon-set', 'flaky-new-set'],
+        }),
+      ],
+    })
+
+    const { css: nodeCss } = await unoNode.generate('i-new-extra-icon-set-star', { preflights: false })
+    expect(nodeCss).toContain('.i-new-extra-icon-set-star{')
+    expect(urls).toContain('https://esm.sh/@iconify-json/new-extra-icon-set/icons.json')
+
+    // Browser preset also respects iconifyCollectionsNames and handles transient CDN errors cleanly
+    const unoBrowser = await createGenerator({
+      presets: [
+        presetIconsBrowser({
+          cdn: 'https://esm.sh',
+          customFetch,
+          iconifyCollectionsNames: ['new-extra-icon-set', 'flaky-new-set'],
+        }),
+      ],
+    })
+    const browserApi = unoBrowser.config.presets.find(p => p.name === '@unocss/preset-icons')?.api as IconsAPI
+
+    // First call fails transiently without throwing and clears failed cache entries
+    expect(await browserApi.parseIcon('flaky-new-set:bolt')).toBeUndefined()
+
+    // Second call retries and succeeds
+    const retried = await browserApi.parseIcon('flaky-new-set:bolt')
+    expect(retried?.collection).toBe('flaky-new-set')
+    expect(retried?.name).toBe('bolt')
+    expect(retried?.svg).toContain('<svg')
+
+    const { css: browserCss } = await unoBrowser.generate('i-flaky-new-set:bolt', { preflights: false })
+    expect(browserCss).toContain('.i-flaky-new-set\\:bolt{')
+
+    // Direct createCDNFetchLoader rejects unknown collections without fetching
+    const cacheMap = new Map()
+    const directLoader = createCDNFetchLoader(customFetch, 'https://esm.sh', cacheMap, ['new-extra-icon-set'])
+    expect(await directLoader('unknown-set', 'star', {})).toBeUndefined()
+    expect(await directLoader('new-extra-icon-set', 'star', {})).toContain('<svg')
   })
 })
