@@ -18,6 +18,8 @@ export interface VitePluginConfig<Theme extends object = object> extends UserCon
 }
 export interface VueScopedOptions {
   styleOrder?: 'before' | 'after';
+  include?: FilterPattern;
+  exclude?: FilterPattern;
 }
 // #endregion
 
