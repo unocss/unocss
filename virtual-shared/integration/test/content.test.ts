@@ -1,4 +1,5 @@
 import type { UnocssPluginContext } from '@unocss/core'
+import type { FSWatcher } from 'chokidar'
 import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
@@ -159,6 +160,144 @@ describe('resolveFilesystemGlobs', () => {
     finally {
       await rm(dir, { recursive: true, force: true })
     }
+  })
+})
+
+describe('setupContentExtractor watcher', () => {
+  async function watchContent(dir: string, filesystem: string[], options: { failOn?: string } = {}) {
+    const extracted: string[] = []
+    const tasks: Promise<void>[] = []
+    // the build tools await these later; mark rejections as handled until then
+    tasks.push = (...promises) => {
+      promises.forEach(promise => promise.catch(() => {}))
+      return Array.prototype.push.apply(tasks, promises)
+    }
+    const ctx = {
+      root: dir,
+      tasks,
+      uno: { config: { transformers: [] } },
+      getConfig: async () => ({ content: { filesystem } }),
+      filter: () => true,
+      extract: async (_code: string, id?: string) => {
+        if (!id)
+          return
+        const file = relative(dir, id).replace(/\\/g, '/')
+        if (file === options.failOn)
+          throw new Error(`failed to extract ${file}`)
+        extracted.push(file)
+      },
+    } as unknown as UnocssPluginContext
+
+    let watcher!: FSWatcher
+    let ready!: Promise<void>
+    await setupContentExtractor(ctx, true, (w) => {
+      watcher = w
+      ready = new Promise(resolve => w.once('ready', () => resolve()))
+    })
+    await ready
+
+    const count = (file: string) => extracted.filter(f => f === file).length
+    return { extracted, tasks, watcher, count }
+  }
+
+  async function withDir(prefix: string, fn: (dir: string) => Promise<void>) {
+    const dir = await mkdtemp(join(tmpdir(), prefix))
+    const cwd = vi.spyOn(process, 'cwd').mockReturnValue(dir)
+    try {
+      await fn(dir)
+    }
+    finally {
+      cwd.mockRestore()
+      await rm(dir, { recursive: true, force: true, maxRetries: 3 })
+    }
+  }
+
+  it('extracts files created after the watcher starts', async () => {
+    await withDir('unocss-watch-new-', async (dir) => {
+      await mkdir(join(dir, 'content'), { recursive: true })
+      await mkdir(join(dir, 'app', 'a'), { recursive: true })
+      await writeFile(join(dir, 'content', 'initial.md'), '# initial')
+
+      // `(a|b)` is a group, as in Next.js route groups
+      const { extracted, watcher, count } = await watchContent(dir, ['content/**/*.md', 'app/(a|b)/*.md'])
+      try {
+        expect(extracted).toEqual(['content/initial.md'])
+
+        await mkdir(join(dir, 'content', 'nested'), { recursive: true })
+        await writeFile(join(dir, 'content', 'nested', 'added.md'), '# added')
+        await writeFile(join(dir, 'content', 'ignored.txt'), 'not matched')
+        await writeFile(join(dir, 'app', 'a', 'grouped.md'), '# grouped')
+        await vi.waitFor(() => {
+          expect(count('content/nested/added.md')).toBeGreaterThanOrEqual(1)
+          expect(count('app/a/grouped.md')).toBeGreaterThanOrEqual(1)
+        }, { timeout: 5000 })
+
+        const before = count('content/nested/added.md')
+        await writeFile(join(dir, 'content', 'nested', 'added.md'), '# changed')
+        await vi.waitFor(() => expect(count('content/nested/added.md')).toBeGreaterThan(before), { timeout: 5000 })
+
+        expect(extracted).not.toContain('content/ignored.txt')
+      }
+      finally {
+        await watcher.close()
+      }
+    })
+  })
+
+  it('keeps watching the files matched at startup', async () => {
+    await withDir('unocss-watch-initial-', async (dir) => {
+      await mkdir(join(dir, 'a', 'b'), { recursive: true })
+      await mkdir(join(dir, 'node_modules', 'pkg'), { recursive: true })
+      await mkdir(join(dir, 'node_modules', 'other'), { recursive: true })
+      await writeFile(join(dir, 'a', 'b', 'brace.md'), '# brace')
+      await writeFile(join(dir, 'node_modules', 'pkg', 'dep.md'), '# dep')
+
+      // a brace set spanning segments, and `node_modules` named after a wildcard
+      const { watcher, count } = await watchContent(dir, ['{a/b,c}/**/*.md', '**/node_modules/pkg/**/*.md'])
+      try {
+        expect(count('a/b/brace.md')).toBe(1)
+        expect(count('node_modules/pkg/dep.md')).toBe(1)
+
+        // the rest of `node_modules` is not watched
+        const watched = Object.keys(watcher.getWatched()).map(path => path.replace(/\\/g, '/'))
+        expect(watched.some(path => path.endsWith('node_modules/other'))).toBe(false)
+
+        await writeFile(join(dir, 'a', 'b', 'brace.md'), '# changed')
+        await writeFile(join(dir, 'node_modules', 'pkg', 'dep.md'), '# changed')
+        await vi.waitFor(() => {
+          expect(count('a/b/brace.md')).toBeGreaterThanOrEqual(2)
+          expect(count('node_modules/pkg/dep.md')).toBeGreaterThanOrEqual(2)
+        }, { timeout: 5000 })
+      }
+      finally {
+        await watcher.close()
+      }
+    })
+  })
+
+  it('does not let a failed extraction hold back other new files', async () => {
+    await withDir('unocss-watch-error-', async (dir) => {
+      await mkdir(join(dir, 'content'), { recursive: true })
+
+      const { tasks, watcher, count } = await watchContent(dir, ['content/**/*.md'], { failOn: 'content/bad.md' })
+      try {
+        await writeFile(join(dir, 'content', 'bad.md'), '# bad')
+        await writeFile(join(dir, 'content', 'good.md'), '# good')
+        await vi.waitFor(() => expect(count('content/good.md')).toBeGreaterThanOrEqual(1), { timeout: 5000 })
+
+        await writeFile(join(dir, 'content', 'later.md'), '# later')
+        await vi.waitFor(() => expect(count('content/later.md')).toBeGreaterThanOrEqual(1), { timeout: 5000 })
+
+        // only the failed file's tasks reject
+        const results = await Promise.allSettled(tasks)
+        const errors = results.flatMap(result => result.status === 'rejected' ? [String(result.reason)] : [])
+        expect(errors.length).toBeGreaterThanOrEqual(1)
+        expect(errors.every(error => error.includes('content/bad.md'))).toBe(true)
+      }
+      finally {
+        await watcher.close()
+      }
+    })
   })
 })
 
