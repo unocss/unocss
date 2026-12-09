@@ -10,7 +10,7 @@ window.__unocss_runtime.presets = Object.assign(window.__unocss_runtime?.presets
     const fetcher = options?.customFetch ?? (url => fetch(url).then(data => data.json()))
     const cdn = options?.cdn
     if (cdn)
-      return createCDNFetchLoader(fetcher, cdn)
+      return createCDNFetchLoader(fetcher, cdn, undefined, options?.iconifyCollectionsNames)
     return loadIcon
   })
 

@@ -28,7 +28,7 @@ export interface IconsOptions {
 
 // #region Functions
 export declare function combineLoaders(_: UniversalIconLoader[]): UniversalIconLoader;
-export declare function createCDNFetchLoader(_: (_: string) => Promise<any>, _: string, _?: Map<string, IconifyJSON | Promise<IconifyJSON>>): UniversalIconLoader;
+export declare function createCDNFetchLoader(_: (_: string) => Promise<any>, _: string, _?: Map<string, IconifyJSON | Promise<IconifyJSON>>, _?: string[]): UniversalIconLoader;
 export declare function createNodeLoader(): Promise<UniversalIconLoader | undefined>;
 export declare function createPresetIcons(_: (_: IconsOptions) => Promise<UniversalIconLoader>): import("@unocss/core").PresetFactory<object, IconsOptions>;
 export declare function parseIconWithLoader(_: string, _: UniversalIconLoader, _?: IconifyLoaderOptions, _?: string[]): Promise<{

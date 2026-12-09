@@ -9,7 +9,8 @@ import { definePreset, warnOnce } from '@unocss/core'
 import { getEnvFlags } from '#integration/env'
 import icons from './collections'
 
-const COLLECTION_NAME_PARTS_MAX = 3
+const defaultCollections = new Set<string>(icons)
+const defaultCollectionPartsMax = icons.reduce((max, name) => Math.max(max, name.split('-').length), 1)
 const numberWithUnitRE = /^(-?\d*(?:\.\d+)?)(px|pt|pc|%|r?(?:em|ex|lh|cap|ch|ic)|(?:[sld]?v|cq)(?:[whib]|min|max)|in|cm|mm|rpx)?$/i
 
 export { IconsOptions }
@@ -200,12 +201,23 @@ export function createCDNFetchLoader(
   fetcher: (url: string) => Promise<any>,
   cdnBase: string,
   cacheMap: Map<string, IconifyJSON | Promise<IconifyJSON>> = new Map(),
+  extraCollections?: string[],
 ): UniversalIconLoader {
+  const normalizedCdnBase = cdnBase.endsWith('/') ? cdnBase : `${cdnBase}/`
+  const extraSet = extraCollections?.length ? new Set(extraCollections) : undefined
+
   function fetchCollection(name: string) {
-    if (!icons.includes(name))
+    if (!defaultCollections.has(name) && !extraSet?.has(name))
       return undefined
-    if (!cacheMap.has(name))
-      cacheMap.set(name, fetcher(`${cdnBase}@iconify-json/${name}/icons.json`))
+    if (!cacheMap.has(name)) {
+      const promise = Promise.resolve()
+        .then(() => fetcher(`${normalizedCdnBase}@iconify-json/${name}/icons.json`))
+        .catch(() => {
+          cacheMap.delete(name)
+          return undefined
+        })
+      cacheMap.set(name, promise as Promise<IconifyJSON>)
+    }
     return cacheMap.get(name)!
   }
 
@@ -239,29 +251,52 @@ export async function parseIconWithLoader(
   let name = ''
   let svg: string | undefined
 
-  const allCollections = new Set<string>([
-    ...icons,
-    ...safeCollectionsNames,
-    ...Object.keys(options.customCollections || {}),
-  ])
+  let extraCollections: Set<string> | undefined
+  let maxParts = defaultCollectionPartsMax
+
+  const addExtraCollection = (col: string) => {
+    if (!extraCollections)
+      extraCollections = new Set()
+    extraCollections.add(col)
+    const partsCount = col.split('-').length
+    if (partsCount > maxParts)
+      maxParts = partsCount
+  }
+
+  for (const col of safeCollectionsNames)
+    addExtraCollection(col)
+
+  if (options.customCollections) {
+    for (const [col, value] of Object.entries(options.customCollections)) {
+      if (value !== undefined)
+        addExtraCollection(col)
+    }
+  }
+
+  const hasCollection = (col: string) => defaultCollections.has(col) || (extraCollections?.has(col) ?? false)
 
   if (body.includes(':')) {
-    [collection, name] = body.split(':')
+    const colonIndex = body.indexOf(':')
+    collection = body.slice(0, colonIndex)
+    name = body.slice(colonIndex + 1)
 
-    if (!allCollections.has(collection))
+    if (!name || !hasCollection(collection))
       return
 
     svg = await loader(collection, name, options)
   }
   else {
-    const parts = body.split(/-/g)
-    for (let i = COLLECTION_NAME_PARTS_MAX; i >= 1; i--) {
+    const parts = body.split('-')
+    for (let i = Math.min(maxParts, parts.length - 1); i >= 1; i--) {
       collection = parts.slice(0, i).join('-')
 
-      if (!allCollections.has(collection))
+      if (!hasCollection(collection))
         continue
 
       name = parts.slice(i).join('-')
+      if (!name)
+        continue
+
       svg = await loader(collection, name, options)
 
       if (svg)

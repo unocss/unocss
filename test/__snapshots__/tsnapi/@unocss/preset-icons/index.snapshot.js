@@ -3,7 +3,7 @@
  */
 // #region Functions
 export function combineLoaders(_) {}
-export function createCDNFetchLoader(_, _, _) {}
+export function createCDNFetchLoader(_, _, _, _) {}
 export async function createNodeLoader() {}
 export function createPresetIcons(_) {}
 export async function parseIconWithLoader(_, _, _, _) {}

@@ -4,7 +4,7 @@ import { loadIcon } from '@iconify/utils'
 import { definePreset } from '@unocss/core'
 import { getEnvFlags } from '#integration/env'
 import { createCDNLoader } from './cdn'
-import { combineLoaders, createPresetIcons } from './core'
+import { combineLoaders, createCDNFetchLoader, createPresetIcons } from './core'
 
 export * from './core'
 
@@ -27,8 +27,13 @@ const _factory = /* @__PURE__ */ createPresetIcons(async (options) => {
       loaders.push(nodeLoader)
   }
 
-  if (cdn)
-    loaders.push(await createCDNLoader(cdn))
+  if (cdn) {
+    loaders.push(
+      options.customFetch
+        ? createCDNFetchLoader(options.customFetch, cdn, undefined, options.iconifyCollectionsNames)
+        : await createCDNLoader(cdn, options.iconifyCollectionsNames),
+    )
+  }
 
   loaders.push(loadIcon)
 
