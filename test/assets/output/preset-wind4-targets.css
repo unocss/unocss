@@ -2061,9 +2061,6 @@ unocss .scope-\[unocss\]\:block{display:block;}
 @media (prefers-contrast: more){
 .contrast-more\:bg-black{background-color:color-mix(in srgb, var(--colors-black) var(--un-bg-opacity), transparent) /* #000 */;}
 }
-@media (prefers-color-scheme: dark){@media (prefers-contrast: more){
-.\@dark\:contrast-more\:p-10{padding:calc(var(--spacing) * 10);}
-}}
 @supports (color: color-mix(in lab, red, red)){@media (prefers-contrast: more){
 .contrast-more\:bg-black{background-color:color-mix(in oklab, var(--colors-black) var(--un-bg-opacity), transparent) /* #000 */;}
 }}
@@ -2079,12 +2076,6 @@ unocss .scope-\[unocss\]\:block{display:block;}
 @media (forced-colors: active){
 .outline-hidden{outline:2px solid transparent;outline-offset:2px;}
 .forced-colors\:block{display:block;}
-}
-@media (prefers-color-scheme: dark){
-.\@dark\:text-xl{font-size:var(--text-xl-fontSize);line-height:var(--un-leading, var(--text-xl-lineHeight));}
-}
-@media not (prefers-color-scheme: dark){
-.not-dark\:text-xl{font-size:var(--text-xl-fontSize);line-height:var(--un-leading, var(--text-xl-lineHeight));}
 }
 .inert\:opacity-25{
 &:is([inert],[inert] *){opacity:25%;}
@@ -2234,6 +2225,15 @@ unocss .scope-\[unocss\]\:block{display:block;}
 @media (min-width: 96rem){
 .at-2xl\:m2{margin:calc(var(--spacing) * 2);}
 }
+@media (prefers-color-scheme: dark){
+.\@dark\:text-xl{font-size:var(--text-xl-fontSize);line-height:var(--un-leading, var(--text-xl-lineHeight));}
+}
+@media not (prefers-color-scheme: dark){
+.not-dark\:text-xl{font-size:var(--text-xl-fontSize);line-height:var(--un-leading, var(--text-xl-lineHeight));}
+}
+@media (prefers-color-scheme: dark){@media (prefers-contrast: more){
+.\@dark\:contrast-more\:p-10{padding:calc(var(--spacing) * 10);}
+}}
 @media print{
 .print\:block{display:block;}
 .print\:link\:\!underline:link{text-decoration-line:underline !important;}

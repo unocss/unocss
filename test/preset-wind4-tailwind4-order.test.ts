@@ -1,8 +1,9 @@
+import type { GenerateOptions } from './utils/wind4-tailwind4'
 import { escapeSelector } from '@unocss/core'
 import { describe, expect, it } from 'vitest'
 import { generate } from './utils/wind4-tailwind4'
 
-export const orderContracts: [family: string, candidates: string[], options?: { mergeSelectors?: boolean }][] = [
+export const orderContracts: [family: string, candidates: string[], options?: GenerateOptions][] = [
   ['group-hover group-focus sorting', ['group-focus:flex', 'group-hover:flex']],
   ['sorting stacked min-* and max-* variants', ['min-[700px]:max-[900px]:flex', 'min-[500px]:max-[800px]:flex']],
   ['stacked min-* and max-* variants should come after unprefixed variants', ['min-[500px]:max-[900px]:flex', 'sm:flex', 'flex']],
@@ -35,6 +36,9 @@ export const orderContracts: [family: string, candidates: string[], options?: { 
   // one value each, so that `mergeSelectors` cannot merge the rules into one selector list
   ['selector variant registration order', ['*:p-1', '**:p-2', 'group-hover:p-3', 'hover:p-4', 'focus:p-5', 'active:p-6', 'disabled:p-7', 'rtl:p-8', 'dark:p-9']],
   ['at-rule variant registration order', ['supports-[display:grid]:p-1', 'motion-reduce:p-1', 'sm:p-1', 'md:p-1', 'print:p-1']],
+  // with the media colour scheme the dark block sits after the breakpoints and before `print`,
+  // which is where Tailwind emits it
+  ['media dark between the breakpoints and print', ['dark:p-2', 'sm:p-4', 'md:m-2', 'lg:w-2', 'print:p-2'], { presetOptions: { dark: 'media' } }],
   // a pseudo class sorts by its position in `PseudoClasses`, which follows Tailwind's order;
   // one utility for all of them, and no merging, so the rule index cannot decide the order
   ['pseudo class registration order', [

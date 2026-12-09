@@ -1161,13 +1161,6 @@ describe('preset-wind4', () => {
           padding: calc(var(--spacing) * 2);
         }
       }
-      @media (prefers-color-scheme: dark) {
-        @media (prefers-contrast: more) {
-          .\\@dark\\:contrast-more\\:p-4 {
-            padding: calc(var(--spacing) * 4);
-          }
-        }
-      }
       @media (min-width: 40rem) {
         .sm\\:p-4 {
           padding: calc(var(--spacing) * 4);
@@ -1231,6 +1224,13 @@ describe('preset-wind4', () => {
             .md\\:lt-lg\\:gridp2 {
               padding: 20px;
             }
+          }
+        }
+      }
+      @media (prefers-color-scheme: dark) {
+        @media (prefers-contrast: more) {
+          .\\@dark\\:contrast-more\\:p-4 {
+            padding: calc(var(--spacing) * 4);
           }
         }
       }
