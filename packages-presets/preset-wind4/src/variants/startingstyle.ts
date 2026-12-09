@@ -3,7 +3,7 @@ import type { Theme } from '../theme'
 
 export const variantStartingStyle: Variant<Theme> = {
   name: 'starting',
-  matchHint: { prefix: 'starting:', requiresSeparator: true },
+  matchHint: { prefix: 'starting:' },
   match(matcher) {
     if (!matcher.startsWith('starting:'))
       return

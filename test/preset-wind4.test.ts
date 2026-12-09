@@ -8,6 +8,102 @@ import { describe, expect, it } from 'vitest'
 import { presetWind4Targets } from './assets/preset-wind4-targets'
 
 describe('preset-wind4', () => {
+  it.each([
+    ['skew-y-6', '--un-skew-y:skewY(6deg)'],
+    ['rotate-x-45', '--un-rotate-x:rotateX(45deg)'],
+    ['-skew-y-6', '--un-skew-y:skewY(-6deg)'],
+    ['-skew-x-12', '--un-skew-x:skewX(-12deg)'],
+    ['-skew-6', '--un-skew-x:skewX(-6deg);--un-skew-y:skewY(-6deg)'],
+    ['-rotate-x-45', '--un-rotate-x:rotateX(-45deg)'],
+    ['-rotate-y-180', '--un-rotate-y:rotateY(-180deg)'],
+    ['-rotate-z-90', '--un-rotate-z:rotateZ(-90deg)'],
+    ['-skew-x-[10deg]', '--un-skew-x:skewX(-10deg)'],
+    ['-rotate-x-[30deg]', '--un-rotate-x:rotateX(-30deg)'],
+    ['-skew-y-0.5', '--un-skew-y:skewY(-0.5deg)'],
+    ['-rotate-z-1.5deg', '--un-rotate-z:rotateZ(-1.5deg)'],
+    ['-skew-x-[-6deg]', '--un-skew-x:skewX(6deg)'],
+    ['-rotate-x-[-45deg]', '--un-rotate-x:rotateX(45deg)'],
+    ['-transform-skew-x-6', '--un-skew-x:skewX(-6deg)'],
+    ['-transform-rotate-y-45', '--un-rotate-y:rotateY(-45deg)'],
+  ])('transform utility %s', async (utility, declaration) => {
+    const uno = await createGenerator({ presets: [presetWind4()] })
+    const { css } = await uno.generate(utility, { preflights: false })
+
+    expect(css).toContain(`.${escapeSelector(utility)}{${declaration};transform:var(--un-rotate-x) var(--un-rotate-y) var(--un-rotate-z) var(--un-skew-x) var(--un-skew-y);}`)
+  })
+
+  it.each([
+    ['hover:-skew-x-6', '--un-skew-x:skewX(-6deg)'],
+    ['hover:-rotate-x-[30deg]', '--un-rotate-x:rotateX(-30deg)'],
+  ])('negative transform with variant %s', async (utility, declaration) => {
+    const uno = await createGenerator({ presets: [presetWind4()] })
+    const { css } = await uno.generate(utility, { preflights: false })
+
+    expect(css).toContain(`.${escapeSelector(utility)}:hover{${declaration};transform:var(--un-rotate-x) var(--un-rotate-y) var(--un-rotate-z) var(--un-skew-x) var(--un-skew-y);}`)
+  })
+
+  it.each(['-translate-3d', '-scale-3d'])('%s emits no utility rule', async (utility) => {
+    const uno = await createGenerator({ presets: [presetWind4()] })
+    const { css } = await uno.generate(utility, { preflights: false })
+
+    expect(css).not.toContain(escapeSelector(utility))
+  })
+
+  it.each([
+    ['translate-x-4', 'translate-3d'],
+    ['scale-x-50', 'scale-3d'],
+  ])('emits %s before %s so the three-axis value wins', async (axis, threeAxis) => {
+    const uno = await createGenerator({ presets: [presetWind4()] })
+    const { css } = await uno.generate(`${threeAxis} ${axis}`, { preflights: false })
+
+    expect(css.indexOf(`.${axis}{`)).toBeGreaterThan(-1)
+    expect(css.indexOf(`.${threeAxis}{`)).toBeGreaterThan(css.indexOf(`.${axis}{`))
+  })
+
+  it.each([
+    ['scroll-ms-4', 'scroll-margin-inline-start'],
+    ['scroll-me-4', 'scroll-margin-inline-end'],
+    ['scroll-ps-4', 'scroll-padding-inline-start'],
+    ['scroll-pe-4', 'scroll-padding-inline-end'],
+    ['scroll-mis-4', 'scroll-margin-inline-start'],
+    ['scroll-m-is-4', 'scroll-margin-inline-start'],
+    ['scroll-mbs-4', 'scroll-margin-block-start'],
+    ['scroll-pbe-4', 'scroll-padding-block-end'],
+  ])('logical scroll utility %s', async (utility, property) => {
+    const uno = await createGenerator({ presets: [presetWind4()] })
+    const { css } = await uno.generate(utility, { preflights: false })
+
+    expect(css).toContain(`.${escapeSelector(utility)}{${property}:calc(var(--spacing) * 4);}`)
+  })
+
+  it.each([
+    '"rotateX(10deg)"',
+    '"skewY(6deg)"',
+    '"hue-rotate(90deg)"',
+  ])('preserves string literals containing %s when negating a rule', async (content) => {
+    const uno = await createGenerator({
+      presets: [presetWind4()],
+      rules: [
+        ['shift-label', { 'margin-left': '1rem', content }],
+      ],
+    })
+    const { css } = await uno.generate('-shift-label', { preflights: false })
+
+    expect(css).toContain(`.-shift-label{margin-left:-1rem;content:${content};}`)
+  })
+
+  it.each([
+    ['_hue-rotate(30deg)', 'hue-rotate(-30deg)'],
+    ['_rotateX(45deg)', 'rotateX(-45deg)'],
+    ['_skewY(6deg)', 'skewY(-6deg)'],
+  ])('negates %s after leading whitespace', async (value, expected) => {
+    const uno = await createGenerator({ presets: [presetWind4()] })
+    const utility = `-[--fx:${value}]`
+    const { css } = await uno.generate(utility, { preflights: false })
+
+    expect(css).toContain(`.${escapeSelector(utility)}{--fx:${expected};}`)
+  })
+
   it('targets', async () => {
     const uno = await createGenerator({
       envMode: 'dev',
@@ -108,7 +204,6 @@ describe('preset-wind4', () => {
         "border-spacing-none",
         "divide-inline-$variable",
         "uno-layer-_pre:contrast-less:bg-gray-3",
-        "data-dropdown:ring-green",
         "mask-tb",
       ]
     `)
@@ -407,6 +502,66 @@ describe('preset-wind4', () => {
 
     expect(css).toContain('--colors-brand-500: #123456;')
     expect(css).toContain('background-color:var(--colors-brand-500);')
+  })
+
+  it('orders arbitrary breakpoints by value among named breakpoints', async () => {
+    const uno = await createGenerator({ presets: [presetWind4()] })
+    const candidates = ['min-[1000px]:p-8', 'max-[500px]:m-1', 'min-[60rem]:p-2', 'max-md:m-3', 'md:p-1', 'min-[500px]:p-4', 'max-[60rem]:m-2']
+    for (const input of [candidates, [...candidates].reverse()]) {
+      const { css } = await uno.generate(input, { preflights: false })
+      const order = candidates
+        .map(candidate => ({ candidate, index: css.indexOf(`.${escapeSelector(candidate)}`) }))
+        .sort((a, b) => a.index - b.index)
+        .map(item => item.candidate)
+      expect(order).toEqual(['max-[60rem]:m-2', 'max-md:m-3', 'max-[500px]:m-1', 'min-[500px]:p-4', 'md:p-1', 'min-[60rem]:p-2', 'min-[1000px]:p-8'])
+    }
+  })
+
+  it('keeps the named breakpoint order for nested arbitrary breakpoints without a length', async () => {
+    const uno = await createGenerator({ presets: [presetWind4()] })
+    const candidates = ['md:min-[50vw]:p-1', 'lg:p-2', 'md:p-3', 'sm:p-4']
+    const { css } = await uno.generate(candidates, { preflights: false })
+    const order = candidates
+      .map(candidate => ({ candidate, index: css.indexOf(`.${escapeSelector(candidate)}`) }))
+      .sort((a, b) => a.index - b.index)
+      .map(item => item.candidate)
+    expect(order).toEqual(['sm:p-4', 'md:p-3', 'md:min-[50vw]:p-1', 'lg:p-2'])
+  })
+
+  it('uses each trailing named color in comma-separated arbitrary shadows as its color fallback', async () => {
+    const uno = await createGenerator({ presets: [presetWind4()] })
+    const { css } = await uno.generate([
+      'shadow-[0_0_3px_black,0_0_5px_red]',
+      'shadow-[inset_0_0_3px_black,0_0_5px_red]',
+      'text-shadow-[0_0_3px_black,0_0_5px_red]',
+      'drop-shadow-[0_0_3px_black,0_0_5px_red]',
+      'shadow-[0_0_3px_blue,_0_0_5px_green]',
+    ], { preflights: false })
+
+    expect(css).toContain('--un-shadow:0 0 3px var(--un-shadow-color, black),0 0 5px var(--un-shadow-color, red);')
+    expect(css).toContain('--un-shadow:inset 0 0 3px var(--un-shadow-color, black),0 0 5px var(--un-shadow-color, red);')
+    expect(css).toContain('--un-text-shadow:0 0 3px var(--un-text-shadow-color, black),0 0 5px var(--un-text-shadow-color, red);')
+    expect(css).toContain('--un-drop-shadow:drop-shadow(0 0 3px var(--un-drop-shadow-color, black)) drop-shadow(0 0 5px var(--un-drop-shadow-color, red));')
+    expect(css).toContain('--un-shadow:0 0 3px var(--un-shadow-color, blue),0 0 5px var(--un-shadow-color, green);')
+  })
+
+  it('uses a trailing named color in arbitrary shadows as the color fallback', async () => {
+    const uno = await createGenerator({ presets: [presetWind4()] })
+    const { css } = await uno.generate([
+      'shadow-[0_0_3px_black]',
+      'shadow-[inset_0_0_3px_black]',
+      'shadow-[0_0_3px_currentColor]',
+      'shadow-[0_0_3px_#fff]',
+      'text-shadow-[0_0_3px_black]',
+      'drop-shadow-[1px_2px_3px_black]',
+    ], { preflights: false })
+
+    expect(css).toContain('--un-shadow:0 0 3px var(--un-shadow-color, black);')
+    expect(css).toContain('--un-shadow:inset 0 0 3px var(--un-shadow-color, black);')
+    expect(css).toContain('--un-shadow:0 0 3px var(--un-shadow-color, currentColor);')
+    expect(css).toContain('--un-shadow:0 0 3px var(--un-shadow-color, rgb(255 255 255));')
+    expect(css).toContain('--un-text-shadow:0 0 3px var(--un-text-shadow-color, black);')
+    expect(css).toContain('--un-drop-shadow:drop-shadow(1px 2px 3px var(--un-drop-shadow-color, black));')
   })
 
   it('unit resolve rem to px', async () => {
@@ -995,13 +1150,6 @@ describe('preset-wind4', () => {
         }
       }
       @media (min-width: 48rem) {
-        @media (max-width: calc(64rem - 0.1px)) {
-          .md\\:lt-lg\\:p-2 {
-            padding: calc(var(--spacing) * 2);
-          }
-        }
-      }
-      @media (min-width: 48rem) {
         @starting-style {
           .md\\:starting\\:opacity-0 {
             opacity: 0%;
@@ -1023,6 +1171,13 @@ describe('preset-wind4', () => {
         @media (min-width: 48rem) {
           .md\\:gridp {
             padding: 20px;
+          }
+        }
+      }
+      @media (min-width: 48rem) {
+        @media (max-width: calc(64rem - 0.1px)) {
+          .md\\:lt-lg\\:p-2 {
+            padding: calc(var(--spacing) * 2);
           }
         }
       }
@@ -1195,6 +1350,140 @@ describe('preset-wind4', () => {
     `)
   })
 
+  it('dark class variants keep ancestor specificity on divide and space', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4({
+          preflights: { reset: false },
+        }),
+      ],
+    })
+
+    const { css } = await uno.generate([
+      'divide-neutral-200',
+      'dark:divide-neutral-800',
+      'dark:peer-checked:space-x-8',
+    ])
+
+    const prettified = await prettier.format(css, {
+      parser: 'css',
+      plugins: [parserCSS],
+    })
+
+    expect(prettified).toMatchInlineSnapshot(`
+      "/* layer: properties */
+      @supports ((-webkit-hyphens: none) and (not (margin-trim: inline))) or
+        ((-moz-orient: inline) and (not (color: rgb(from red r g b)))) {
+        *,
+        ::before,
+        ::after,
+        ::backdrop {
+          --un-divide-opacity: 100%;
+          --un-space-x-reverse: initial;
+        }
+      }
+      @property --un-space-x-reverse {
+        syntax: "*";
+        inherits: false;
+        initial-value: 0;
+      }
+      @property --un-divide-opacity {
+        syntax: "<percentage>";
+        inherits: false;
+        initial-value: 100%;
+      }
+      /* layer: theme */
+      :root,
+      :host {
+        --colors-neutral-200: oklch(92.2% 0 0);
+        --colors-neutral-800: oklch(26.9% 0 0);
+        --spacing: 0.25rem;
+      }
+      /* layer: default */
+      .dark\\:divide-neutral-800 {
+        .dark :where(& > :not(:last-child)) {
+          border-color: color-mix(
+            in srgb,
+            var(--colors-neutral-800) var(--un-divide-opacity),
+            transparent
+          );
+        }
+      }
+      .divide-neutral-200 {
+        :where(& > :not(:last-child)) {
+          border-color: color-mix(
+            in srgb,
+            var(--colors-neutral-200) var(--un-divide-opacity),
+            transparent
+          );
+        }
+      }
+      .peer:checked ~ .dark\\:peer-checked\\:space-x-8 {
+        .dark :where(& > :not(:last-child)) {
+          --un-space-x-reverse: 0;
+          margin-inline-start: calc(
+            calc(var(--spacing) * 8) * var(--un-space-x-reverse)
+          );
+          margin-inline-end: calc(
+            calc(var(--spacing) * 8) * calc(1 - var(--un-space-x-reverse))
+          );
+        }
+      }
+      @supports (color: color-mix(in lab, red, red)) {
+        .dark\\:divide-neutral-800 {
+          .dark :where(& > :not(:last-child)) {
+            border-color: color-mix(
+              in oklab,
+              var(--colors-neutral-800) var(--un-divide-opacity),
+              transparent
+            );
+          }
+        }
+      }
+      @supports (color: color-mix(in lab, red, red)) {
+        .divide-neutral-200 {
+          :where(& > :not(:last-child)) {
+            border-color: color-mix(
+              in oklab,
+              var(--colors-neutral-200) var(--un-divide-opacity),
+              transparent
+            );
+          }
+        }
+      }
+      "
+    `)
+  })
+
+  it('quotes attribute values that are not identifiers (#5449)', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4({
+          preflights: { reset: false },
+        }),
+      ],
+    })
+
+    const { css } = await uno.generate([
+      'data-[spacing=0]:flex',
+      'data-[state=open]:flex',
+      'aria-[level=2]:flex',
+      'group-data-[spacing=0]:flex',
+      'not-data-[spacing=0]:flex',
+    ], { preflights: false })
+
+    expect(css).toMatchInlineSnapshot(`
+      "/* layer: default */
+      .aria-\\[level\\=2\\]\\:flex[aria-level="2"],
+      .data-\\[spacing\\=0\\]\\:flex[data-spacing="0"],
+      .data-\\[state\\=open\\]\\:flex[data-state=open],
+      .not-data-\\[spacing\\=0\\]\\:flex:not([data-spacing="0"]){display:flex;}
+      .group-data-\\[spacing\\=0\\]\\:flex{
+      &:is(:where(.group)[data-spacing="0"] *){display:flex;}
+      }"
+    `)
+  })
+
   it('basic variable prefix', async () => {
     const uno = await createGenerator({
       presets: [
@@ -1301,6 +1590,32 @@ describe('preset-wind4', () => {
       .h-screen-md{height:500px;}
       .h-screen-sm{height:400px;}
       .w-screen-sm{width:640px;}"
+    `)
+  })
+
+  it('resolves lh and numeric flex through the shared value handlers', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4({
+          preflights: { reset: false, theme: false, property: false },
+        }),
+      ],
+    })
+
+    const { css } = await uno.generate(['h-lh', 'w-lh', 'size-lh', 'p-lh', 'h-2lh', 'flex-2', 'flex-2.5', 'flex-2/3', 'flex-1', 'flex-[1_1_0%]'], { preflights: false })
+
+    expect(css).toMatchInlineSnapshot(`
+      "/* layer: default */
+      .p-lh{padding:1lh;}
+      .flex-\\[1_1_0\\%\\],
+      .flex-1{flex:1 1 0%;}
+      .flex-2{flex:2;}
+      .flex-2\\.5{flex:2.5;}
+      .flex-2\\/3{flex:66.6666666667%;}
+      .size-lh{width:1lh;height:1lh;}
+      .h-2lh{height:2lh;}
+      .h-lh{height:1lh;}
+      .w-lh{width:1lh;}"
     `)
   })
 
@@ -1768,5 +2083,86 @@ describe('theme preflight determinism', () => {
     expect(forward).toContain(':root, :host')
     expect(reversed).toBe(forward)
     expect(rotated).toBe(forward)
+  })
+})
+
+describe('custom separators', () => {
+  it('supports separators: [\':\'] for placeholder modifier dispatch', async () => {
+    const uno = await createGenerator({
+      presets: [presetWind4({ preflights: { reset: false } })],
+      separators: [':'],
+    })
+
+    const matched = await uno.matchVariants('placeholder-red-500')
+    expect(matched[0][1]).toBe('placeholder-$ placeholder-red-500')
+  })
+
+  it('supports separators: [\'__\'] for literal colon variants and separator-dependent variants', async () => {
+    const uno = await createGenerator({
+      presets: [presetWind4({ preflights: { reset: false } })],
+      separators: ['__'],
+    })
+
+    const { css } = await uno.generate([
+      'starting:opacity-0',
+      'min-[600px]:flex',
+      'max-[600px]:hidden',
+      'hover__starting:opacity-0',
+      'hover__min-[600px]:flex',
+      'sm__flex',
+      'hover__p-4',
+    ], { preflights: false })
+
+    expect(css).toContain(`@starting-style{\n.${escapeSelector('starting:opacity-0')}{opacity:0%;}\n.${escapeSelector('hover__starting:opacity-0')}:hover{opacity:0%;}\n}`)
+    expect(css).toContain(`@media (min-width: 600px){\n.${escapeSelector('min-[600px]:flex')}{display:flex;}\n.${escapeSelector('hover__min-[600px]:flex')}:hover{display:flex;}\n}`)
+    expect(css).toContain(`@media (max-width: 600px){\n.${escapeSelector('max-[600px]:hidden')}{display:none;}\n}`)
+    expect(css).toContain('@media (min-width: 40rem){\n.sm__flex{display:flex;}\n}')
+    expect(css).toContain('.hover__p-4:hover{padding:calc(var(--spacing) * 4);}')
+
+    const matched = await uno.matchVariants('placeholder-red-500')
+    expect(matched[0][1]).toBe('placeholder-$ placeholder-red-500')
+
+    const nonMatching = await uno.generate(['hover:p-4', 'sm:flex'], { preflights: false })
+    expect(nonMatching.css).toBe('')
+  })
+
+  it.each([
+    [['-']],
+    [['__', '-']],
+  ])('supports separators: %j end-to-end', async (separators) => {
+    const uno = await createGenerator({
+      presets: [presetWind4({ preflights: { reset: false } })],
+      separators,
+    })
+
+    const { css } = await uno.generate([
+      'starting:flex',
+      'starting:opacity-0',
+      'min-[600px]:flex',
+      'placeholder-red-500',
+      'placeholder-op90',
+    ], { preflights: false })
+
+    expect(css).toContain(`@starting-style{\n.${escapeSelector('starting:opacity-0')}{opacity:0%;}\n.${escapeSelector('starting:flex')}{display:flex;}\n}`)
+    expect(css).toContain(`@media (min-width: 600px){\n.${escapeSelector('min-[600px]:flex')}{display:flex;}\n}`)
+    expect(css).toContain('.placeholder-red-500::placeholder{')
+    expect(css).toContain('.placeholder-op90::placeholder{--un-placeholder-opacity:90%;}')
+  })
+
+  it('falls back to default separators when separators: []', async () => {
+    const uno = await createGenerator({
+      presets: [presetWind4({ preflights: { reset: false } })],
+      separators: [],
+    })
+
+    const { css } = await uno.generate([
+      'starting:opacity-0',
+      'min-[600px]:flex',
+      'placeholder-red-500',
+    ], { preflights: false })
+
+    expect(css).toContain(`@starting-style{\n.${escapeSelector('starting:opacity-0')}{opacity:0%;}\n}`)
+    expect(css).toContain(`@media (min-width: 600px){\n.${escapeSelector('min-[600px]:flex')}{display:flex;}`)
+    expect(css).toContain('.placeholder-red-500::placeholder{')
   })
 })

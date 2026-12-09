@@ -90,7 +90,7 @@ describe('wind4 / Tailwind values and nested utilities', () => {
 
   describe('divide color retains the child selector and oklab enhancement', () => {
     for (const [engine, color] of [['tailwind', 'color'], ['wind', 'colors']] as const) {
-      it.skipIf(engine === 'wind')(`${engine}: Wind4 divide color drops the oklab supports branch`, async () => {
+      it(`${engine}: keeps the oklab supports branch on the child selector`, async () => {
         const output = await generate('divide-red-500/50')
         const paths = declarationPaths(output[engine], 'border-color', `color-mix(in oklab, var(--${color}-red-500) 50%, transparent)`)
         expect(paths).toHaveLength(1)

@@ -129,13 +129,13 @@ export const scrolls: Rule<Theme>[] = [
       autocomplete: [
         'scroll-(m|p|ma|pa|block|inline)',
         'scroll-(m|p|ma|pa|block|inline)-$spacing',
-        'scroll-(m|p|ma|pa|block|inline)-(x|y|r|l|t|b|bs|be|is|ie)',
-        'scroll-(m|p|ma|pa|block|inline)-(x|y|r|l|t|b|bs|be|is|ie)-$spacing',
+        'scroll-(m|p|ma|pa|block|inline)-(x|y|r|l|t|b|s|e|bs|be|is|ie)',
+        'scroll-(m|p|ma|pa|block|inline)-(x|y|r|l|t|b|s|e|bs|be|is|ie)-$spacing',
       ],
     },
   ],
   [/^scroll-m-?([xy])-?(.+)$/, directionSize('scroll-margin')],
-  [/^scroll-m-?([rltb])-?(.+)$/, directionSize('scroll-margin')],
+  [/^scroll-m-?([rltbse])-?(.+)$/, directionSize('scroll-margin')],
   [/^scroll-m-(block|inline)-(.+)$/, directionSize('scroll-margin')],
   [/^scroll-m-?([bi][se])-?(.+)$/, directionSize('scroll-margin')],
 
@@ -143,7 +143,7 @@ export const scrolls: Rule<Theme>[] = [
 
   [/^scroll-pa?()-?(.+)$/, directionSize('scroll-padding')],
   [/^scroll-p-?([xy])-?(.+)$/, directionSize('scroll-padding')],
-  [/^scroll-p-?([rltb])-?(.+)$/, directionSize('scroll-padding')],
+  [/^scroll-p-?([rltbse])-?(.+)$/, directionSize('scroll-padding')],
   [/^scroll-p-(block|inline)-(.+)$/, directionSize('scroll-padding')],
   [/^scroll-p-?([bi][se])-?(.+)$/, directionSize('scroll-padding')],
 ]

@@ -1,4 +1,4 @@
-import { collapseVariantGroup, expandVariantGroup } from '@unocss/core'
+import { collapseVariantGroup, expandVariantGroup, parseVariantGroup } from '@unocss/core'
 import MagicString from 'magic-string'
 import { describe, expect, it } from 'vitest'
 
@@ -142,6 +142,42 @@ describe('variant-group', () => {
     expect(expandVariantGroup('a:(b-[c]=d)')).toEqual('a:(b-[c]=d)')
     expect(expandVariantGroup('a:(b-[c]=d e[f])')).toEqual('a:(b-[c]=d e[f])')
   })
+
+  const shorthandExpanders = {
+    string: (s: string) => expandVariantGroup(s, undefined, undefined, { cssVarShorthand: true }),
+    MagicString: (s: string) => expandVariantGroup(new MagicString(s), undefined, undefined, { cssVarShorthand: true }).toString(),
+  }
+
+  it.each(Object.entries(shorthandExpanders))('keeps tailwind v4 css variable shorthand (%s)', (_, expand) => {
+    expect(expand('bg-(--primary)')).toEqual('bg-(--primary)')
+    expect(expand('w-30 bg-(--brand-color) text-(--primary)/50')).toEqual('w-30 bg-(--brand-color) text-(--primary)/50')
+    expect(expand('hover:bg-(--primary)')).toEqual('hover:bg-(--primary)')
+    expect(expand('hover:(bg-(--primary) text-red)')).toEqual('hover:bg-(--primary) hover:text-red')
+    expect(expand('hover:(text-(--primary)/50 !bg-(--x))')).toEqual('hover:text-(--primary)/50 !hover:bg-(--x)')
+    expect(expand('dark:(hover:(bg-(--primary)))')).toEqual('dark:hover:bg-(--primary)')
+    expect(expand('a-(--b c)')).toEqual('a---b a-c')
+    expect(expand('hover:(bg-(--primary)/(--opacity) underline)')).toEqual('hover:bg-(--primary)/(--opacity) hover:underline')
+    expect(expand('hover:(group-hover/card:bg-(--primary) underline)')).toEqual('hover:group-hover/card:bg-(--primary) hover:underline')
+  })
+
+  it('keeps tailwind v4 css variable shorthand with `:` separator only', () => {
+    expect(expandVariantGroup('hover:(bg-(--primary) underline)', [':'], undefined, { cssVarShorthand: true }))
+      .toEqual('hover:bg-(--primary) hover:underline')
+    expect(expandVariantGroup('bg-(--primary)', [':'], undefined, { cssVarShorthand: true }))
+      .toEqual('bg-(--primary)')
+  })
+
+  it('does not touch a standalone css variable shorthand', () => {
+    const s = new MagicString('w-30 bg-(--primary)')
+    const result = parseVariantGroup(s, undefined, undefined, { cssVarShorthand: true })
+    expect(s.hasChanged()).toBe(false)
+    expect(result.groupsByOffset.size).toBe(0)
+  })
+
+  it.each(Object.entries(expanders))('expands dash groups starting with `--` by default (%s)', (_, expand) => {
+    expect(expand('foo-(--bar)')).toEqual('foo---bar')
+    expect(expand('hover:(foo-(--bar) text-red)')).toEqual('hover:foo---bar hover:text-red')
+  })
 })
 
 describe('collapse-variant-group', () => {
@@ -149,6 +185,11 @@ describe('collapse-variant-group', () => {
     expect(collapseVariantGroup('', [])).toEqual('')
     expect(collapseVariantGroup('a:b:c a:c:b', [])).toEqual('a:b:c a:c:b')
     expect(collapseVariantGroup('hello a:b a:c middle c:a:b c:d a:d', ['a:', 'c:'])).toEqual('hello a:(b c d) middle c:(a:b d)')
+  })
+
+  it('does not collapse a css variable shorthand into a bare group item', () => {
+    expect(collapseVariantGroup('bg-(--primary) bg-red-500', ['bg-'])).toEqual('bg-(--primary) bg-(red-500)')
+    expect(collapseVariantGroup('hover:bg-(--primary) hover:p-4', ['hover:', 'hover:bg-'])).toEqual('hover:(bg-(--primary) p-4)')
   })
 
   it.each([

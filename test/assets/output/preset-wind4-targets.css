@@ -1094,6 +1094,7 @@ unocss .scope-\[unocss\]\:block{display:block;}
 .ring-10{--un-ring-shadow:var(--un-ring-inset,) 0 0 0 calc(10px + var(--un-ring-offset-width)) var(--un-ring-color, currentColor);box-shadow:var(--un-inset-shadow), var(--un-inset-ring-shadow), var(--un-ring-offset-shadow), var(--un-ring-shadow), var(--un-shadow);}
 .ring-\[calc\(1rem-1px\)\]{--un-ring-color:color-mix(in oklab, calc(1rem - 1px) var(--un-ring-opacity), transparent) /* calc(1rem - 1px) */;}
 .ring-\[color\:red\]{--un-ring-color:color-mix(in oklab, red var(--un-ring-opacity), transparent) /* red */;}
+.data-dropdown\:ring-green[data-dropdown]{--un-ring-color:color-mix(in srgb, var(--colors-green-DEFAULT) var(--un-ring-opacity), transparent) /* oklch(79.2% 0.209 151.711) */;}
 .ring-op-\$opacity-variable{--un-ring-opacity:var(--opacity-variable);}
 .ring-op-5{--un-ring-opacity:5%;}
 .ring-offset{--un-ring-offset-width:1px;--un-ring-offset-shadow:var(--un-ring-inset,) 0 0 0 var(--un-ring-offset-width) var(--un-ring-offset-color);}
@@ -2089,6 +2090,7 @@ unocss .scope-\[unocss\]\:block{display:block;}
 .not-data-\[invalid\~\=grammar\]\:underline-green-600:not([data-invalid~=grammar]){text-decoration-color:color-mix(in oklab, var(--colors-green-600) var(--un-line-opacity), transparent) /* oklch(62.7% 0.194 149.214) */;}
 .underline-red-500{text-decoration-color:color-mix(in oklab, var(--colors-red-500) var(--un-line-opacity), transparent) /* oklch(63.7% 0.237 25.331) */;}
 .aria-\[invalid\=spelling\]\:underline-red-600[aria-invalid=spelling]{text-decoration-color:color-mix(in oklab, var(--colors-red-600) var(--un-line-opacity), transparent) /* oklch(57.7% 0.245 27.325) */;}
+.data-dropdown\:ring-green[data-dropdown]{--un-ring-color:color-mix(in oklab, var(--colors-green-DEFAULT) var(--un-ring-opacity), transparent) /* oklch(79.2% 0.209 151.711) */;}
 .backdrop\:shadow-green::backdrop{--un-shadow-color:color-mix(in oklab, var(--colors-green-DEFAULT) var(--un-shadow-opacity), transparent) /* oklch(79.2% 0.209 151.711) */;}
 .shadow-green-500{--un-shadow-color:color-mix(in oklab, var(--colors-green-500) var(--un-shadow-opacity), transparent) /* oklch(72.3% 0.219 149.579) */;}
 .shadow-green-500\/50{--un-shadow-color:color-mix(in oklab, color-mix(in oklab, var(--colors-green-500) 50%, transparent) var(--un-shadow-opacity), transparent) /* oklch(72.3% 0.219 149.579) */;}
@@ -2136,6 +2138,9 @@ unocss .scope-\[unocss\]\:block{display:block;}
 }
 @media (prefers-color-scheme: dark){@media (prefers-contrast: more){
 .\@dark\:contrast-more\:p-10{padding:calc(var(--spacing) * 10);}
+}}
+@supports (color: color-mix(in lab, red, red)){.divide-green-500{
+:where(&>:not(:last-child)){border-color:color-mix(in oklab, var(--colors-green-500) var(--un-divide-opacity), transparent) /* oklch(72.3% 0.219 149.579) */;}
 }}
 @supports (color: color-mix(in lab, red, red)){.in-\[div\]\:bg-red-400{
 :where(*:is(div)) &{background-color:color-mix(in oklab, var(--colors-red-400) var(--un-bg-opacity), transparent) /* oklch(70.4% 0.191 22.216) */;}

@@ -1,7 +1,7 @@
 {
   "name": "@unocss/monorepo",
   "type": "module",
-  "version": "66.13.1",
+  "version": "66.14.0",
   "private": true,
   "packageManager": "pnpm@12.26.0",
   "engines": {

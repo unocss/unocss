@@ -257,6 +257,23 @@ describe('shortcuts', async () => {
   })
 
   it.each([
+    ['wind3', 'bg-gray-200 hover:bg-gray-300 active:bg-blue active:scale-95', presetWind3],
+    ['wind3', 'bg-gray-200 hover:bg-gray-300 hover:text-white active:bg-blue', presetWind3],
+    ['wind4', 'bg-gray-200 hover:bg-gray-300 active:bg-blue active:text-white', presetWind4],
+    ['wind4', 'bg-gray-200 hover:bg-gray-300 hover:text-white active:bg-blue', presetWind4],
+  ])('%s: a shortcut keeps base, hover, then active in variant order: %s', async (_, classes, preset) => {
+    const uno = await createGenerator({ presets: [preset() as any], shortcuts: { btn: classes } })
+    const { css } = await uno.generate('btn', { preflights: false })
+    const base = css.indexOf('.btn{')
+    const hover = css.indexOf('.btn:hover{')
+    const active = css.indexOf('.btn:active{')
+
+    expect(base).toBeGreaterThan(-1)
+    expect(hover).toBeGreaterThan(base)
+    expect(active).toBeGreaterThan(hover)
+  })
+
+  it.each([
     ['[&[aria-selected=true]]:(bg-red/oklab text-blue/oklab)', '[&[aria-selected=true]]:bg-red/oklab [&[aria-selected=true]]:text-blue/oklab'],
     ['hover:([&[aria-selected=true]]:bg-red/oklab text-blue/oklab)', 'hover:[&[aria-selected=true]]:bg-red/oklab hover:text-blue/oklab'],
     ['[&[aria-selected=true]]:(bg-accent/9/oklab text-accent-strong/oklab)', '[&[aria-selected=true]]:bg-accent/9/oklab [&[aria-selected=true]]:text-accent-strong/oklab'],
@@ -276,5 +293,51 @@ describe('shortcuts', async () => {
     expect(css).toContain('background-color:color-mix(in oklab,')
     expect(css).toMatch(/[;{]color:color-mix\(in oklab,/)
     await prettier.format(css, { parser: 'css', plugins: [parserCSS] })
+  })
+
+  it('distributes shortcut variants across comma-separated arbitrary variant selectors', async () => {
+    const unoWind4 = await createGenerator({
+      presets: [presetWind4()],
+      shortcuts: {
+        someutil: 'bg-red hover:bg-blue',
+        pseudoel: 'before:content-["a"]',
+        darkutil: 'dark:bg-blue',
+      },
+    })
+
+    const { css: cssHover } = await unoWind4.generate('[&>p,&>span]:someutil', { preflights: false })
+    expect(cssHover).toContain('.\\[\\&\\>p\\,\\&\\>span\\]\\:someutil>p,.\\[\\&\\>p\\,\\&\\>span\\]\\:someutil>span{')
+    expect(cssHover).toContain('.\\[\\&\\>p\\,\\&\\>span\\]\\:someutil>p:hover,.\\[\\&\\>p\\,\\&\\>span\\]\\:someutil>span:hover{')
+
+    const { css: cssPseudo } = await unoWind4.generate('[&>p,&>span]:pseudoel', { preflights: false })
+    expect(cssPseudo).toContain('.\\[\\&\\>p\\,\\&\\>span\\]\\:pseudoel>p::before,.\\[\\&\\>p\\,\\&\\>span\\]\\:pseudoel>span::before{')
+
+    const { css: cssDark } = await unoWind4.generate('[&>p,&>span]:darkutil', { preflights: false })
+    expect(cssDark).toContain('.dark .\\[\\&\\>p\\,\\&\\>span\\]\\:darkutil>p,.dark .\\[\\&\\>p\\,\\&\\>span\\]\\:darkutil>span{')
+
+    const { css: cssGroup } = await unoWind4.generate('group-hover:[&>p,&>span]:group-focus:bg-blue', { preflights: false })
+    expect(cssGroup).toContain('.group:hover:focus .group-hover\\:\\[\\&\\>p\\,\\&\\>span\\]\\:group-focus\\:bg-blue>p,.group:hover:focus .group-hover\\:\\[\\&\\>p\\,\\&\\>span\\]\\:group-focus\\:bg-blue>span{')
+
+    const unoWind3 = await createGenerator({
+      presets: [presetWind3()],
+      shortcuts: {
+        someutil: 'bg-red hover:bg-blue',
+        pseudoel: 'before:content-["a"]',
+        darkutil: 'dark:bg-blue',
+        childutil: '*:bg-blue',
+      },
+    })
+
+    const { css: cssWind3Hover } = await unoWind3.generate('[&>p,&>span]:someutil', { preflights: false })
+    expect(cssWind3Hover).toContain('.\\[\\&\\>p\\,\\&\\>span\\]\\:someutil:hover>p,.\\[\\&\\>p\\,\\&\\>span\\]\\:someutil:hover>span{')
+
+    const { css: cssWind3Pseudo } = await unoWind3.generate('[&>p,&>span]:pseudoel', { preflights: false })
+    expect(cssWind3Pseudo).toContain('.\\[\\&\\>p\\,\\&\\>span\\]\\:pseudoel>p::before,.\\[\\&\\>p\\,\\&\\>span\\]\\:pseudoel>span::before{')
+
+    const { css: cssWind3Dark } = await unoWind3.generate('[&>p,&>span]:darkutil', { preflights: false })
+    expect(cssWind3Dark).toContain('.dark .\\[\\&\\>p\\,\\&\\>span\\]\\:darkutil>p,.dark .\\[\\&\\>p\\,\\&\\>span\\]\\:darkutil>span{')
+
+    const { css: cssWind3Child } = await unoWind3.generate('[&>p,&>span]:childutil', { preflights: false })
+    expect(cssWind3Child).toContain('.\\[\\&\\>p\\,\\&\\>span\\]\\:childutil>p > *,.\\[\\&\\>p\\,\\&\\>span\\]\\:childutil>span > *{')
   })
 })

@@ -41,6 +41,8 @@ function getAliasKey<Theme extends object>(utilities: StringifiedUtil<Theme>[]):
   return key
 }
 
+type ParentAncestry = (number | undefined)[]
+
 class TokenProcessor<Theme extends object> {
   private cache = new Map<string, StringifiedUtil<Theme>[] | null>()
   private matchedTokens = new Set<string>()
@@ -48,6 +50,7 @@ class TokenProcessor<Theme extends object> {
   private aliasIndex: Map<string, Set<string>> | null = null
   private blocked: Set<string> | null = null
   private parentOrders: Map<string, number> | null = null
+  private parentAncestries: WeakMap<object, ParentAncestry[]> | null = null
   private activatedRules: Set<Rule<Theme>> | null = null
 
   get cacheSize() {
@@ -415,6 +418,14 @@ class TokenProcessor<Theme extends object> {
 
   getParentOrder(parent: string) {
     return this.parentOrders?.get(parent)
+  }
+
+  setParentAncestries(output: object, orders: ParentAncestry[]) {
+    (this.parentAncestries ??= new WeakMap()).set(output, orders)
+  }
+
+  getParentAncestries(output: object) {
+    return this.parentAncestries?.get(output) ?? [[]]
   }
 
   activateRule(rule: Rule<Theme>) {
@@ -832,10 +843,43 @@ class UnoGeneratorInternal<Theme extends object = object> {
 
       const sheetEntries = Array.from(sheet)
       if (sheetEntries.length > 1) {
+        const ancestries = new Map<string, ParentAncestry>()
+        const conflictingOrders = new Set<number>()
+        for (let i = 0; i < sheetEntries.length; i++) {
+          const [parent, items] = sheetEntries[i]
+          for (let j = 0; j < items.length; j++) {
+            const itemAncestries = this.tokenProcessor.getParentAncestries(items[j])
+            for (let k = 0; k < itemAncestries.length; k++) {
+              const orders = itemAncestries[k]
+              const previous = ancestries.get(parent)
+              if (!previous) {
+                // Merge into a copy so cached outputs keep their original metadata.
+                ancestries.set(parent, orders.slice())
+                continue
+              }
+              for (let m = 0; m < orders.length; m++) {
+                if (orders[m] == null)
+                  continue
+                if (previous[m] != null && previous[m] !== orders[m])
+                  conflictingOrders.add(this.tokenProcessor.getParentOrder(parent) ?? 0)
+                else
+                  previous[m] = orders[m]
+              }
+            }
+          }
+        }
+
         sheetEntries.sort((a, b) => {
-          const orderDiff = (this.tokenProcessor.getParentOrder(a[0]) ?? 0) - (this.tokenProcessor.getParentOrder(b[0]) ?? 0)
+          const orderA = this.tokenProcessor.getParentOrder(a[0]) ?? 0
+          const orderDiff = orderA - (this.tokenProcessor.getParentOrder(b[0]) ?? 0)
           if (orderDiff !== 0)
             return orderDiff
+          // Falling back for the entire tied bucket keeps the comparator transitive.
+          const ancestryDiff = conflictingOrders.has(orderA)
+            ? 0
+            : compareParentAncestries(ancestries.get(a[0])!, ancestries.get(b[0])!)
+          if (ancestryDiff !== 0)
+            return ancestryDiff
           if (leftToRight) {
             const depthDiff = parentDepth(a[0]) - parentDepth(b[0])
             if (depthDiff !== 0)
@@ -1718,6 +1762,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
     parsed: ParsedUtil,
     variantHandlers = parsed[4],
     raw = parsed[1],
+    branchState?: { choices: number[], baseSelector: string, result?: SelectorBranchResult },
   ): UtilObject[] {
     if (variantHandlers.length === 0) {
       const obj: UtilObject = {
@@ -1755,7 +1800,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
       return this.config.postprocess.length === 0 ? [obj] : this.runPostprocess(obj)
     }
 
-    const handlers = variantHandlers.length > 1
+    const handlers = !branchState && variantHandlers.length > 1
       ? variantHandlers.slice().sort((a, b) => (a.order || 0) - (b.order || 0))
       : variantHandlers
 
@@ -1778,6 +1823,16 @@ class UnoGeneratorInternal<Theme extends object = object> {
         }
       : input
 
+    let parentOrders: Map<string, number | undefined> | undefined
+    let leftToRightAncestry: ParentAncestry | undefined
+    let splitCursor = 0
+    let branchCounts: number[] | undefined
+    const recordParent = (input: VariantHandlerContext) => {
+      if (input.parent != null)
+        (parentOrders ??= new Map()).set(input.parent, input.parentOrder)
+      return input
+    }
+
     const handler = handlers
       .reduceRight(
         (previous, v) => (input: VariantHandlerContext) => {
@@ -1792,8 +1847,21 @@ class UnoGeneratorInternal<Theme extends object = object> {
           // and its layer: it is applied last by default, in `left-to-right` mode it is applied first
           // so its values are kept over the ones set by the following variants
           const next = (output: VariantHandlerContext) => {
-            if (!leftToRight)
+            const sel = output.selector
+            if (sel && sel !== input.selector && sel.includes(',', sel.startsWith(input.selector) ? input.selector.length : 0)) {
+              const parts = splitSelectorList(sel)
+              if (parts) {
+                const idx = splitCursor++
+                ;(branchCounts ??= [])[idx] = parts.length
+                output = { ...output, selector: parts[branchState?.choices[idx] ?? 0] ?? parts[0] }
+              }
+            }
+            if (!leftToRight) {
+              recordParent(output)
               return previous({ ...output, application })
+            }
+            if (decided.parentOrder && output.parent != null && output.parent !== input.parent)
+              (leftToRightAncestry ??= []).push(output.parentOrder)
             const keep = <K extends keyof typeof defaults>(key: K): VariantHandlerContext[K] => {
               if (!isUtilityVariant(v)) {
                 // a handler injected by the rule sets the default, also when it clears it
@@ -1818,7 +1886,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
             entries,
             selector: selector || input.selector,
             parent: parents[0] || input.parent,
-            parentOrder: parents[1] || base.parentOrder,
+            parentOrder: parents[1] || (leftToRight && decided.parentOrder ? undefined : base.parentOrder),
             layer: v.layer || base.layer,
             sort: v.sort || base.sort,
           }
@@ -1831,14 +1899,15 @@ class UnoGeneratorInternal<Theme extends object = object> {
             }
           }
 
-          return (v.handle ?? defaultVariantHandler)(context, next)
+          return (v.handle ?? defaultVariantHandler)(leftToRight ? context : recordParent(context), next)
         },
         seed,
       )
 
+    const baseSelector = branchState ? branchState.baseSelector : toEscapedSelector(raw)
     const variantContextResult = handler({
       prefix: '',
-      selector: toEscapedSelector(raw),
+      selector: baseSelector,
       pseudo: '',
       entries: parsed[2],
       application,
@@ -1847,6 +1916,23 @@ class UnoGeneratorInternal<Theme extends object = object> {
     const { parent, parentOrder } = variantContextResult
     if (parent != null && parentOrder != null)
       this.tokenProcessor.setParentOrder(parent, parentOrder)
+
+    let ancestry: ParentAncestry = []
+    if (parent != null) {
+      if (leftToRight) {
+        if (leftToRightAncestry)
+          ancestry = leftToRightAncestry
+      }
+      else if (parentOrders) {
+        let prefix = parent
+        let index = prefix.lastIndexOf(' $$ ')
+        while (index !== -1) {
+          prefix = prefix.slice(0, index)
+          ancestry.push(parentOrders.get(prefix))
+          index = prefix.lastIndexOf(' $$ ')
+        }
+      }
+    }
 
     const obj: UtilObject = {
       selector: `${variantContextResult.prefix}${variantContextResult.selector}${variantContextResult.pseudo}`,
@@ -1857,7 +1943,36 @@ class UnoGeneratorInternal<Theme extends object = object> {
       noMerge: variantContextResult.noMerge,
     }
 
-    return this.config.postprocess.length === 0 ? [obj] : this.runPostprocess(obj)
+    if (branchState) {
+      branchState.result = { obj, ancestry, counts: branchCounts ?? [] }
+      return []
+    }
+    if (branchCounts) {
+      return expandSelectorBranches(
+        raw,
+        { obj, ancestry, counts: branchCounts },
+        (choices) => {
+          const state: { choices: number[], baseSelector: string, result?: SelectorBranchResult } = { choices, baseSelector }
+          this.applyVariants(parsed, handlers, raw, state)
+          return state.result!
+        },
+        (combined, combinedAncestry) => {
+          const processed = this.config.postprocess.length === 0 ? [combined] : this.runPostprocess(combined)
+          if (combinedAncestry.length) {
+            for (let i = 0; i < processed.length; i++)
+              this.tokenProcessor.setParentAncestries(processed[i], [processed[i].parent === combined.parent ? combinedAncestry : []])
+          }
+          return processed
+        },
+      )
+    }
+
+    const utilities = this.config.postprocess.length === 0 ? [obj] : this.runPostprocess(obj)
+    if (ancestry.length) {
+      for (let i = 0; i < utilities.length; i++)
+        this.tokenProcessor.setParentAncestries(utilities[i], [utilities[i].parent === parent ? ancestry : []])
+    }
+    return utilities
   }
 
   constructCustomCSS(
@@ -2401,7 +2516,11 @@ class UnoGeneratorInternal<Theme extends object = object> {
           sort: util.sort ?? metaSort,
         }
       }
-      result.push([parsed[0], util.selector, body, util.parent, ruleMeta, detailsContext, util.noMerge])
+      const output: StringifiedUtil<Theme> = [parsed[0], util.selector, body, util.parent, ruleMeta, detailsContext, util.noMerge]
+      const ancestries = this.tokenProcessor.getParentAncestries(util)
+      if (ancestries.length > 1 || ancestries[0].length > 0)
+        this.tokenProcessor.setParentAncestries(output, ancestries)
+      result.push(output)
     }
     return result
   }
@@ -2636,26 +2755,60 @@ class UnoGeneratorInternal<Theme extends object = object> {
       const variants = this.config.variantApplyOrder === 'left-to-right' && shortcutVariants.length
         ? [...item[4].filter(h => !isUtilityVariant(h)), ...shortcutVariants, ...item[4].filter(isUtilityVariant)]
         : [...item[4], ...shortcutVariants]
-      for (const { selector, entries, parent, sort, noMerge, layer } of this.applyVariants(item, variants, raw)) {
+      for (const util of this.applyVariants(item, variants, raw)) {
+        const { selector, entries, parent, sort, noMerge, layer } = util
         // find existing layer and merge
         const selectorMap = layerMap.getFallback(layer ?? meta.layer, new TwoKeyMap())
         // find existing selector/mediaQuery pair and merge
         const mapItem = selectorMap.getFallback(selector, parent, [[], item[0]])
+        const utilAncestries = this.tokenProcessor.getParentAncestries(util)
+        if (mapItem[0].length || utilAncestries.length > 1 || utilAncestries[0].length > 0) {
+          this.tokenProcessor.setParentAncestries(mapItem, [
+            ...(mapItem[0].length ? this.tokenProcessor.getParentAncestries(mapItem) : []),
+            ...utilAncestries,
+          ])
+        }
         // add entries
         mapItem[0].push([entries, !!(noMerge ?? item[3]?.noMerge), sort ?? 0])
       }
     }
+
+    // A block takes the index of its lowest utility, so `active:scale` could place `.btn:active`
+    // before `.btn:hover`. Keep the blocks of one parent in variant sort order, as for the same
+    // utilities used directly, by raising a block to the index of the block before it.
+    for (const selectorMap of layerMap.values()) {
+      const blocksByParent = new BetterMap<string | undefined, { block: [unknown, number], sort: number }[]>()
+      selectorMap.map((block, _, parent) => blocksByParent.getFallback(parent, []).push({
+        block,
+        sort: Math.max(...block[0].map(([, , sort]) => sort)),
+      }))
+      for (const blocks of blocksByParent.values()) {
+        let index = Number.NEGATIVE_INFINITY
+        blocks
+          .sort((a, b) => a.sort - b.sort || (a.block[1] < b.block[1] ? -1 : a.block[1] > b.block[1] ? 1 : 0))
+          .forEach(({ block }) => {
+            block[1] = index = Math.max(block[1], index)
+          })
+      }
+    }
+
     return rawStringifiedUtil.concat(layerMap
       .flatMap((selectorMap, layer) =>
         selectorMap
-          .map(([e, index], selector, joinedParents) => {
+          .map((item, selector, joinedParents) => {
+            const [e, index] = item
+            const itemAncestries = this.tokenProcessor.getParentAncestries(item)
             const stringify = (flatten: boolean, noMerge: boolean, entrySortPair: [CSSEntries, number][]): (StringifiedUtil<Theme> | undefined)[] => {
               const maxSort = Math.max(...entrySortPair.map(e => e[1]))
               const entriesList = entrySortPair.map(e => e[0])
               return (flatten ? [entriesList.flat(1)] : entriesList).map((entries: CSSEntries): StringifiedUtil<Theme> | undefined => {
                 const body = entriesToCss(entries)
-                if (body)
-                  return [index, selector, body, joinedParents, { ...meta, noMerge, sort: maxSort, layer }, context, undefined]
+                if (body) {
+                  const output: StringifiedUtil<Theme> = [index, selector, body, joinedParents, { ...meta, noMerge, sort: maxSort, layer }, context, undefined]
+                  if (itemAncestries.length > 1 || itemAncestries[0].length > 0)
+                    this.tokenProcessor.setParentAncestries(output, itemAncestries)
+                  return output
+                }
                 return undefined
               })
             }
@@ -2712,7 +2865,111 @@ export function hasScopePlaceholder(css: string) {
 function applyScope(css: string, scope?: string) {
   if (css.includes('$$') && hasScopePlaceholder(css))
     return css.replace(regexScopePlaceholder, scope ? ` ${scope} ` : ' ')
-  return scope ? `${scope} ${css}` : css
+  if (!scope)
+    return css
+  const parts = splitSelectorList(css)
+  return parts ? parts.map(s => `${scope} ${s}`).join(',') : `${scope} ${css}`
+}
+
+interface SelectorBranchResult {
+  obj: UtilObject
+  ancestry: ParentAncestry
+  counts: number[]
+}
+
+function expandSelectorBranches(
+  raw: string,
+  first: SelectorBranchResult,
+  runBranch: (choices: number[]) => SelectorBranchResult,
+  finalize: (obj: UtilObject, ancestry: ParentAncestry) => UtilObject[],
+): UtilObject[] {
+  const collected = [first]
+  const explore = (prefix: number[], counts: number[]) => {
+    for (let i = counts.length - 1; i >= prefix.length; i--) {
+      for (let c = 1; c < counts[i]; c++) {
+        if (collected.length >= 500)
+          throw new Error(`Too many selector branches generated for "${raw}"`)
+        const choices = prefix.slice()
+        while (choices.length < i)
+          choices.push(0)
+        choices.push(c)
+        const res = runBranch(choices)
+        collected.push(res)
+        if (res.counts.length > choices.length)
+          explore(choices, res.counts)
+      }
+    }
+  }
+  explore([], first.counts)
+
+  // Recombine branches with identical metadata and declarations into comma-separated selectors.
+  const groups: { obj: UtilObject, selectors: string[], ancestry: ParentAncestry, css?: string }[] = []
+  for (const { obj, ancestry } of collected) {
+    const match = groups.find(g =>
+      g.obj.parent === obj.parent && g.obj.layer === obj.layer && g.obj.sort === obj.sort && g.obj.noMerge === obj.noMerge
+      && g.ancestry.length === ancestry.length && g.ancestry.every((v, i) => v === ancestry[i])
+      && (g.obj.entries === obj.entries || (g.css ??= entriesToCss(g.obj.entries)) === entriesToCss(obj.entries)),
+    )
+    if (match)
+      match.selectors.push(obj.selector)
+    else
+      groups.push({ obj, selectors: [obj.selector], ancestry })
+  }
+
+  const utilities: UtilObject[] = []
+  for (const { obj, selectors, ancestry } of groups)
+    utilities.push(...finalize(selectors.length === 1 ? obj : { ...obj, selector: selectors.join(',') }, ancestry))
+  return utilities
+}
+
+function splitSelectorList(selector: string): string[] | undefined {
+  if (!selector.includes(','))
+    return undefined
+  let paren = 0
+  let bracket = 0
+  let quote = 0
+  let start = 0
+  let parts: string[] | undefined
+  for (let i = 0; i < selector.length; i++) {
+    const ch = selector.charCodeAt(i)
+    if (ch === 92 /* \ */) {
+      i++
+    }
+    else if (quote) {
+      if (ch === quote)
+        quote = 0
+    }
+    else if (ch === 39 /* ' */ || ch === 34 /* " */) {
+      quote = ch
+    }
+    else if (ch === 40 /* ( */) {
+      paren++
+    }
+    else if (ch === 41 /* ) */ && paren > 0) {
+      paren--
+    }
+    else if (ch === 91 /* [ */) {
+      bracket++
+    }
+    else if (ch === 93 /* ] */ && bracket > 0) {
+      bracket--
+    }
+    else if (ch === 44 /* , */ && !paren && !bracket) {
+      const part = selector.slice(start, i).trim()
+      if (!part)
+        return undefined
+      parts ??= []
+      parts.push(part)
+      start = i + 1
+    }
+  }
+  if (!parts)
+    return undefined
+  const last = selector.slice(start).trim()
+  if (!last)
+    return undefined
+  parts.push(last)
+  return parts
 }
 
 function wrapWithParent(parent: string, css: string, nl = '') {
@@ -2730,4 +2987,13 @@ export function toEscapedSelector(raw: string) {
 
 function defaultVariantHandler(input: VariantHandlerContext, next: (input: VariantHandlerContext) => VariantHandlerContext) {
   return next(input)
+}
+
+function compareParentAncestries(left: ParentAncestry, right: ParentAncestry) {
+  for (let i = 0; i < Math.max(left.length, right.length); i++) {
+    const order = (left[i] ?? 0) - (right[i] ?? 0)
+    if (order)
+      return order
+  }
+  return 0
 }

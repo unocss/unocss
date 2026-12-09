@@ -23,7 +23,8 @@ Source anchors identify assertion blocks. They do not measure assertion quality 
 The upstream groups include directional forms, compound variants, sorting, and configuration cases.
 Related groups can share a parameterized assertion block. No group is omitted because Wind4 does not support it.
 Skipped Wind4 tests retain their assertions. Their Tailwind reference checks remain active.
-The focused suite has 759 passing tests and 36 skipped Wind4 contracts.
+Rejected-utility cases require that both compilers emit no declarations for values that Tailwind rejects.
+The focused suite has 818 passing tests and 25 skipped Wind4 contracts.
 
 ## Coverage matrix
 
@@ -39,7 +40,7 @@ The focused suite has 759 passing tests and 36 skipped Wind4 contracts.
 
 The utility table adds documented capabilities beyond the upstream group names.
 These include background attachment, mask mode/type/composite/repeat, backface visibility, and transform style.
-Filter cases include each filter function and its backdrop form. Drop-shadow color replacement has an explicit gap test.
+Filter cases include each filter function and its backdrop form. Drop-shadow color replacement has an active test.
 Container cases cover minimum width, maximum width with a theme key or an arbitrary value, named containers, and a stacked range.
 Background cases cover an angular linear gradient, radial mode, and an angular conic gradient with three explicit color stops.
 These cases do not cover every background utility or gradient modifier.
@@ -55,24 +56,19 @@ The `matchVariant` test creates a fresh compiler for each input order and compar
 
 These are observed differences, not inferred from unmatched tokens alone.
 Each skipped case has an active Tailwind reference test with the same expected behavior.
-No implementation changes are part of this suite.
 
-| Kind                           | Cases                                                             | Reason                                                                                                                                  |
-| ------------------------------ | ----------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Missing utility                | `font-features-["smcp"]`                                          | Wind4 does not emit `font-feature-settings` for this utility. An arbitrary CSS property remains available.                              |
-| Syntax difference              | `scroll-ms`, `scroll-me`, `scroll-ps`, `scroll-pe`                | Wind4 uses `scroll-mis`, `scroll-mie`, `scroll-pis`, and `scroll-pie`. Active tests cover those equivalents.                            |
-| Syntax difference              | `only:flex`                                                       | Wind4 uses `only-child` instead of Tailwind's `only` alias.                                                                             |
-| Boundary difference            | `max-[900px]`                                                     | Wind4 includes 900px through `max-width`. Tailwind excludes it through `width < 900px`.                                                 |
-| Missing composition utilities  | `translate-3d`, `scale-3d`                                        | Wind4 does not emit the three-axis consumer. Individual axis utilities have active tests.                                               |
-| Pseudo-element difference      | `before:flex`, `after:flex`                                       | Wind4 does not insert default content. Explicit content has active tests.                                                               |
-| Hover difference               | `hover:flex`                                                      | Default Wind4 does not add Tailwind's `(hover: hover)` guard. Selector tests alone do not cover this behavior.                          |
-| Intentional default difference | `dark:flex`                                                       | Wind4 defaults to class-based dark mode. An active test covers its `dark: 'media'` option.                                              |
-| Color replacement gap          | Arbitrary colored drop-shadow                                     | Wind4 retains `black` outside the color override variable instead of using it as the fallback.                                          |
-| Theme difference               | Bare `border`, `divide-x`, `divide-y` with a custom default width | Wind4 uses 1px instead of the Tailwind default-border-width theme value.                                                                |
-| Direction difference           | `divide-x`                                                        | Wind4 uses physical left/right borders. Tailwind uses logical inline borders. This matters in right-to-left layouts.                    |
-| Enhancement difference         | Divide color with alpha                                           | Wind4 drops the `oklab` supports branch and retains the `srgb` fallback. This test does not claim a visible difference for every color. |
-| Ordering difference            | Mixed-unit minimum breakpoints                                    | Wind4 and Tailwind sort the tested `px` and `rem` breakpoints differently.                                                              |
-| CSS-first architecture         | 16 directive/function cases                                       | Uno does not implement these exact Tailwind CSS-first contracts through transformer-directives. See below.                              |
+| Kind                           | Cases                                                             | Reason                                                                                                               |
+| ------------------------------ | ----------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Boundary difference            | `max-[900px]`                                                     | Wind4 includes 900px through `max-width`. Tailwind excludes it through `width < 900px`.                              |
+| Pseudo-element difference      | `before:flex`, `after:flex`                                       | Wind4 does not insert default content. Explicit content has active tests.                                            |
+| Hover difference               | `hover:flex`                                                      | Default Wind4 does not add Tailwind's `(hover: hover)` guard. Selector tests alone do not cover this behavior.       |
+| Intentional default difference | `dark:flex`                                                       | Wind4 defaults to class-based dark mode. An active test covers its `dark: 'media'` option.                           |
+| Theme difference               | Bare `border`, `divide-x`, `divide-y` with a custom default width | Wind4 uses 1px instead of the Tailwind default-border-width theme value.                                             |
+| Direction difference           | `divide-x`                                                        | Wind4 uses physical left/right borders. Tailwind uses logical inline borders. This matters in right-to-left layouts. |
+| CSS-first architecture         | 16 directive/function cases                                       | Uno does not implement these exact Tailwind CSS-first contracts through transformer-directives. See below.           |
+
+Wind4 orders arbitrary `min-[...]` and `max-[...]` breakpoints by value, with 1rem as 16px. Tailwind sorts by unit first.
+The two orders differ when an arbitrary `px` size is compared with a `rem` theme breakpoint, for example `min-[1000px]` and `md`.
 
 The CSS-first skips cover `@import`, `@reference`, `@theme` and its inline/static modes, `@utility`, functional utilities, `--modifier()`, `@variant`, `@custom-variant`, `@source inline`, `--spacing()`, `--alpha()`, `@config`, `@plugin`, and `matchVariant`.
 They describe compiler syntax, not missing CSS properties.
@@ -87,6 +83,8 @@ File discovery through `@source` is tested as Tailwind compiler metadata. Uno's 
 The suite does not require complete CSS text equality.
 It permits explicit equivalent spellings such as `auto` versus `1 1 auto`, slash whitespace, and `currentColor` case.
 It also permits `top left` versus `0 0`, and equivalent minimum-width media syntax.
+Wind4 resolves values through shared handlers, so it accepts some candidates that Tailwind rejects, such as `lh` on every size and spacing utility (`w-lh`, `p-lh`) and decimal `flex-2.5`.
+`test/preset-wind4.test.ts` covers these forms.
 
 Separate assertions cover known output forms instead of replacing all variable names or evaluating CSS.
 Examples include `--tw-*` versus `--un-*`, `--color-*` versus `--colors-*`, URL variables, animation variables, and transition shorthands.

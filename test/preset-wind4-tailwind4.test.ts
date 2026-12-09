@@ -1,7 +1,7 @@
 import { escapeSelector } from '@unocss/core'
 import { describe, expect, it } from 'vitest'
 import { utilityContracts } from './assets/wind4-tailwind4-utilities'
-import { utilityGaps, variantContracts, variantGaps } from './assets/wind4-tailwind4-variants'
+import { variantContracts, variantGaps } from './assets/wind4-tailwind4-variants'
 
 import { declarationPaths, declarations, generate } from './utils/wind4-tailwind4'
 
@@ -57,6 +57,10 @@ describe('wind4 / Tailwind 4.3.3 capability contracts', () => {
     ['flex', 'grow', 'flex-grow', '1'],
     ['flex', 'items-center', 'align-items', 'center'],
     ['flex', 'justify-between', 'justify-content', 'space-between'],
+    ['flex', 'flex-0', 'flex', '0'],
+    ['flex', 'flex-2', 'flex', '2'],
+    ['flex', 'flex-12', 'flex', '12'],
+    ['flex', 'flex-13', 'flex', '13'],
     ['grid', 'grid', 'display', 'grid'],
     ['grid', 'grid-flow-col', 'grid-auto-flow', 'column'],
     ['grid', 'grid-cols-[200px_1fr]', 'grid-template-columns', '200px 1fr'],
@@ -67,12 +71,21 @@ describe('wind4 / Tailwind 4.3.3 capability contracts', () => {
     ['size', 'w-[37px]', 'width', '37px'],
     ['size', 'min-h-dvh', 'min-height', '100dvh'],
     ['size', 'max-w-none', 'max-width', 'none'],
+    ['size', 'h-lh', 'height', '1lh'],
+    ['size', 'min-h-lh', 'min-height', '1lh'],
+    ['size', 'max-h-lh', 'max-height', '1lh'],
+    ['size', 'block-lh', 'block-size', '1lh'],
+    ['size', 'min-block-lh', 'min-block-size', '1lh'],
+    ['size', 'max-block-lh', 'max-block-size', '1lh'],
     ['typography', 'text-center', 'text-align', 'center'],
     ['typography', 'italic', 'font-style', 'italic'],
     ['typography', 'uppercase', 'text-transform', 'uppercase'],
     ['typography', 'underline', 'text-decoration-line', 'underline'],
     ['typography', 'whitespace-pre-wrap', 'white-space', 'pre-wrap'],
     ['typography', 'text-[length:19px]', 'font-size', '19px'],
+    ['typography', 'font-stretch-50%', 'font-stretch', '50%'],
+    ['typography', 'font-stretch-125%', 'font-stretch', '125%'],
+    ['typography', 'font-stretch-200%', 'font-stretch', '200%'],
     ['background', 'bg-fixed', 'background-attachment', 'fixed'],
     ['background', 'bg-cover', 'background-size', 'cover'],
     ['background', 'bg-clip-text', 'background-clip', 'text'],
@@ -95,10 +108,14 @@ describe('wind4 / Tailwind 4.3.3 capability contracts', () => {
     ['svg', 'stroke-[3]', 'stroke-width', '3'],
     ['arbitrary property', '[--custom:13px]', '--custom', '13px'],
     ['variable shorthand', 'w-(--custom)', 'width', 'var(--custom)'],
+    ['variable shorthand', 'text-(length:--custom)', 'font-size', 'var(--custom)'],
+    ['variable shorthand', 'text-(color:--custom)', 'color', 'var(--custom)'],
+    ['variable shorthand', 'border-(length:--custom)', 'border-width', 'var(--custom)'],
+    ['variable shorthand', 'bg-(image:--custom)', 'background-image', 'var(--custom)'],
+    ['variable shorthand', 'bg-(length:--custom)', 'background-size', 'var(--custom)'],
   ])('%s: %s', (_family, candidate, property, value) => {
     for (const engine of ['tailwind', 'wind'] as const) {
-      const reason = engine === 'wind' ? utilityGaps[candidate] : undefined
-      it.skipIf(Boolean(reason))(`${engine}: ${reason ?? 'declaration contract'}`, async () => {
+      it(`${engine}: declaration contract`, async () => {
         const output = await generate(candidate)
         const actual = declarations(output[engine], candidate)[property]
         if (typeof value === 'string')
@@ -110,6 +127,19 @@ describe('wind4 / Tailwind 4.3.3 capability contracts', () => {
   })
 
   describe.each([
+    '-flex-2',
+    'font-stretch-49%',
+    'font-stretch-201%',
+    'font-stretch-50.5%',
+    'font-stretch-60',
+  ])('rejected utility: %s', (candidate) => {
+    it.each(['tailwind', 'wind'] as const)('%s emits no declarations', async (engine) => {
+      const output = await generate(candidate)
+      expect(declarations(output[engine], candidate)).toEqual({})
+    })
+  })
+
+  describe.each([
     ...variantContracts,
     ['focus:flex', /:focus/],
     ['focus-visible:flex', /:focus-visible/],
@@ -118,6 +148,7 @@ describe('wind4 / Tailwind 4.3.3 capability contracts', () => {
     ['has-[input]:flex', /:has\((?:input|:is\(input\))\)/],
     ['aria-checked:flex', /\[aria-checked=["']?true["']?\]/],
     ['data-[state=open]:flex', /\[data-state=["']?open["']?\]/],
+    ['data-active:flex', /^&\[data-active\]$/],
     groupHoverContract,
     ['peer-checked:flex', /\.peer.*:checked.*~/],
     ['[&>span]:flex', />\s*span/],
