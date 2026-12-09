@@ -17,12 +17,34 @@ const lastAppendedSegments = new WeakMap<object, { prefix: string, segment: stri
 /**
  * Note: the order of following pseudo classes will affect the order of generated css.
  *
- * Reference: https://github.com/tailwindlabs/tailwindcss/blob/main/src/corePlugins.js#L83
+ * Reference: https://github.com/tailwindlabs/tailwindcss/blob/v4.3.3/packages/tailwindcss/src/variants.ts#L673-L773
  */
 export const PseudoClasses: Record<string, string> = Object.fromEntries([
-  // pseudo elements part 1
+  // pseudo elements, which Tailwind registers before the pseudo classes; `marker` and `selection`
+  // are matched by `pseudo:multi` and only borrow their position here, for the sort
   ['first-letter', '::first-letter'],
   ['first-line', '::first-line'],
+  ['marker', '::marker'],
+  ['selection', '::selection'],
+  ['file', '::file-selector-button'],
+  ['placeholder', '::placeholder'],
+  ['details-content', '::details-content'],
+  ['before', '::before'],
+  ['after', '::after'],
+
+  // A pseudo class is sorted by its position in this list, so the list follows the order Tailwind
+  // emits them in: the tree-structural classes first, then the location/form ones, then the
+  // interactions, then the ones taking an `an+b` argument.
+  // tree-structural
+  ['first', ':first-child'],
+  ['last', ':last-child'],
+  ['only', ':only-child'],
+  'only-child',
+  ['odd', ':nth-child(odd)'],
+  ['even', ':nth-child(even)'],
+  'first-of-type',
+  'last-of-type',
+  'only-of-type',
 
   // location
   'any-link',
@@ -61,32 +83,18 @@ export const PseudoClasses: Record<string, string> = Object.fromEntries([
   'disabled',
   'popover-open',
 
-  // tree-structural
-  'root',
-  'empty',
-  ['even-of-type', ':nth-of-type(even)'],
-  ['even', ':nth-child(even)'],
-  ['odd-of-type', ':nth-of-type(odd)'],
-  ['odd', ':nth-child(odd)'],
+  // functional tree-structural
   ['nth', `:nth-child(${PseudoPlaceholder})`],
   ['nth-last', `:nth-last-child(${PseudoPlaceholder})`],
-  ['nth-last-of-type', `:nth-last-of-type(${PseudoPlaceholder})`],
+  ['even-of-type', ':nth-of-type(even)'],
+  ['odd-of-type', ':nth-of-type(odd)'],
   ['nth-of-type', `:nth-of-type(${PseudoPlaceholder})`],
-  'first-of-type',
-  ['first', ':first-child'],
-  'last-of-type',
-  ['last', ':last-child'],
-  ['only', ':only-child'],
-  'only-child',
-  'only-of-type',
+  ['nth-last-of-type', `:nth-last-of-type(${PseudoPlaceholder})`],
 
-  // pseudo elements part 2
+  'root',
+
+  // pseudo elements without a counterpart in Tailwind's registry
   ['backdrop-element', '::backdrop'],
-  ['placeholder', '::placeholder'],
-  ['before', '::before'],
-  ['after', '::after'],
-  ['file', '::file-selector-button'],
-  ['details-content', '::details-content'],
 ].map(key => Array.isArray(key) ? key : [key, `:${key}`]))
 
 export const PseudoClassesKeys = Object.keys(PseudoClasses)
@@ -101,8 +109,14 @@ export const PseudoClassesColonKeys = Object.keys(PseudoClassesColon)
 // and hoist the rule above utilities that carry no sort at all.
 function getPseudoSortIndex(name: string): number | undefined {
   let index = PseudoClassesKeys.indexOf(name)
-  if (index === -1)
+  if (index === -1) {
+    if (name in PseudoClassesColon) {
+      // only `backdrop` reaches this: the colon table keeps a `-` separator from turning
+      // `backdrop-blur` into a variant, and Tailwind sorts it right after `placeholder`
+      return PseudoClassesKeys.indexOf('placeholder') + 0.5
+    }
     index = PseudoClassesColonKeys.indexOf(name)
+  }
   return index === -1 ? undefined : index
 }
 
@@ -113,9 +127,14 @@ export const PseudoClassFunctions = [
   'has',
 ]
 
+// Tailwind emits these four as one block ahead of the other pseudo elements, so they share a
+// variant that is registered before `pseudo` and are ordered by their position in the list above.
+// `marker` and `selection` also apply to descendants, which is why every entry is a list.
 export const PseudoClassesMulti: Record<string, string[]> = Object.fromEntries([
-  ['selection', ['::selection', ' *::selection']],
+  ['first-letter', ['::first-letter']],
+  ['first-line', ['::first-line']],
   ['marker', ['::marker', ' *::marker']],
+  ['selection', ['::selection', ' *::selection']],
 ])
 
 export const PseudoClassesStr = Object.entries(PseudoClasses)
@@ -143,6 +162,7 @@ export const excludedPseudo = [
 ]
 
 export const PseudoClassesAndElementsStr = Object.entries(PseudoClasses)
+  .filter(([key]) => !(key in PseudoClassesMulti))
   .map(([key]) => key)
   .sort((a, b) => b.length - a.length)
   .join('|')
@@ -305,6 +325,33 @@ export function createPseudoClassesAndElements<T extends object = object>(utils:
 
   return [
     {
+      name: 'pseudo:multi',
+      matchHint: { requiresSeparator: true },
+      match(input, ctx) {
+        if (!PseudoClassesMultiRE) {
+          PseudoClassesMultiRE = new RegExp(`^(${PseudoClassesMultiStr})(?:${ctx.generator.config.separators.join('|')})`)
+        }
+
+        const match = input.match(PseudoClassesMultiRE)
+        if (match) {
+          const pseudos = PseudoClassesMulti[match[1]]
+          const sort = getPseudoSortIndex(match[1])
+          return pseudos.map((pseudo) => {
+            return {
+              matcher: input.slice(match[0].length),
+              handle: (input, next) => next({
+                ...input,
+                pseudo: `${input.pseudo}${pseudo}`,
+                sort,
+              }),
+            }
+          })
+        }
+      },
+      multiPass: false,
+      autocomplete: `(${PseudoClassesMultiStr}):`,
+    },
+    {
       name: 'pseudo',
       matchHint: { requiresSeparator: true },
       match(input, ctx) {
@@ -357,31 +404,6 @@ export function createPseudoClassesAndElements<T extends object = object>(utils:
       },
       multiPass: true,
       autocomplete: `(${PseudoClassesAndElementsStr}|${PseudoClassesAndElementsColonStr}):`,
-    },
-    {
-      name: 'pseudo:multi',
-      matchHint: { requiresSeparator: true },
-      match(input, ctx) {
-        if (!PseudoClassesMultiRE) {
-          PseudoClassesMultiRE = new RegExp(`^(${PseudoClassesMultiStr})(?:${ctx.generator.config.separators.join('|')})`)
-        }
-
-        const match = input.match(PseudoClassesMultiRE)
-        if (match) {
-          const pseudos = PseudoClassesMulti[match[1]]
-          return pseudos.map((pseudo) => {
-            return {
-              matcher: input.slice(match[0].length),
-              handle: (input, next) => next({
-                ...input,
-                pseudo: `${input.pseudo}${pseudo}`,
-              }),
-            }
-          })
-        }
-      },
-      multiPass: false,
-      autocomplete: `(${PseudoClassesMultiStr}):`,
     },
   ]
 }

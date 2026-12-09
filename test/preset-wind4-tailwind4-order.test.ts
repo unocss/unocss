@@ -2,7 +2,7 @@ import { escapeSelector } from '@unocss/core'
 import { describe, expect, it } from 'vitest'
 import { generate } from './utils/wind4-tailwind4'
 
-export const orderContracts: [family: string, candidates: string[]][] = [
+export const orderContracts: [family: string, candidates: string[], options?: { mergeSelectors?: boolean }][] = [
   ['group-hover group-focus sorting', ['group-focus:flex', 'group-hover:flex']],
   ['sorting stacked min-* and max-* variants', ['min-[700px]:max-[900px]:flex', 'min-[500px]:max-[800px]:flex']],
   ['stacked min-* and max-* variants should come after unprefixed variants', ['min-[500px]:max-[900px]:flex', 'sm:flex', 'flex']],
@@ -35,13 +35,71 @@ export const orderContracts: [family: string, candidates: string[]][] = [
   // one value each, so that `mergeSelectors` cannot merge the rules into one selector list
   ['selector variant registration order', ['*:p-1', '**:p-2', 'group-hover:p-3', 'hover:p-4', 'focus:p-5', 'active:p-6', 'disabled:p-7', 'rtl:p-8', 'dark:p-9']],
   ['at-rule variant registration order', ['supports-[display:grid]:p-1', 'motion-reduce:p-1', 'sm:p-1', 'md:p-1', 'print:p-1']],
+  // a pseudo class sorts by its position in `PseudoClasses`, which follows Tailwind's order;
+  // one utility for all of them, and no merging, so the rule index cannot decide the order
+  ['pseudo class registration order', [
+    // pseudo elements come first in Tailwind's registry
+    'first-letter:flex',
+    'first-line:flex',
+    'marker:flex',
+    'selection:flex',
+    'file:flex',
+    'placeholder:flex',
+    'backdrop:flex',
+    'details-content:flex',
+    'before:flex',
+    'after:flex',
+    // tree-structural
+    'first:flex',
+    'last:flex',
+    'only:flex',
+    'odd:flex',
+    'even:flex',
+    'first-of-type:flex',
+    'last-of-type:flex',
+    'only-of-type:flex',
+    // location
+    'visited:flex',
+    'target:flex',
+    'open:flex',
+    // forms
+    'default:flex',
+    'checked:flex',
+    'indeterminate:flex',
+    'placeholder-shown:flex',
+    'autofill:flex',
+    'optional:flex',
+    'required:flex',
+    'valid:flex',
+    'invalid:flex',
+    'user-valid:flex',
+    'user-invalid:flex',
+    'in-range:flex',
+    'out-of-range:flex',
+    'read-only:flex',
+    'empty:flex',
+    // interactions
+    'focus-within:flex',
+    'hover:flex',
+    'focus:flex',
+    'focus-visible:flex',
+    'active:flex',
+    'enabled:flex',
+    'disabled:flex',
+    // functional tree-structural
+    'nth-[2n+1]:flex',
+    'nth-last-[2n+1]:flex',
+    'nth-of-type-[2n+1]:flex',
+    'nth-last-of-type-[2n+1]:flex',
+    'flex',
+  ], { mergeSelectors: false }],
 ]
 
-describe.each(orderContracts)('variant ordering: %s', (_family, candidates) => {
+describe.each(orderContracts)('variant ordering: %s', (_family, candidates, options) => {
   for (const engine of ['tailwind', 'wind'] as const) {
     it(`${engine}: candidate order is independent of input order`, async () => {
-      const forward = await generate(candidates)
-      const reversed = await generate([...candidates].reverse())
+      const forward = await generate(candidates, options)
+      const reversed = await generate([...candidates].reverse(), options)
       const orders: string[][] = []
       for (const root of [forward.tailwind, forward[engine], reversed[engine]]) {
         const css = root.toString()

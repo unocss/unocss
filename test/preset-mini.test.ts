@@ -165,9 +165,9 @@ describe('preset-mini', () => {
       .min-h-svh{min-height:100svh;}
       .data-\\[foo\\=x\\]\\:data-\\[bar\\=y\\]\\:text-green-600[data-bar=y][data-foo=x],
       .data-\\[foo\\=x\\]\\:text-green-600[data-foo=x]{--un-text-opacity:1;color:rgb(22 163 74 / var(--un-text-opacity));}
-      .hover\\:placeholder-op90:hover::placeholder{opacity:0.9;}
       .placeholder-op90::placeholder{opacity:0.9;}
       .placeholder-opacity-10::placeholder{opacity:0.1;}
+      .hover\\:placeholder-op90:hover::placeholder{opacity:0.9;}
       @supports (container-type:inline-size) and ( not (display:grid)){
       .supports-\\[\\(container-type\\:inline-size\\)and\\(not\\(display\\:grid\\)\\)\\]\\:block{display:block;}
       }
