@@ -72,8 +72,23 @@ export async function sortRules(rules: string, uno: UnoGenerator) {
 
   const propertyIndex = uno.getPropertyIndex()
   const variantOrder = !!uno.config.variantOrder
+  // an utility may emit several rules: a colour or a gradient also registers its `@property` in
+  // the `properties` layer, and a keyframes rule is raw CSS with no sort key. The position a
+  // browser applies is the one of the selector rule in the default layer, so that is the rule a
+  // class name maps to.
+  const representative = (utils: StringifiedUtil[]) => {
+    let first: StringifiedUtil | undefined
+    for (const util of utils) {
+      if ((util[4]?.layer || LAYER_DEFAULT) !== LAYER_DEFAULT)
+        continue
+      if (uno.getSortKey(util))
+        return util
+      first ??= util
+    }
+    return first ?? utils[0]
+  }
   let sorted = parsed
-    .map(({ token, utils }) => [utils[0], token] as const)
+    .map(({ token, utils }) => [representative(utils), token] as const)
     .sort((a, b) => {
       const rankDiff = rank(a[0]) - rank(b[0])
       if (rankDiff !== 0)
