@@ -1762,6 +1762,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
     parsed: ParsedUtil,
     variantHandlers = parsed[4],
     raw = parsed[1],
+    branchState?: { choices: number[], baseSelector: string, result?: SelectorBranchResult },
   ): UtilObject[] {
     if (variantHandlers.length === 0) {
       const obj: UtilObject = {
@@ -1799,7 +1800,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
       return this.config.postprocess.length === 0 ? [obj] : this.runPostprocess(obj)
     }
 
-    const handlers = variantHandlers.length > 1
+    const handlers = !branchState && variantHandlers.length > 1
       ? variantHandlers.slice().sort((a, b) => (a.order || 0) - (b.order || 0))
       : variantHandlers
 
@@ -1822,11 +1823,13 @@ class UnoGeneratorInternal<Theme extends object = object> {
         }
       : input
 
-    const parentOrders = new Map<string, number | undefined>()
-    const leftToRightAncestry: ParentAncestry = []
+    let parentOrders: Map<string, number | undefined> | undefined
+    let leftToRightAncestry: ParentAncestry | undefined
+    let splitCursor = 0
+    let branchCounts: number[] | undefined
     const recordParent = (input: VariantHandlerContext) => {
       if (input.parent != null)
-        parentOrders.set(input.parent, input.parentOrder)
+        (parentOrders ??= new Map()).set(input.parent, input.parentOrder)
       return input
     }
 
@@ -1844,12 +1847,21 @@ class UnoGeneratorInternal<Theme extends object = object> {
           // and its layer: it is applied last by default, in `left-to-right` mode it is applied first
           // so its values are kept over the ones set by the following variants
           const next = (output: VariantHandlerContext) => {
+            const sel = output.selector
+            if (sel && sel !== input.selector && sel.includes(',', sel.startsWith(input.selector) ? input.selector.length : 0)) {
+              const parts = splitSelectorList(sel)
+              if (parts) {
+                const idx = splitCursor++
+                ;(branchCounts ??= [])[idx] = parts.length
+                output = { ...output, selector: parts[branchState?.choices[idx] ?? 0] ?? parts[0] }
+              }
+            }
             if (!leftToRight) {
               recordParent(output)
               return previous({ ...output, application })
             }
             if (decided.parentOrder && output.parent != null && output.parent !== input.parent)
-              leftToRightAncestry.push(output.parentOrder)
+              (leftToRightAncestry ??= []).push(output.parentOrder)
             const keep = <K extends keyof typeof defaults>(key: K): VariantHandlerContext[K] => {
               if (!isUtilityVariant(v)) {
                 // a handler injected by the rule sets the default, also when it clears it
@@ -1892,9 +1904,10 @@ class UnoGeneratorInternal<Theme extends object = object> {
         seed,
       )
 
+    const baseSelector = branchState ? branchState.baseSelector : toEscapedSelector(raw)
     const variantContextResult = handler({
       prefix: '',
-      selector: toEscapedSelector(raw),
+      selector: baseSelector,
       pseudo: '',
       entries: parsed[2],
       application,
@@ -1904,12 +1917,13 @@ class UnoGeneratorInternal<Theme extends object = object> {
     if (parent != null && parentOrder != null)
       this.tokenProcessor.setParentOrder(parent, parentOrder)
 
-    const ancestry: ParentAncestry = []
+    let ancestry: ParentAncestry = []
     if (parent != null) {
       if (leftToRight) {
-        ancestry.push(...leftToRightAncestry)
+        if (leftToRightAncestry)
+          ancestry = leftToRightAncestry
       }
-      else {
+      else if (parentOrders) {
         let prefix = parent
         let index = prefix.lastIndexOf(' $$ ')
         while (index !== -1) {
@@ -1927,6 +1941,30 @@ class UnoGeneratorInternal<Theme extends object = object> {
       layer: variantContextResult.layer,
       sort: variantContextResult.sort,
       noMerge: variantContextResult.noMerge,
+    }
+
+    if (branchState) {
+      branchState.result = { obj, ancestry, counts: branchCounts ?? [] }
+      return []
+    }
+    if (branchCounts) {
+      return expandSelectorBranches(
+        raw,
+        { obj, ancestry, counts: branchCounts },
+        (choices) => {
+          const state: { choices: number[], baseSelector: string, result?: SelectorBranchResult } = { choices, baseSelector }
+          this.applyVariants(parsed, handlers, raw, state)
+          return state.result!
+        },
+        (combined, combinedAncestry) => {
+          const processed = this.config.postprocess.length === 0 ? [combined] : this.runPostprocess(combined)
+          if (combinedAncestry.length) {
+            for (let i = 0; i < processed.length; i++)
+              this.tokenProcessor.setParentAncestries(processed[i], [processed[i].parent === combined.parent ? combinedAncestry : []])
+          }
+          return processed
+        },
+      )
     }
 
     const utilities = this.config.postprocess.length === 0 ? [obj] : this.runPostprocess(obj)
@@ -2827,7 +2865,111 @@ export function hasScopePlaceholder(css: string) {
 function applyScope(css: string, scope?: string) {
   if (css.includes('$$') && hasScopePlaceholder(css))
     return css.replace(regexScopePlaceholder, scope ? ` ${scope} ` : ' ')
-  return scope ? `${scope} ${css}` : css
+  if (!scope)
+    return css
+  const parts = splitSelectorList(css)
+  return parts ? parts.map(s => `${scope} ${s}`).join(',') : `${scope} ${css}`
+}
+
+interface SelectorBranchResult {
+  obj: UtilObject
+  ancestry: ParentAncestry
+  counts: number[]
+}
+
+function expandSelectorBranches(
+  raw: string,
+  first: SelectorBranchResult,
+  runBranch: (choices: number[]) => SelectorBranchResult,
+  finalize: (obj: UtilObject, ancestry: ParentAncestry) => UtilObject[],
+): UtilObject[] {
+  const collected = [first]
+  const explore = (prefix: number[], counts: number[]) => {
+    for (let i = counts.length - 1; i >= prefix.length; i--) {
+      for (let c = 1; c < counts[i]; c++) {
+        if (collected.length >= 500)
+          throw new Error(`Too many selector branches generated for "${raw}"`)
+        const choices = prefix.slice()
+        while (choices.length < i)
+          choices.push(0)
+        choices.push(c)
+        const res = runBranch(choices)
+        collected.push(res)
+        if (res.counts.length > choices.length)
+          explore(choices, res.counts)
+      }
+    }
+  }
+  explore([], first.counts)
+
+  // Recombine branches with identical metadata and declarations into comma-separated selectors.
+  const groups: { obj: UtilObject, selectors: string[], ancestry: ParentAncestry, css?: string }[] = []
+  for (const { obj, ancestry } of collected) {
+    const match = groups.find(g =>
+      g.obj.parent === obj.parent && g.obj.layer === obj.layer && g.obj.sort === obj.sort && g.obj.noMerge === obj.noMerge
+      && g.ancestry.length === ancestry.length && g.ancestry.every((v, i) => v === ancestry[i])
+      && (g.obj.entries === obj.entries || (g.css ??= entriesToCss(g.obj.entries)) === entriesToCss(obj.entries)),
+    )
+    if (match)
+      match.selectors.push(obj.selector)
+    else
+      groups.push({ obj, selectors: [obj.selector], ancestry })
+  }
+
+  const utilities: UtilObject[] = []
+  for (const { obj, selectors, ancestry } of groups)
+    utilities.push(...finalize(selectors.length === 1 ? obj : { ...obj, selector: selectors.join(',') }, ancestry))
+  return utilities
+}
+
+function splitSelectorList(selector: string): string[] | undefined {
+  if (!selector.includes(','))
+    return undefined
+  let paren = 0
+  let bracket = 0
+  let quote = 0
+  let start = 0
+  let parts: string[] | undefined
+  for (let i = 0; i < selector.length; i++) {
+    const ch = selector.charCodeAt(i)
+    if (ch === 92 /* \ */) {
+      i++
+    }
+    else if (quote) {
+      if (ch === quote)
+        quote = 0
+    }
+    else if (ch === 39 /* ' */ || ch === 34 /* " */) {
+      quote = ch
+    }
+    else if (ch === 40 /* ( */) {
+      paren++
+    }
+    else if (ch === 41 /* ) */ && paren > 0) {
+      paren--
+    }
+    else if (ch === 91 /* [ */) {
+      bracket++
+    }
+    else if (ch === 93 /* ] */ && bracket > 0) {
+      bracket--
+    }
+    else if (ch === 44 /* , */ && !paren && !bracket) {
+      const part = selector.slice(start, i).trim()
+      if (!part)
+        return undefined
+      parts ??= []
+      parts.push(part)
+      start = i + 1
+    }
+  }
+  if (!parts)
+    return undefined
+  const last = selector.slice(start).trim()
+  if (!last)
+    return undefined
+  parts.push(last)
+  return parts
 }
 
 function wrapWithParent(parent: string, css: string, nl = '') {
