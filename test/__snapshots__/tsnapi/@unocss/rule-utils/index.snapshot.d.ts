@@ -83,7 +83,7 @@ export declare function variantBreakpoints(_?: 'breakpoint' | 'breakpoints'): Va
 export declare function variantGetBracket(_: string, _: string, _: string[]): string[] | undefined;
 export declare function variantGetParameter(_: Arrayable<string>, _: string, _: string[]): string[] | undefined;
 export declare function variantMatcher<T extends object = object>(_: string, _: Arrayable<(input: VariantHandlerContext, ctx: VariantContext<T>) => Record<string, any>>, _?: Omit<VariantObject<T>, 'match'>): VariantObject<T>;
-export declare function variantParentMatcher<T extends object = object>(_: string, _: string): VariantObject<T>;
+export declare function variantParentMatcher<T extends object = object>(_: string, _: string, _?: number): VariantObject<T>;
 export declare function variantPrefix<T extends object = object>(_: VariantHandlerContext, _: string, _: VariantContext<T>): string;
 // #endregion
 

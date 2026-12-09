@@ -18,13 +18,13 @@ describe('sort rules', async () => {
     expect(await sort('pt-2 p-4 foo'))
       .toMatchInlineSnapshot('"foo p-4 pt-2"')
     expect(await sort('hover:focus:p1 hover:mt1 hover:m2 pt-2 p-4'))
-      .toMatchInlineSnapshot('"hover:m2 hover:mt1 hover:focus:p1 p-4 pt-2"')
+      .toMatchInlineSnapshot(`"hover:m2 hover:mt1 p-4 hover:focus:p1 pt-2"`)
     expect(await sort('hover:opacity-75 opacity-50 hover:scale-150 scale-125'))
-      .toMatchInlineSnapshot('"hover:scale-150 scale-125 hover:opacity-75 opacity-50"')
+      .toMatchInlineSnapshot(`"scale-125 hover:scale-150 opacity-50 hover:opacity-75"`)
     expect(await sort('lg:grid-cols-4 grid sm:grid-cols-3 grid-cols-2'))
-      .toMatchInlineSnapshot('"grid grid-cols-2 lg:grid-cols-4 sm:grid-cols-3"')
+      .toMatchInlineSnapshot(`"grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4"`)
     expect(await sort('items-center py1 bg-gray:20 pl3 pr2 rounded-full text-xs op50 hover:op100'))
-      .toMatchInlineSnapshot('"items-center rounded-full bg-gray:20 py1 pl3 pr2 text-xs hover:op100 op50"')
+      .toMatchInlineSnapshot(`"items-center rounded-full bg-gray:20 py1 pl3 pr2 text-xs op50 hover:op100"`)
   })
 
   it('variant group', async () => {

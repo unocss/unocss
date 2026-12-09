@@ -51,7 +51,7 @@ export interface ConfigBase<Theme extends object = object> {
   outputToCssLayers?: boolean | OutputCssLayersOptions;
   sortLayers?: (_: string[]) => string[];
   propertyOrder?: string[];
-  variantOrder?: 'presence';
+  variantOrder?: 'index';
   preprocess?: Arrayable<Preprocessor>;
   postprocess?: Arrayable<Postprocessor>;
   extendTheme?: Arrayable<ThemeExtender<Theme>>;
@@ -533,6 +533,7 @@ declare class UnoGeneratorInternal<Theme extends object = object> {
   config: ResolvedConfig<Theme>;
   private tokenProcessor;
   private propertyIndex;
+  private variantIndex;
   protected constructor(_?: UserConfig<Theme>, _?: UserConfigDefaults<Theme>);
   static create<Theme extends object = object>(_?: UserConfig<Theme>, _?: UserConfigDefaults<Theme>): Promise<UnoGeneratorInternal<Theme>>;
   setConfig(_?: UserConfig<Theme>, _?: UserConfigDefaults<Theme>): Promise<void>;
@@ -543,6 +544,10 @@ declare class UnoGeneratorInternal<Theme extends object = object> {
   getParentOrder(_: string): number | undefined;
   getSortKey(_: StringifiedUtil<Theme> | undefined): SortKey | undefined;
   getPropertyIndex(): Map<string, number> | undefined;
+  getVariantIndex(_: VariantObject<Theme>): number | undefined;
+  private variantIndicesOf;
+  private blockVariantOrder;
+  sortBlockEntries(_: Array<[parent: string, items: StringifiedUtil<Theme>[]]>): void;
   getActivatedRules(): ReadonlySet<Rule<Theme>>;
   getCachedTokens(_: string): string[];
   getCachedAliases(_: string): string[] | undefined;

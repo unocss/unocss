@@ -29,7 +29,9 @@ export const variantScripting: VariantObject<Theme> = {
   autocomplete: ['(scripting|script)-(none|initial-only|enabled)'],
 }
 
-export const variantPrint = variantParentMatcher('print', '@media print') as VariantObject<Theme>
+// `print` comes after every breakpoint, which is where Tailwind puts it
+const PRINT_PARENT_ORDER = 3100
+export const variantPrint = variantParentMatcher('print', '@media print', PRINT_PARENT_ORDER) as VariantObject<Theme>
 
 export const variantCustomMedia: VariantObject<Theme> = {
   name: 'media',

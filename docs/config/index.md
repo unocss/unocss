@@ -112,20 +112,20 @@ Custom function to sort layers.
 - **Type:** `string[]`
 - **Default:** `[]`
 
-Global order of CSS properties, used as the primary key of the generated order. A utility is placed by the properties it declares, so `ring-1`, `border`, or `shadow` land where their properties do instead of where the rules happen to be defined. A property that is not listed contributes no position, and a utility that only declares unlisted properties is emitted after the ones that are placed; utilities declaring the same properties keep the [rule order](/config/rules#ordering).
+Order of CSS properties used to sort the generated CSS. A utility is placed by the properties it declares, not by where its rule is defined; a property missing from the list adds no position, and a utility that declares only unlisted properties is emitted last. Utilities that end up at the same position keep the [rule order](/config/rules#ordering).
 
-Empty by default: [`@unocss/preset-wind4`](/presets/wind4) sets its own table to follow Tailwind CSS v4, other presets keep the rule order alone. It may be set by a preset or the user config, the user config takes precedence.
+A rule can place itself anywhere in that order with [`symbols.sort`](/config/rules#css-object) and a property name, which is emitted as if the rule declared that property; a number only orders between the utilities of the same rule.
 
-A rule can place itself anywhere in that order with [`symbols.sort`](/config/rules#css-object) and a property name — `['margin', '1px', ...]` plus `[symbols.sort, 'box-shadow']` is emitted as if it declared `box-shadow`. A number only orders between the utilities of the same rule, which is why it cannot move across rules; a property name can.
+Empty by default: [`@unocss/preset-wind4`](/presets/wind4) sets a table that follows Tailwind CSS v4's property order, other presets keep the rule order alone. It may be set by a preset or the user config, the user config takes precedence.
 
 ### variantOrder
 
-- **Type:** `'presence'`
+- **Type:** `'index'`
 - **Default:** `undefined`
 
-Whether carrying a variant moves a utility in the generated order. With `'presence'`, a utility that carries a variant is emitted after the same utility without one — the first segment of Tailwind CSS v4's variant mask — so `[&>*]:my-0` lands after `my-4` and wins the cascade. Utilities with no variant keep the plain [rule order](/config/rules#ordering), and each at-rule block is still ordered on its own.
+Sort utilities by the position of their variants in `variants`. Utilities without a variant come first, a stacked set comes after any of its members, and an earlier-registered variant comes before a later one — so `[&>*]:my-0` lands after `my-4` and wins the cascade. At-rule blocks follow the same positions, except those with an explicit `order` (the breakpoints keep their size order).
 
-A variant counts when it changes **where** the utility applies (its selector or its at-rule), not when it only changes the values: `-mt-1` and `!p-1` are variants internally but keep their own selector, so they stay next to `mt-1` and `p-1`, the way Tailwind treats them.
+Only a variant that changes **where** a utility applies — its selector or its at-rule — counts. `-mt-1` and `!p-1` are variants internally but keep their own selector, so they stay next to `mt-1` and `p-1`, as they do in Tailwind.
 
 Unset by default: [`@unocss/preset-wind4`](/presets/wind4) turns it on. It may be set by a preset or the user config, the user config takes precedence.
 

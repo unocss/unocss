@@ -10,6 +10,6 @@
 .text-opacity-50{--un-text-opacity:50% !important;}
 .dark .dark\:bg-blue{background-color:color-mix(in srgb, var(--colors-blue-DEFAULT) var(--un-bg-opacity), transparent) !important;}
 @supports (color: color-mix(in lab, red, red)){
-.dark .dark\:bg-blue{background-color:color-mix(in oklab, var(--colors-blue-DEFAULT) var(--un-bg-opacity), transparent) !important;}
 .text-red{color:color-mix(in oklab, var(--colors-red-DEFAULT) var(--un-text-opacity), transparent) !important;}
+.dark .dark\:bg-blue{background-color:color-mix(in oklab, var(--colors-blue-DEFAULT) var(--un-bg-opacity), transparent) !important;}
 }

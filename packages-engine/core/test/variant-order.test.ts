@@ -24,6 +24,13 @@ const variants: UserConfig<any>['variants'] = [
       return { matcher: matcher.slice(7), selector: (s: string) => `.parent ${s}` }
     },
   },
+  {
+    match: (matcher: string) => {
+      if (!matcher.startsWith('focus:'))
+        return
+      return { matcher: matcher.slice(6), selector: (s: string) => `${s}:focus` }
+    },
+  },
 ]
 
 async function generate(config: UserConfig<any>, tokens: string[]) {
@@ -34,7 +41,7 @@ async function generate(config: UserConfig<any>, tokens: string[]) {
 
 describe('variantOrder', () => {
   it('emits a utility carrying a variant after the same utility without one', async () => {
-    const { css } = await generate({ presets: [], variantOrder: 'presence' }, ['four', 'parent-child'])
+    const { css } = await generate({ presets: [], variantOrder: 'index' }, ['four', 'parent-child'])
     expect(css.indexOf('.four{')).toBeLessThan(css.indexOf('.parent .parent-child{'))
   })
 
@@ -45,14 +52,14 @@ describe('variantOrder', () => {
   })
 
   it('moves a variant utility last even when the properties differ', async () => {
-    const { css } = await generate({ presets: [], variantOrder: 'presence' }, ['shadow', 'parent-child'])
-    // `child` is declared before `shadow`, so only the variant presence can put it at the end
+    const { css } = await generate({ presets: [], variantOrder: 'index' }, ['shadow', 'parent-child'])
+    // `child` is declared before `shadow`, so only carrying a variant can put it at the end
     expect(css.indexOf('.shadow{')).toBeLessThan(css.indexOf('.parent .parent-child{'))
   })
 
   it('stacks with the property order', async () => {
     const { css } = await generate(
-      { presets: [], variantOrder: 'presence', propertyOrder: ['box-shadow', 'margin-block'] },
+      { presets: [], variantOrder: 'index', propertyOrder: ['box-shadow', 'margin-block'] },
       ['parent-child', 'shadow', 'four'],
     )
     const [shadow, four, parent] = ['.shadow{', '.four{', '.parent .parent-child{'].map(s => css.indexOf(s))
@@ -61,7 +68,7 @@ describe('variantOrder', () => {
   })
 
   it('keeps the emitted order in sortRules', async () => {
-    const { css, uno } = await generate({ presets: [], variantOrder: 'presence' }, ['four', 'parent-child'])
+    const { css, uno } = await generate({ presets: [], variantOrder: 'index' }, ['four', 'parent-child'])
     expect(css.indexOf('.four{')).toBeLessThan(css.indexOf('.parent .parent-child{'))
     expect(await sortRules('parent-child four', uno)).toBe('four parent-child')
   })
@@ -81,14 +88,23 @@ describe('variantOrder', () => {
         },
       },
     ]
-    const uno = await createGenerator({ presets: [], rules, variants: [...variants, ...negative], variantOrder: 'presence', mergeSelectors: false })
+    const uno = await createGenerator({ presets: [], rules, variants: [...variants, ...negative], variantOrder: 'index', mergeSelectors: false })
     const { css } = await uno.generate(['four', '-four'], { preflights: false })
     expect(css.indexOf('.-four{')).toBeGreaterThan(-1)
     expect(css.indexOf('.-four{')).toBeLessThan(css.indexOf('.four{'))
   })
 
+  it('orders two different variants by their registration position', async () => {
+    // `focus` is registered after `hover`, so it is emitted after it, although its name sorts first
+    const indexed = await generate({ presets: [], variantOrder: 'index' }, ['focus:four', 'hover:four'])
+    expect(indexed.css.indexOf('.hover\\:four:hover{')).toBeLessThan(indexed.css.indexOf('.focus\\:four:focus{'))
+
+    const alphabetical = await generate({ presets: [] }, ['focus:four', 'hover:four'])
+    expect(alphabetical.css.indexOf('.focus\\:four:focus{')).toBeLessThan(alphabetical.css.indexOf('.hover\\:four:hover{'))
+  })
+
   it('does not move utilities that carry no variant', async () => {
-    const { css } = await generate({ presets: [], variantOrder: 'presence' }, ['four', 'hover:four', 'shadow'])
+    const { css } = await generate({ presets: [], variantOrder: 'index' }, ['four', 'hover:four', 'shadow'])
     const [four, hoverFour, shadow] = ['.four{', '.hover\\:four:hover{', '.shadow{'].map(s => css.indexOf(s))
     expect(four).toBeLessThan(hoverFour)
     expect(four).toBeLessThan(shadow)

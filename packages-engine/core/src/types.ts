@@ -564,21 +564,22 @@ export interface ConfigBase<Theme extends object = object> {
   sortLayers?: (layers: string[]) => string[]
 
   /**
-   * Global order of CSS properties, used as the primary key of the generated order.
+   * Order of CSS properties used to sort the generated CSS.
    *
-   * An utility is placed by the properties it declares: a property that is not listed
-   * contributes no position, and an utility that only declares unlisted properties is
-   * emitted after the ones that are placed. Empty by default, so a preset opts in.
+   * A utility is placed by the properties it declares, not by where its rule is defined; a property
+   * missing from the list adds no position, and a utility that declares only unlisted properties is
+   * emitted last. Empty by default, so a preset opts in.
    */
   propertyOrder?: string[]
 
   /**
-   * Whether carrying a variant moves an utility in the generated order.
+   * Whether carrying a variant moves a utility in the generated order.
    *
-   * `'presence'` emits a utility that carries a variant after the same utility without one, which
-   * is the first segment of Tailwind's variant mask. Unset by default, so a preset opts in.
+   * `'index'` orders utilities by the position of their variants in `config.variants`, the way
+   * Tailwind's variant mask works: two different variants have a defined order, and a utility with
+   * stacked variants lands after any of its members. Unset by default, so a preset opts in.
    */
-  variantOrder?: 'presence'
+  variantOrder?: 'index'
 
   /**
    * Preprocess the incoming utilities, return falsy value to exclude

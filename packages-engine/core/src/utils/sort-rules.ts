@@ -1,12 +1,20 @@
 import type { UnoGenerator } from '../generator'
 import type { StringifiedUtil } from '../types'
+import { LAYER_DEFAULT } from '../constants'
 import { compare } from './compare'
-import { notNull } from './helpers'
-import { comparePropertySort, compareVariantPresence } from './sort-key'
+import { compareUtils } from './sort-key'
 import { collapseVariantGroup, parseVariantGroup, splitVariantGroupBody } from './variant-group'
 
 /**
  * Sort space-separated utilities in the order they appear in the generated CSS.
+ *
+ * The emitted CSS is ordered layer by layer, and inside a layer at-rule block by at-rule block;
+ * inside one block the utilities are ordered by `compareUtils`. This walks the same levels with the
+ * same functions, so a utility that emits one rule is sorted exactly where the emitter writes it.
+ * A utility that emits several rules — a color utility also lands in the
+ * `@supports (color: color-mix(...))` fallback — is placed by the first rule `parseToken` returns,
+ * because a class name has one position in a flat list and the emitted CSS gives it two.
+ *
  * Unknown utilities are kept at the front, in their original order.
  * Used by the ESLint `order` rule.
  */
@@ -17,41 +25,60 @@ export async function sortRules(rules: string, uno: UnoGenerator) {
   if (!uno.config.details)
     uno.config.details = true
 
-  // const hasAttributify = !!uno.config.presets.find(i => i.name === '@unocss/preset-attributify')
-  // const hasVariantGroup = !!uno.config.transformers?.find(i => i.name === '@unocss/transformer-variant-group')
-
   const expandedResult = parseVariantGroup(rules, undefined, undefined, { cssVarShorthand: uno.config.cssVarShorthand }) // todo read separators from config
   rules = expandedResult.expanded
 
-  const result: Array<[utility: StringifiedUtil, token: string] | undefined> = []
+  const parsed: Array<{ token: string, utils: StringifiedUtil[] }> = []
   const arr = splitVariantGroupBody(rules).map(item => item.value)
   for (const i of arr) {
     if (!i)
       continue
-    const token = await uno.parseToken(i)
-    if (token == null) {
+    const utils = await uno.parseToken(i)
+    if (utils == null) {
       unknown.push(i)
-      result.push(undefined)
       continue
     }
-    result.push([token[0], i])
+    parsed.push({ token: i, utils })
   }
 
-  let sorted = result
-    .filter(notNull)
+  // the block of every emitted rule, ordered the way the emitter orders the blocks
+  const byBlock = new Map<string, StringifiedUtil[]>()
+  for (const { utils } of parsed) {
+    for (const util of utils) {
+      const parent = util[3] ?? ''
+      const bucket = byBlock.get(parent)
+      if (bucket)
+        bucket.push(util)
+      else
+        byBlock.set(parent, [util])
+    }
+  }
+  const blocks = [...byBlock] as Array<[string, StringifiedUtil[]]>
+  uno.sortBlockEntries(blocks)
+  const blockRank = new Map<string, number>()
+  for (let i = 0; i < blocks.length; i++)
+    blockRank.set(blocks[i][0], i)
+
+  const layers = [...new Set(blocks.flatMap(([, utils]) => utils.map(util => util[4]?.layer || LAYER_DEFAULT)))]
+  if (layers.length > 1) {
+    layers.sort((a, b) => ((uno.config.layers[a] ?? 0) - (uno.config.layers[b] ?? 0)) || compare(a, b))
+    layers.splice(0, layers.length, ...uno.config.sortLayers(layers))
+  }
+  const layerRank = new Map<string, number>()
+  for (let i = 0; i < layers.length; i++)
+    layerRank.set(layers[i], i)
+
+  const rank = (util: StringifiedUtil) => ((layerRank.get(util[4]?.layer || LAYER_DEFAULT) ?? 0) << 20) + (blockRank.get(util[3] ?? '') ?? 0)
+
+  const propertyIndex = uno.getPropertyIndex()
+  const variantOrder = !!uno.config.variantOrder
+  let sorted = parsed
+    .map(({ token, utils }) => [utils[0], token] as const)
     .sort((a, b) => {
-      const aKey = uno.getSortKey(a[0])
-      const bKey = uno.getSortKey(b[0])
-      const variantDiff = compareVariantPresence(aKey, bKey)
-      if (variantDiff !== 0)
-        return variantDiff
-      const propertyDiff = comparePropertySort(aKey, bKey)
-      if (propertyDiff !== 0)
-        return propertyDiff
-      const indexDiff = a[0][0] - b[0][0]
-      if (indexDiff !== 0)
-        return indexDiff
-      return compare(a[1], b[1])
+      const rankDiff = rank(a[0]) - rank(b[0])
+      if (rankDiff !== 0)
+        return rankDiff
+      return compareUtils(a[0], b[0], uno.getSortKey(a[0]), uno.getSortKey(b[0]), propertyIndex, variantOrder)
     })
     .map(i => i[1])
     .join(' ')

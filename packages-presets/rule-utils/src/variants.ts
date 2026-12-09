@@ -175,7 +175,7 @@ export function variantPrefix<T extends object = object>(input: VariantHandlerCo
     : `${prefix}${input.prefix}`
 }
 
-export function variantParentMatcher<T extends object = object>(name: string, parent: string): VariantObject<T> {
+export function variantParentMatcher<T extends object = object>(name: string, parent: string, parentOrder?: number): VariantObject<T> {
   const firstCode = name.charCodeAt(0)
   const nameLen = name.length
   return {
@@ -194,6 +194,7 @@ export function variantParentMatcher<T extends object = object>(name: string, pa
             handle: (input, next) => next({
               ...input,
               parent: `${input.parent ? `${input.parent} $$ ` : ''}${parent}`,
+              ...(parentOrder === undefined ? {} : { parentOrder }),
             }),
           }
         }

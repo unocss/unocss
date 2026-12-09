@@ -72,6 +72,12 @@ This is controlled by the [`variantApplyOrder`](/config/#variantapplyorder) opti
 
 The variants adding a prefix to the selector (`dark:`, `rtl:`, `group-*`, `peer-*`, ...) and the pseudo elements (`before:`, `after:`, ...) apply to the whole selector wherever they are written, as they did before.
 
+## CSS order
+
+`presetWind4` orders the emitted CSS like Tailwind CSS v4, not in the order the rules happen to be defined: a utility is placed by the properties it declares, so `pt-2` comes after the `p-4` it overrides, and a utility carrying a variant comes after the plain one, so `hover:bg-red-500` comes after `bg-red-500`.
+
+[`propertyOrder`](/config/#propertyorder) and [`variantOrder`](/config/#variantorder) do the work; `presetWind3` and `presetMini` leave both unset and emit in rule order.
+
 ## Theme
 
 `PresetWind4`'s theme is almost identical to `PresetWind3`'s theme, but some theme keys have been adjusted.

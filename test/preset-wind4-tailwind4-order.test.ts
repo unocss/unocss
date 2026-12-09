@@ -31,6 +31,10 @@ export const orderContracts: [family: string, candidates: string[]][] = [
   // `-` and `!` are variants in wind4 but modifiers in Tailwind: they keep their own selector
   ['negative value', ['-translate-x-1', 'translate-x-1']],
   ['important value', ['!p-1', 'p-1']],
+  // the registration order of the variants, which the emitted order sorts by;
+  // one value each, so that `mergeSelectors` cannot merge the rules into one selector list
+  ['selector variant registration order', ['*:p-1', '**:p-2', 'group-hover:p-3', 'hover:p-4', 'focus:p-5', 'active:p-6', 'disabled:p-7', 'rtl:p-8', 'dark:p-9']],
+  ['at-rule variant registration order', ['supports-[display:grid]:p-1', 'motion-reduce:p-1', 'sm:p-1', 'md:p-1', 'print:p-1']],
 ]
 
 describe.each(orderContracts)('variant ordering: %s', (_family, candidates) => {
