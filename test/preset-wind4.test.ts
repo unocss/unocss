@@ -329,8 +329,8 @@ describe('preset-wind4', () => {
     expect(css).toMatchInlineSnapshot(`
       "/* layer: default */
       .scrollbar-gutter-auto{scrollbar-gutter:auto;}
-      .scrollbar-gutter-stable{scrollbar-gutter:stable;}
       .scrollbar-gutter-both{scrollbar-gutter:stable both-edges;}
+      .scrollbar-gutter-stable{scrollbar-gutter:stable;}
       @media (min-width: 48rem){
       .md\\:scrollbar-gutter-stable{scrollbar-gutter:stable;}
       }"
@@ -353,8 +353,8 @@ describe('preset-wind4', () => {
       @property --un-scrollbar-track{syntax:"<color>";inherits:false;initial-value:#0000;}
       @property --un-scrollbar-track-opacity{syntax:"<percentage>";inherits:false;initial-value:100%;}
       /* layer: default */
-      .scrollbar-thin{scrollbar-width:thin;}
       .scrollbar-none{scrollbar-width:none;}
+      .scrollbar-thin{scrollbar-width:thin;}
       .scrollbar-thumb-current{--un-scrollbar-thumb:currentColor;scrollbar-color:var(--un-scrollbar-thumb) var(--un-scrollbar-track);}
       .scrollbar-track-\\[\\#0088cc\\]{--un-scrollbar-track:color-mix(in oklab, #0088cc var(--un-scrollbar-track-opacity), transparent);scrollbar-color:var(--un-scrollbar-thumb) var(--un-scrollbar-track);}"
     `)
@@ -1018,15 +1018,15 @@ describe('preset-wind4', () => {
           --un-text-opacity: 100%;
         }
       }
-      @property --un-text-opacity {
-        syntax: "<percentage>";
-        inherits: false;
-        initial-value: 100%;
-      }
       @property --un-space-x-reverse {
         syntax: "*";
         inherits: false;
         initial-value: 0;
+      }
+      @property --un-text-opacity {
+        syntax: "<percentage>";
+        inherits: false;
+        initial-value: 100%;
       }
       /* layer: theme */
       :root,
@@ -1038,13 +1038,13 @@ describe('preset-wind4', () => {
       .group:hover:focus .group-hover\\:fpad {
         padding: calc(var(--spacing) * 2);
       }
-      .target:focus {
-        color: red;
-      }
       .hover\\:plain > .icon:hover {
         color: red;
       }
       .sc-alias:hover > .icon {
+        color: red;
+      }
+      .target:focus {
         color: red;
       }
       .hover\\:strong > .icon:hover {
@@ -1056,10 +1056,10 @@ describe('preset-wind4', () => {
       .hover\\:copied-pad:hover > * {
         padding: 1px;
       }
-      .hover\\:sc-micon > .icon:hover:focus {
+      .hover\\:sc-dicon > .icon:hover:focus {
         color: red;
       }
-      .hover\\:sc-dicon > .icon:hover:focus {
+      .hover\\:sc-micon > .icon:hover:focus {
         color: red;
       }
       @media (min-width: 40rem) {
@@ -1664,11 +1664,11 @@ describe('preset-wind4', () => {
       .h-2lh{height:2lh;}
       .h-lh{height:1lh;}
       .w-lh{width:1lh;}
+      .flex-1,
+      .flex-\\[1_1_0\\%\\]{flex:1 1 0%;}
       .flex-2{flex:2;}
       .flex-2\\.5{flex:2.5;}
       .flex-2\\/3{flex:66.6666666667%;}
-      .flex-1,
-      .flex-\\[1_1_0\\%\\]{flex:1 1 0%;}
       .p-lh{padding:1lh;}"
     `)
   })
@@ -1716,8 +1716,8 @@ describe('preset-wind4', () => {
     expect([...matched].sort()).toEqual(['bg-radial', 'bg-radial-[at_50%_75%]'])
     expect(getLayer('default')).toMatchInlineSnapshot(`
       "/* layer: default */
-      .bg-radial-\\[at_50\\%_75\\%\\]{--un-gradient-position:at 50% 75%;background-image:radial-gradient(var(--un-gradient-stops));}
-      .bg-radial{--un-gradient-position: in oklab;background-image:radial-gradient(var(--un-gradient-stops));}"
+      .bg-radial{--un-gradient-position: in oklab;background-image:radial-gradient(var(--un-gradient-stops));}
+      .bg-radial-\\[at_50\\%_75\\%\\]{--un-gradient-position:at 50% 75%;background-image:radial-gradient(var(--un-gradient-stops));}"
     `)
   })
 
@@ -1779,9 +1779,9 @@ describe('preset-wind4', () => {
     expect(staticCSS).toMatchInlineSnapshot(`
       "/* layer: default */
       .touch-auto{touch-action:auto;}
+      .touch-inherit{touch-action:inherit;}
       .touch-manipulation{touch-action:manipulation;}
-      .touch-none{touch-action:none;}
-      .touch-inherit{touch-action:inherit;}"
+      .touch-none{touch-action:none;}"
     `)
 
     const prefixedUno = await createGenerator({

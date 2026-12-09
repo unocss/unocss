@@ -63,8 +63,8 @@ describe('tagify', () => {
       .p2{padding:0.5rem;}
       text-green5\\:10{color:rgb(34 197 94 / 0.1);}
       text-red{--un-text-opacity:1;color:rgb(248 113 113 / var(--un-text-opacity));}
-      hover\\:color-red:hover{--un-text-opacity:1;color:rgb(248 113 113 / var(--un-text-opacity));}
-      custom-rule{background-color:pink;}"
+      custom-rule{background-color:pink;}
+      hover\\:color-red:hover{--un-text-opacity:1;color:rgb(248 113 113 / var(--un-text-opacity));}"
     `)
   })
 

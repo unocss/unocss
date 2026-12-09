@@ -138,7 +138,7 @@ export function numericSort(meta: RuleMeta | undefined) {
 
 /**
  * The full order of two generated utilities — the chain the emitter sorts one layer block with:
- * the variants, the declared properties, the rule index, `sort`, the token as written, then the
+ * the variants, the declared properties, the token as written, the rule index, `sort`, then the
  * selector and the body. `sortRules` compares with the same function, so the ESLint `order` rule
  * reports the emitted order instead of an approximation of it.
  */
@@ -160,15 +160,19 @@ export function compareUtils<Theme extends object>(
     if (propertyDiff !== 0)
       return propertyDiff
   }
-  const indexDiff = a[0] - b[0]
-  if (indexDiff !== 0)
-    return indexDiff
+  // `sort` is the position a variant or a rule declares explicitly (the pseudo table, `symbols.sort`)
   const sortDiff = numericSort(a[4]) - numericSort(b[4])
   if (sortDiff !== 0)
     return sortDiff
+  // the token as written separates utilities that declare the same properties, the way Tailwind
+  // compares candidates: `block` before `flex` whatever order the rules were registered in. The
+  // entries of one shortcut share it, so the rule index still decides between them.
   const rawDiff = compareRaw(aKey, bKey)
   if (rawDiff !== 0)
     return rawDiff
+  const indexDiff = a[0] - b[0]
+  if (indexDiff !== 0)
+    return indexDiff
   const currentSelectorDiff = compare(a[5]?.currentSelector ?? '', b[5]?.currentSelector ?? '')
   if (currentSelectorDiff !== 0)
     return currentSelectorDiff

@@ -1,9 +1,9 @@
 /* layer: properties */
-@property --un-text-opacity{syntax:"<percentage>";inherits:false;initial-value:100%;}
-@property --un-bg-opacity{syntax:"<percentage>";inherits:false;initial-value:100%;}
 @property --un-scale-x{syntax:"*";inherits:false;initial-value:1;}
 @property --un-scale-y{syntax:"*";inherits:false;initial-value:1;}
 @property --un-scale-z{syntax:"*";inherits:false;initial-value:1;}
+@property --un-bg-opacity{syntax:"<percentage>";inherits:false;initial-value:100%;}
+@property --un-text-opacity{syntax:"<percentage>";inherits:false;initial-value:100%;}
 /* layer: default */
 #app :is(.text-red){color:color-mix(in srgb, var(--colors-red-DEFAULT) var(--un-text-opacity), transparent);}
 #app :is(.text-opacity-50){--un-text-opacity:50%;}

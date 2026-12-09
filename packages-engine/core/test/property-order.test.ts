@@ -30,16 +30,14 @@ describe('propertyOrder', () => {
     expect(pad).toBeLessThan(disp)
   })
 
-  it('keeps the rule order inside one property', async () => {
+  it('orders one property by the token, not by the rule position', async () => {
+    // registered `b` then `a`: the emitted order follows the tokens, as Tailwind's comparator does
     const sameProperty: UserConfig<any>['rules'] = [
-      ['a', [['display', 'block']]],
       ['b', [['display', 'flex']]],
+      ['a', [['display', 'block']]],
     ]
-    const forward = await generate({ presets: [], rules: sameProperty, propertyOrder: ['display'] }, ['a', 'b'])
-    expect(forward.css.indexOf('.a{')).toBeLessThan(forward.css.indexOf('.b{'))
-
-    const reversed = await generate({ presets: [], rules: sameProperty.slice().reverse(), propertyOrder: ['display'] }, ['a', 'b'])
-    expect(reversed.css.indexOf('.b{')).toBeLessThan(reversed.css.indexOf('.a{'))
+    const { css } = await generate({ presets: [], rules: sameProperty, propertyOrder: ['display'] }, ['a', 'b'])
+    expect(css.indexOf('.a{')).toBeLessThan(css.indexOf('.b{'))
   })
 
   it('puts utilities without a known property last', async () => {

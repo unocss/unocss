@@ -81,7 +81,6 @@ exports[`postcss > @unocss 1`] = `
 .animate-\\[4s_linear_0s_infinite_alternate_move\\\\_eye\\]{animation:4s linear 0s infinite alternate move_eye;}
 .animate-pulse{animation:pulse 2s cubic-bezier(0.4,0,.6,1) infinite;}
 .animate-pulse-alt{animation:pulse-alt 1s ease-in-out infinite;}
-.hover\\:animate-bounce:hover{animation:bounce 1s linear infinite;}
 .animate-name-move{animation-name:move;}
 .animate-duration-\\$variable{animation-duration:var(--variable);}
 .animate-duration-100,
@@ -386,12 +385,6 @@ exports[`postcss > @unocss 1`] = `
 .backdrop-filter-none{-webkit-backdrop-filter:none;backdrop-filter:none;}
 .filter-unset{filter:unset;}
 .backdrop-filter-revert{-webkit-backdrop-filter:revert;backdrop-filter:revert;}
-.placeholder-inherit::placeholder{color:inherit;}
-.placeholder-red-400::placeholder{--un-placeholder-opacity:1;color:rgb(248 113 113 / var(--un-placeholder-opacity));}
-.focus\\:placeholder-red-300:focus::placeholder{--un-placeholder-opacity:1;color:rgb(252 165 165 / var(--un-placeholder-opacity));}
-.placeholder-op90::placeholder{--un-placeholder-opacity:0.9;}
-.placeholder-opacity-10::placeholder{--un-placeholder-opacity:0.1;}
-.hover\\:placeholder-op90:hover::placeholder{--un-placeholder-opacity:0.9;}
 .view-transition-foo{view-transition-name:foo;}
 .view-transition-none{view-transition-name:none;}
 .min-h-dvh{min-height:100dvh;}
@@ -403,6 +396,13 @@ exports[`postcss > @unocss 1`] = `
 .max-h-dvh{max-height:100dvh;}
 .max-h-svh{max-height:100svh;}
 .max-h-lvh{max-height:100lvh;}
+.placeholder-inherit::placeholder{color:inherit;}
+.placeholder-red-400::placeholder{--un-placeholder-opacity:1;color:rgb(248 113 113 / var(--un-placeholder-opacity));}
+.placeholder-op90::placeholder{--un-placeholder-opacity:0.9;}
+.placeholder-opacity-10::placeholder{--un-placeholder-opacity:0.1;}
+.hover\\:animate-bounce:hover{animation:bounce 1s linear infinite;}
+.hover\\:placeholder-op90:hover::placeholder{--un-placeholder-opacity:0.9;}
+.focus\\:placeholder-red-300:focus::placeholder{--un-placeholder-opacity:1;color:rgb(252 165 165 / var(--un-placeholder-opacity));}
 @media (hover: hover) and (pointer: fine){
 .\\@hover-text-red:hover{--un-text-opacity:1;color:rgb(248 113 113 / var(--un-text-opacity));}
 [open] .\\@hover\\:\\[\\[open\\]_\\&\\]\\:text-blue:hover{--un-text-opacity:1;color:rgb(96 165 250 / var(--un-text-opacity));}

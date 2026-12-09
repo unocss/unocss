@@ -24,8 +24,9 @@ describe('sort anchor', () => {
     const padding = css.indexOf('.padding-two{')
     const anchored = css.indexOf('.anchored{')
     expect(margin).toBeLessThan(padding)
-    // declared margin, asked for padding: it lands after the padding utility of the lower rule index
-    expect(padding).toBeLessThan(anchored)
+    // declared margin, asked for padding: it sits in the padding group, ordered by its token there
+    expect(margin).toBeLessThan(anchored)
+    expect(anchored).toBeLessThan(padding)
   })
 
   it('falls back to the declared properties for an unknown anchor', async () => {
