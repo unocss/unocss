@@ -479,6 +479,17 @@ export interface ConfigBase<Theme extends object = object> {
   variantApplyOrder?: 'right-to-left' | 'left-to-right'
 
   /**
+   * Keep the CSS variable shorthand `bg-(--primary)` intact when expanding variant groups,
+   * instead of reading `(--primary)` as a group (`bg---primary`).
+   *
+   * Used by `transformerVariantGroup` and the ESLint `order` rule.
+   * Presets can set this option, the user config takes precedence.
+   *
+   * @default false
+   */
+  cssVarShorthand?: boolean
+
+  /**
    * Variants that preprocess the selectors,
    * having the ability to rewrite the CSS object.
    */

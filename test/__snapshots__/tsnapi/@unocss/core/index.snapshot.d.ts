@@ -38,6 +38,7 @@ export interface ConfigBase<Theme extends object = object> {
   rules?: Rule<Theme>[];
   separators?: Arrayable<string>;
   variantApplyOrder?: 'right-to-left' | 'left-to-right';
+  cssVarShorthand?: boolean;
   variants?: Variant<Theme>[];
   shortcuts?: UserShortcuts<Theme>;
   blocklist?: BlocklistRule[];
@@ -312,6 +313,9 @@ export interface VariantContext<Theme extends object = object> {
   generator: UnoGenerator<Theme>;
   theme: Theme;
 }
+export interface VariantGroupOptions {
+  cssVarShorthand?: boolean;
+}
 export interface VariantHandler {
   handle?: (_: VariantHandlerContext, _: (_: VariantHandlerContext) => VariantHandlerContext) => VariantHandlerContext;
   matcher?: string;
@@ -446,8 +450,8 @@ export declare function definePreset<Theme extends object = object>(_: Preset<Th
 export declare function entriesToCss(_?: CSSEntries): string;
 export declare function escapeRegExp(_: string): string;
 export declare function escapeSelector(_: string): string;
-export declare function expandVariantGroup(_: string, _?: string[], _?: number): string;
-export declare function expandVariantGroup(_: MagicString, _?: string[], _?: number): MagicString;
+export declare function expandVariantGroup(_: string, _?: string[], _?: number, _?: VariantGroupOptions): string;
+export declare function expandVariantGroup(_: MagicString, _?: string[], _?: number, _?: VariantGroupOptions): MagicString;
 export declare function hasScopePlaceholder(_: string): boolean;
 export declare function isAttributifySelector(_: string): RegExpMatchArray | null;
 export declare function isCountableSet<T = string>(_: any): value is CountableSet<T>;
@@ -465,7 +469,7 @@ export declare function normalizeCSSEntries(_: string | CSSEntriesInput | CSSObj
 export declare function normalizeCSSValues(_: CSSValueInput | string | (CSSValueInput | string)[]): (string | CSSEntries)[];
 export declare function normalizeVariant(_: Variant<any>): VariantObject<any>;
 export declare function notNull<T>(_: T | null | undefined): value is T;
-export declare function parseVariantGroup(_: string | MagicString, _?: string[], _?: number): {
+export declare function parseVariantGroup(_: string | MagicString, _?: string[], _?: number, _?: VariantGroupOptions): {
   prefixes: string[];
   hasChanged: boolean;
   groupsByOffset: Map<number, VariantGroup>;

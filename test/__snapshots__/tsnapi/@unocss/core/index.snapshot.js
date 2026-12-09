@@ -41,7 +41,7 @@ export function definePreset(_) {}
 export function entriesToCss(_) {}
 export function escapeRegExp(_) {}
 export function escapeSelector(_) {}
-export function expandVariantGroup(_, _, _) {}
+export function expandVariantGroup(_, _, _, _) {}
 export function hasScopePlaceholder(_) {}
 export function isAttributifySelector(_) {}
 export function isCountableSet(_) {}
@@ -59,7 +59,7 @@ export function normalizeCSSEntries(_) {}
 export function normalizeCSSValues(_) {}
 export function normalizeVariant(_) {}
 export function notNull(_) {}
-export function parseVariantGroup(_, _, _) {}
+export function parseVariantGroup(_, _, _, _) {}
 export async function resolveConfig(_, _) {}
 export async function resolvePreset(_) {}
 export async function resolvePresets(_) {}

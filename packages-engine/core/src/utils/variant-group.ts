@@ -4,6 +4,8 @@ import { notNull } from '../utils'
 import { escapeRegExp } from './escape'
 
 const regexCache: Record<string, RegExp> = {}
+// A Tailwind v4 CSS variable shorthand after a utility (`bg-(--x)`) or a modifier (`/(--x)`).
+const regexCssVarShorthand = /(?<=[-/])\(--[^\s()]+\)/g
 
 export function splitVariantGroupBody(body: string) {
   const items: { index: number, value: string }[] = []
@@ -84,12 +86,49 @@ interface VariantGroup {
   items: HighlightAnnotation[]
 }
 
-export function parseVariantGroup(str: string | MagicString, separators = ['-', ':'], depth = 5) {
+export interface VariantGroupOptions {
+  /**
+   * Treat `pre-(--var)` as the Tailwind v4 CSS variable shorthand supported by
+   * `presetWind4` and keep it intact instead of expanding it to `pre---var`.
+   *
+   * Disabled by default, so a custom rule such as `foo---bar` can still be
+   * written as `foo-(--bar)`.
+   *
+   * @default false
+   */
+  cssVarShorthand?: boolean
+}
+
+export function parseVariantGroup(str: string | MagicString, separators = ['-', ':'], depth = 5, options: VariantGroupOptions = {}) {
   const regexClassGroup = makeRegexClassGroup(separators)
   let hasChanged
   let content = str.toString()
   const prefixes = new Set<string>()
   const groupsByOffset = new Map<number, VariantGroup>()
+  const source = content
+  // Ranges of `(--var)` shorthands masked before group matching, as [start, end).
+  const shorthandRanges: [number, number][] = []
+
+  // `bg-(--primary)` and `bg-red/(--opacity)` are Tailwind v4 shorthands for a
+  // CSS variable value, not groups. Mask only the parenthesized part, regardless
+  // of the configured separators, so the shorthand is never expanded and its
+  // parentheses don't stop an outer group such as `hover:(bg-(--primary) underline)`
+  // from matching. `$` is valid in a group body but not in a prefix.
+  if (options.cssVarShorthand) {
+    content = content.replace(regexCssVarShorthand, (match: string, offset: number) => {
+      shorthandRanges.push([offset, offset + match.length])
+      return '$'.repeat(match.length)
+    })
+  }
+
+  // Put back the masked shorthands that fall inside an item.
+  const restoreShorthands = (value: string, offset: number) => {
+    for (const [start, end] of shorthandRanges) {
+      if (start >= offset && end <= offset + value.length)
+        value = value.slice(0, start - offset) + source.slice(start, end) + value.slice(end - offset)
+    }
+    return value
+  }
 
   do {
     hasChanged = false
@@ -118,7 +157,7 @@ export function parseVariantGroup(str: string | MagicString, separators = ['-', 
             innerItems = [{
               offset: itemOffset,
               length: itemMatch.value.length,
-              className: itemMatch.value,
+              className: restoreShorthands(itemMatch.value, itemOffset),
             }]
           }
           for (const item of innerItems) {
@@ -191,7 +230,9 @@ export function collapseVariantGroup(str: string, prefixes: string[]): string {
 
   return parts
     .map((part) => {
-      const prefix = sortedPrefix.find(prefix => part.startsWith(prefix))
+      // Skip a prefix that would leave a bare `(--var)` shorthand as the group item:
+      // `bg-((--primary) red-500)` matches no utility. A shorter prefix may still apply.
+      const prefix = sortedPrefix.find(prefix => part.startsWith(prefix) && part[prefix.length] !== '(')
       if (!prefix)
         return part
 
@@ -218,10 +259,10 @@ export function collapseVariantGroup(str: string, prefixes: string[]): string {
     .join(' ')
 }
 
-export function expandVariantGroup(str: string, separators?: string[], depth?: number): string
-export function expandVariantGroup(str: MagicString, separators?: string[], depth?: number): MagicString
-export function expandVariantGroup(str: string | MagicString, separators = ['-', ':'], depth = 5) {
-  const res = parseVariantGroup(str, separators, depth)
+export function expandVariantGroup(str: string, separators?: string[], depth?: number, options?: VariantGroupOptions): string
+export function expandVariantGroup(str: MagicString, separators?: string[], depth?: number, options?: VariantGroupOptions): MagicString
+export function expandVariantGroup(str: string | MagicString, separators = ['-', ':'], depth = 5, options: VariantGroupOptions = {}) {
+  const res = parseVariantGroup(str, separators, depth, options)
   return typeof str === 'string'
     ? res.expanded
     : str
