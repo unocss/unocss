@@ -24,7 +24,7 @@ The upstream groups include directional forms, compound variants, sorting, and c
 Related groups can share a parameterized assertion block. No group is omitted because Wind4 does not support it.
 Skipped Wind4 tests retain their assertions. Their Tailwind reference checks remain active.
 Rejected-utility cases require that both compilers emit no declarations for values that Tailwind rejects.
-The focused suite has 827 passing tests and 24 skipped Wind4 contracts.
+The focused suite has 841 passing tests and 24 skipped Wind4 contracts.
 
 ## Coverage matrix
 
@@ -42,6 +42,7 @@ The utility table adds documented capabilities beyond the upstream group names.
 These include background attachment, mask mode/type/composite/repeat, backface visibility, and transform style.
 Filter cases include each filter function and its backdrop form. Drop-shadow color replacement has an active test.
 Opacity modifiers on arbitrary `shadow`, `inset-shadow`, `text-shadow`, and `drop-shadow` values have active tests.
+Color type hints such as `shadow-(color:--s)/50` set only the shadow color variable, with and without a modifier.
 Wind4 does not add the `inset` keyword to an arbitrary `inset-shadow` value without one. Tailwind adds it. The opacity test checks only the shadow geometry and color.
 Container cases cover minimum width, maximum width with a theme key or an arbitrary value, named containers, and a stacked range.
 Background cases cover an angular linear gradient, radial mode, and an angular conic gradient with three explicit color stops.

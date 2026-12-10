@@ -87,6 +87,30 @@ describe('wind4 / Tailwind values and nested utilities', () => {
     }
   })
 
+  describe.each([
+    ['shadow-(color:--s)', 'shadow'],
+    ['shadow-(color:--s)/50', 'shadow'],
+    ['shadow-[color:var(--s)]/50', 'shadow'],
+    ['inset-shadow-(color:--s)/50', 'inset-shadow'],
+    ['text-shadow-(color:--s)/50', 'text-shadow'],
+    ['drop-shadow-(color:--s)', 'drop-shadow'],
+    ['drop-shadow-(color:--s)/50', 'drop-shadow'],
+  ])('%s sets only the shadow color', (candidate, utility) => {
+    for (const [engine, prefix] of [['tailwind', 'tw'], ['wind', 'un']] as const) {
+      it(`${engine}: the color type hint selects the color variable`, async () => {
+        const root = (await generate(candidate))[engine]
+        const users: Record<string, string[]> = {}
+        root.walkDecls((decl) => {
+          if (decl.value.includes('var(--s)'))
+            (users[decl.prop] ??= []).push(decl.value)
+        })
+        expect(Object.keys(users)).toEqual([`--${prefix}-${utility}-color`])
+        if (candidate.endsWith('/50'))
+          expect(users[`--${prefix}-${utility}-color`].some(value => value.includes('color-mix(in oklab, var(--s) 50%, transparent)'))).toBe(true)
+      })
+    }
+  })
+
   describe.each(['x', 'y'])('divide-%s width, reverse and style target non-last children', (axis) => {
     for (const [engine, prefix] of [['tailwind', 'tw'], ['wind', 'un']] as const) {
       it(`${engine}: child borders`, async () => {
