@@ -1114,32 +1114,23 @@ class UnoGeneratorInternal<Theme extends object = object> {
 
         let mergedRules: Set<PreparedRule> | null = null
         if (mergeSelectors && len > 1) {
-          const mergeIndex = new Map<string, [PreparedRule | undefined, PreparedRule | undefined]>()
+          // Merge only neighbours: a group keeps its earliest rule's position, so it must not cross another rule.
+          let candidate: PreparedRule | undefined
           for (let i = len - 1; i >= 0; i--) {
             const rule = sorted[i]
             const [selectorSortPair, body, noMerge] = rule
-            if (noMerge)
+            if (noMerge || !candidate || candidate[1] !== body || !!candidate[0] !== !!selectorSortPair) {
+              candidate = noMerge ? undefined : rule
               continue
+            }
 
-            const selectorIndex = selectorSortPair ? 1 : 0
-            let candidates = mergeIndex.get(body)
-            if (!candidates) {
-              candidates = [undefined, undefined]
-              mergeIndex.set(body, candidates)
+            if (selectorSortPair && candidate[0]) {
+              for (let k = 0; k < selectorSortPair.length; k++)
+                candidate[0].push(selectorSortPair[k])
             }
-            const candidate = candidates[selectorIndex]
-            if (candidate) {
-              if (selectorSortPair && candidate[0]) {
-                for (let k = 0; k < selectorSortPair.length; k++)
-                  candidate[0].push(selectorSortPair[k])
-              }
-              if (!mergedRules)
-                mergedRules = new Set()
-              mergedRules.add(rule)
-            }
-            else {
-              candidates[selectorIndex] = rule
-            }
+            if (!mergedRules)
+              mergedRules = new Set()
+            mergedRules.add(rule)
           }
         }
 
