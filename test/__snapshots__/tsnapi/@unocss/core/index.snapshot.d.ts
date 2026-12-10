@@ -51,7 +51,7 @@ export interface ConfigBase<Theme extends object = object> {
   outputToCssLayers?: boolean | OutputCssLayersOptions;
   sortLayers?: (_: string[]) => string[];
   propertyOrder?: string[];
-  variantOrder?: 'index';
+  variantOrder?: boolean;
   preprocess?: Arrayable<Preprocessor>;
   postprocess?: Arrayable<Postprocessor>;
   extendTheme?: Arrayable<ThemeExtender<Theme>>;

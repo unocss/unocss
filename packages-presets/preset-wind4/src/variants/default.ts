@@ -29,7 +29,7 @@ import { variantStartingStyle } from './startingstyle'
 import { variantSupports } from './supports'
 
 export function variants(options: PresetWind4Options): Variant<Theme>[] {
-  // The array order is the registration order the emitted order sorts by (`variantOrder: 'index'`),
+  // The array order is the registration order the emitted order sorts by (`variantOrder: true`),
   // and it also decides which variant claims a token first, so it follows Tailwind's own order:
   // child selectors, then the group/peer pseudo classes, the plain ones, `supports`, the media
   // queries, the breakpoints, the directions, the color schemes, and `print` last.

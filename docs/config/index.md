@@ -120,14 +120,14 @@ Empty by default: [`@unocss/preset-wind4`](/presets/wind4) sets a table that fol
 
 ### variantOrder
 
-- **Type:** `'index'`
+- **Type:** `boolean`
 - **Default:** `undefined`
 
 Sort utilities by the position of their variants in `variants`. Utilities without a variant come first, a stacked set comes after any of its members, and an earlier-registered variant comes before a later one — so `[&>*]:my-0` lands after `my-4` and wins the cascade. At-rule blocks follow the same positions, except those with an explicit `order` (the breakpoints keep their size order).
 
 Only a variant that changes **where** a utility applies — its selector or its at-rule — counts. `-mt-1` and `!p-1` are variants internally but keep their own selector, so they stay next to `mt-1` and `p-1`, as they do in Tailwind.
 
-Unset by default: [`@unocss/preset-wind4`](/presets/wind4) turns it on. It may be set by a preset or the user config, the user config takes precedence.
+Unset by default: [`@unocss/preset-wind4`](/presets/wind4) sets it to `true`; set it to `false` to keep that preset's rule order. It may be set by a preset or the user config, the user config takes precedence.
 
 ### presets
 

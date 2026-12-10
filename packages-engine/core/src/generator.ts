@@ -739,7 +739,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
    */
   private blockVariantOrder(sheetEntries: readonly (readonly [string, readonly StringifiedUtil<Theme>[]])[]) {
     const order = new Map<string, number>()
-    if (this.config.variantOrder !== 'index' || sheetEntries.length < 2)
+    if (!this.config.variantOrder || sheetEntries.length < 2)
       return order
     let blocksWithoutOrder = 0
     for (let i = 0; i < sheetEntries.length; i++) {
@@ -1546,15 +1546,18 @@ class UnoGeneratorInternal<Theme extends object = object> {
     }
     handler = Array.isArray(handler) ? handler.map(markUtilityVariant) : markUtilityVariant(handler)
 
-    // remember where the variant sits in `config.variants`, the emitted order compares it
-    const registryIndex = this.getVariantIndex(v)
-    if (registryIndex !== undefined) {
-      if (Array.isArray(handler)) {
-        for (let j = 0; j < handler.length; j++)
-          this.tokenProcessor.setVariantIndex(handler[j], registryIndex)
-      }
-      else {
-        this.tokenProcessor.setVariantIndex(handler, registryIndex)
+    // remember where the variant sits in `config.variants`, the emitted order compares it — only
+    // when a preset asks for that order, since the position is a field added to every handler
+    if (this.config.variantOrder) {
+      const registryIndex = this.getVariantIndex(v)
+      if (registryIndex !== undefined) {
+        if (Array.isArray(handler)) {
+          for (let j = 0; j < handler.length; j++)
+            this.tokenProcessor.setVariantIndex(handler[j], registryIndex)
+        }
+        else {
+          this.tokenProcessor.setVariantIndex(handler, registryIndex)
+        }
       }
     }
 

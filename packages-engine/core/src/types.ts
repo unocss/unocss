@@ -575,11 +575,12 @@ export interface ConfigBase<Theme extends object = object> {
   /**
    * Whether carrying a variant moves a utility in the generated order.
    *
-   * `'index'` orders utilities by the position of their variants in `config.variants`, the way
+   * `true` orders utilities by the position of their variants in `config.variants`, the way
    * Tailwind's variant mask works: two different variants have a defined order, and a utility with
-   * stacked variants lands after any of its members. Unset by default, so a preset opts in.
+   * stacked variants lands after any of its members. Unset by default, so a preset opts in; `false`
+   * keeps the rule order of a preset that turns it on.
    */
-  variantOrder?: 'index'
+  variantOrder?: boolean
 
   /**
    * Preprocess the incoming utilities, return falsy value to exclude
