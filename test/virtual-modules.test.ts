@@ -49,6 +49,38 @@ describe('vite virtual module ids', () => {
     }
   })
 
+  it('anchors the global CSS id at the project root for Node consumers', async () => {
+    const root = resolve(import.meta.dirname, 'fixtures/vite')
+    // Vitest injects its own `test` config; such consumers run modules in Node,
+    // where `file:///__uno.css` has no drive letter and `createRequire` throws (#5149).
+    const server = await vite.createServer({
+      root,
+      configFile: false,
+      logLevel: 'error',
+      server: { middlewareMode: true, ws: false },
+      test: {},
+      plugins: [UnoCSS({ configFile: false, inspector: false, mode: 'global' })],
+    } as any)
+
+    try {
+      const expectedRoot = root.replace(/\\/g, '/')
+      expect((await server.pluginContainer.resolveId('uno.css'))?.id)
+        .toBe(`${expectedRoot}/__uno.css`)
+      expect((await server.pluginContainer.resolveId('uno:icons.css'))?.id)
+        .toBe(`${expectedRoot}/__uno_icons.css`)
+      // Inline requests keep their query and stay resolvable through a file path.
+      expect((await server.pluginContainer.resolveId('/__uno.css?inline'))?.id)
+        .toBe(`${expectedRoot}/__uno.css?inline`)
+
+      // The anchored id still serves the generated CSS instead of an empty module.
+      const css = (await server.transformRequest(`${expectedRoot}/__uno.css`))?.code ?? ''
+      expect(css).toContain('__uno_hash_')
+    }
+    finally {
+      await server.close()
+    }
+  })
+
   it('keeps inline CSS virtual in every dev environment', async () => {
     const server = await createServer('global')
 

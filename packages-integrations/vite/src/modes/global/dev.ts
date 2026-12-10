@@ -19,10 +19,16 @@ const HASH_LENGTH = 6
  * but keep inline requests virtual so Vite skips filesystem checks (#5494).
  * Vite 5 checks the `?inline` request URL against `server.fs.allow` instead and
  * answers a `\0` id with the SPA fallback, so there the id lives in the root.
+ *
+ * Node consumers (SSR, Vitest) resolve modules from disk: `/__uno.css` turns into
+ * `file:///__uno.css`, a URL without a drive letter that `createRequire` rejects on
+ * Windows (#5149), so there the id is anchored at the project root instead.
  */
-function toServeId(id: string, vite5Root?: string) {
+function toServeId(id: string, vite5Root?: string, serverRoot?: string) {
   const { filename, query } = splitEntryId(id)
   const serveId = `/${filename}${query}`
+  if (serverRoot)
+    return `${serverRoot.replace(/\\/g, '/').replace(/\/$/, '')}${serveId}`
   if (!isInlineId(serveId))
     return serveId
   return vite5Root
@@ -47,6 +53,9 @@ export function GlobalModeDevPlugin(ctx: UnocssPluginContext): Plugin[] {
   // reports the hash it runs and the importers reload when the CSS moves on.
   const inlineClientHash = new Map<string, string>()
   let root = process.cwd()
+  // Vitest and SSR load modules through a Node runner, where the served id has to
+  // map to a file URL that `createRequire` accepts (#5149).
+  let nodeConsumer = false
   let lastServedTime = Date.now()
   let resolved = false
   let resolvedWarnTimer: TimeoutTimer
@@ -205,6 +214,9 @@ export function GlobalModeDevPlugin(ctx: UnocssPluginContext): Plugin[] {
       },
       configResolved(config) {
         root = config.root
+        // Vitest injects its own `test` config into the resolved object, and an SSR
+        // environment is served by Node as well; the browser keeps the path id.
+        nodeConsumer = 'test' in config || config.consumer === 'server'
       },
       buildStart() {
         // warm up for preflights
@@ -236,7 +248,7 @@ export function GlobalModeDevPlugin(ctx: UnocssPluginContext): Plugin[] {
         if (entry) {
           resolved = true
           clearWarnTimer()
-          const serveId = toServeId(entry, this.environment ? undefined : root)
+          const serveId = toServeId(entry, this.environment ? undefined : root, nodeConsumer ? root : undefined)
           entries.add(serveId)
           return serveId
         }
