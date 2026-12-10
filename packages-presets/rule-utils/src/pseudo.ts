@@ -317,19 +317,38 @@ export function createTaggedPseudoClassMatcher<T extends object = object>(
   }
 }
 
-export function createPseudoClassesAndElements<T extends object = object>(utils: PseudoVariantUtilities): VariantObject<T>[] {
+/**
+ * Creates the `pseudo:multi` and `pseudo` variants; `only` restricts both to the entries it returns
+ * `true` for, so a preset can register part of the table at a position of its own.
+ */
+export function createPseudoClassesAndElements<T extends object = object>(
+  utils: PseudoVariantUtilities,
+  only?: (pseudo: string) => boolean,
+): VariantObject<T>[] {
   const { h } = utils
+  const keeps = (pseudo: string) => !only || only(pseudo)
+  const byLength = (a: string, b: string) => b.length - a.length
+  const multiStr = Object.keys(PseudoClassesMulti).filter(keeps).sort(byLength).join('|')
+  const elementStr = Object.entries(PseudoClasses)
+    .filter(([key]) => !(key in PseudoClassesMulti) && keeps(key))
+    .map(([key]) => key)
+    .sort(byLength)
+    .join('|')
+  const colonStr = Object.entries(PseudoClassesColon).filter(([key]) => keeps(key)).map(([key]) => key).sort(byLength).join('|')
+  const nameStr = colonStr ? `${elementStr}|${colonStr}` : elementStr
   let PseudoClassesAndElementsRE: RegExp
-  let PseudoClassesAndElementsColonRE: RegExp
+  let PseudoClassesAndElementsColonRE: RegExp | undefined
   let PseudoClassesMultiRE: RegExp
 
-  return [
-    {
+  const variants: VariantObject<T>[] = []
+
+  if (multiStr) {
+    variants.push({
       name: 'pseudo:multi',
       matchHint: { requiresSeparator: true },
       match(input, ctx) {
         if (!PseudoClassesMultiRE) {
-          PseudoClassesMultiRE = new RegExp(`^(${PseudoClassesMultiStr})(?:${ctx.generator.config.separators.join('|')})`)
+          PseudoClassesMultiRE = new RegExp(`^(${multiStr})(?:${ctx.generator.config.separators.join('|')})`)
         }
 
         const match = input.match(PseudoClassesMultiRE)
@@ -349,18 +368,24 @@ export function createPseudoClassesAndElements<T extends object = object>(utils:
         }
       },
       multiPass: false,
-      autocomplete: `(${PseudoClassesMultiStr}):`,
-    },
-    {
+      autocomplete: `(${multiStr}):`,
+    })
+  }
+
+  if (elementStr) {
+    variants.push({
       name: 'pseudo',
       matchHint: { requiresSeparator: true },
       match(input, ctx) {
-        if (!(PseudoClassesAndElementsRE && PseudoClassesAndElementsColonRE)) {
-          PseudoClassesAndElementsRE = new RegExp(`^(${PseudoClassesAndElementsStr})(?:-(\\d+|\\[(\\w|[+-.])+\\]))?(?:${ctx.generator.config.separators.join('|')})`)
-          PseudoClassesAndElementsColonRE = new RegExp(`^(${PseudoClassesAndElementsColonStr})(?:${ctx.generator.config.separators.filter(x => x !== '-').join('|')})`)
+        if (!PseudoClassesAndElementsRE) {
+          PseudoClassesAndElementsRE = new RegExp(`^(${elementStr})(?:-(\\d+|\\[(\\w|[+-.])+\\]))?(?:${ctx.generator.config.separators.join('|')})`)
+          // an empty part of the table would make the regex match everything
+          PseudoClassesAndElementsColonRE = colonStr
+            ? new RegExp(`^(${colonStr})(?:${ctx.generator.config.separators.filter(x => x !== '-').join('|')})`)
+            : undefined
         }
 
-        const match = input.match(PseudoClassesAndElementsRE) || input.match(PseudoClassesAndElementsColonRE)
+        const match = input.match(PseudoClassesAndElementsRE) || (PseudoClassesAndElementsColonRE && input.match(PseudoClassesAndElementsColonRE))
         if (match) {
           let pseudo = PseudoClasses[match[1]] || PseudoClassesColon[match[1]] || `:${match[1]}`
           if (match[2]) {
@@ -403,13 +428,21 @@ export function createPseudoClassesAndElements<T extends object = object>(utils:
         }
       },
       multiPass: true,
-      autocomplete: `(${PseudoClassesAndElementsStr}|${PseudoClassesAndElementsColonStr}):`,
-    },
-  ]
+      autocomplete: `(${nameStr}):`,
+    })
+  }
+
+  return variants
 }
 
-export function createPseudoClassFunctions<T extends object = object>(utils: PseudoVariantUtilities): VariantObject<T> {
+export function createPseudoClassFunctions<T extends object = object>(
+  utils: PseudoVariantUtilities,
+  functions: readonly string[] = PseudoClassFunctions,
+): VariantObject<T> {
   const { getBracket, h } = utils
+  // Registered together they take one position in the registration order; a preset that needs
+  // `not` and `has` at the positions tailwind gives them passes them one at a time.
+  const functionsStr = functions.join('|')
   let PseudoClassFunctionsRE: RegExp
   let PseudoClassColonFunctionsRE: RegExp
   let PseudoClassVarFunctionRE: RegExp
@@ -417,9 +450,9 @@ export function createPseudoClassFunctions<T extends object = object>(utils: Pse
     matchHint: { requiresSeparator: true, includes: '-' },
     match(input, ctx) {
       if (!(PseudoClassFunctionsRE && PseudoClassColonFunctionsRE)) {
-        PseudoClassFunctionsRE = new RegExp(`^(${PseudoClassFunctionsStr})-(${PseudoClassesStr})(?:${ctx.generator.config.separators.join('|')})`)
-        PseudoClassColonFunctionsRE = new RegExp(`^(${PseudoClassFunctionsStr})-(${PseudoClassesColonStr})(?:${ctx.generator.config.separators.filter(x => x !== '-').join('|')})`)
-        PseudoClassVarFunctionRE = new RegExp(`^(${PseudoClassFunctionsStr})-(\\[.+\\])(?:${ctx.generator.config.separators.filter(x => x !== '-').join('|')})`)
+        PseudoClassFunctionsRE = new RegExp(`^(${functionsStr})-(${PseudoClassesStr})(?:${ctx.generator.config.separators.join('|')})`)
+        PseudoClassColonFunctionsRE = new RegExp(`^(${functionsStr})-(${PseudoClassesColonStr})(?:${ctx.generator.config.separators.filter(x => x !== '-').join('|')})`)
+        PseudoClassVarFunctionRE = new RegExp(`^(${functionsStr})-(\\[.+\\])(?:${ctx.generator.config.separators.filter(x => x !== '-').join('|')})`)
       }
 
       const match = input.match(PseudoClassFunctionsRE) || input.match(PseudoClassColonFunctionsRE) || input.match(PseudoClassVarFunctionRE)
@@ -434,7 +467,7 @@ export function createPseudoClassFunctions<T extends object = object>(utils: Pse
       }
     },
     multiPass: true,
-    autocomplete: `(${PseudoClassFunctionsStr})-(${PseudoClassesStr}|${PseudoClassesColonStr}):`,
+    autocomplete: `(${functionsStr})-(${PseudoClassesStr}|${PseudoClassesColonStr}):`,
   }
 }
 

@@ -1116,12 +1116,6 @@ describe('preset-wind4', () => {
       .\\!outline-hidden {
         outline-style: none !important;
       }
-      .\\*\\:data-\\[avatar\\]\\:rounded-full > *[data-avatar] {
-        border-radius: calc(infinity * 1px);
-      }
-      .data-\\[avatar\\]\\:\\*\\:rounded-full[data-avatar] > * {
-        border-radius: calc(infinity * 1px);
-      }
       .hover\\:icon:hover > .icon {
         color: red;
       }
@@ -1130,6 +1124,12 @@ describe('preset-wind4', () => {
       }
       .last\\:\\*\\:p-2:last-child > * {
         padding: calc(var(--spacing) * 2);
+      }
+      .\\*\\:data-\\[avatar\\]\\:rounded-full > *[data-avatar] {
+        border-radius: calc(infinity * 1px);
+      }
+      .data-\\[avatar\\]\\:\\*\\:rounded-full[data-avatar] > * {
+        border-radius: calc(infinity * 1px);
       }
       .dark .group:hover .dark\\:group-hover\\:opacity-50 {
         opacity: 50%;
@@ -1280,9 +1280,6 @@ describe('preset-wind4', () => {
 
     expect(prettified).toMatchInlineSnapshot(`
       "/* layer: default */
-      .not-data-\\[state\\=collapsed\\]\\:flex:not([data-state="collapsed"]) {
-        display: flex;
-      }
       .group-not-data-\\[state\\=collapsed\\]\\/sidebar\\:flex {
         &:is(:where(.group\\/sidebar):not([data-state="collapsed"]) *) {
           display: flex;
@@ -1313,15 +1310,18 @@ describe('preset-wind4', () => {
           border-width: 6px;
         }
       }
+      .in-not-data-\\[state\\=open\\]\\:b-4 {
+        :where(*:not([data-state="open"])) & {
+          border-width: 4px;
+        }
+      }
       .has-not-data-\\[state\\=open\\]\\:b-3 {
         &:has(*:not([data-state="open"])) {
           border-width: 3px;
         }
       }
-      .in-not-data-\\[state\\=open\\]\\:b-4 {
-        :where(*:not([data-state="open"])) & {
-          border-width: 4px;
-        }
+      .not-data-\\[state\\=collapsed\\]\\:flex:not([data-state="collapsed"]) {
+        display: flex;
       }
       "
     `)
@@ -1528,13 +1528,13 @@ describe('preset-wind4', () => {
 
     expect(css).toMatchInlineSnapshot(`
       "/* layer: default */
+      .group-data-\\[spacing\\=0\\]\\:flex{
+      &:is(:where(.group)[data-spacing="0"] *){display:flex;}
+      }
       .aria-\\[level\\=2\\]\\:flex[aria-level="2"],
       .data-\\[spacing\\=0\\]\\:flex[data-spacing="0"],
       .data-\\[state\\=open\\]\\:flex[data-state=open],
-      .not-data-\\[spacing\\=0\\]\\:flex:not([data-spacing="0"]){display:flex;}
-      .group-data-\\[spacing\\=0\\]\\:flex{
-      &:is(:where(.group)[data-spacing="0"] *){display:flex;}
-      }"
+      .not-data-\\[spacing\\=0\\]\\:flex:not([data-spacing="0"]){display:flex;}"
     `)
   })
 

@@ -6,8 +6,8 @@ export function calcMaxWidthBySize(_) {}
 export function colorOpacityToString(_) {}
 export function colorToString(_, _) {}
 export function createPartClasses() {}
-export function createPseudoClassesAndElements(_) {}
-export function createPseudoClassFunctions(_) {}
+export function createPseudoClassesAndElements(_, _) {}
+export function createPseudoClassFunctions(_, _) {}
 export function createTaggedPseudoClasses(_, _) {}
 export function createTaggedPseudoClassMatcher(_, _, _, _) {}
 export function createValueHandler(_) {}

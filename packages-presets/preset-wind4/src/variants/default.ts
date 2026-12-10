@@ -29,58 +29,60 @@ import { variantStartingStyle } from './startingstyle'
 import { variantSupports } from './supports'
 
 export function variants(options: PresetWind4Options): Variant<Theme>[] {
-  // The array order is the registration order the emitted order sorts by (`variantOrder: true`),
-  // and it also decides which variant claims a token first, so it follows Tailwind's own order:
-  // child selectors, then the group/peer pseudo classes, the plain ones, `supports`, the media
-  // queries, the breakpoints, the directions, the color schemes, and `print` last.
+  // The array order is the position the emitted order sorts by (`variantOrder: true`) and the order
+  // a token is matched in, so it follows tailwind's registration order; the variants tailwind does
+  // not have stay behind that chain.
   return [
-    variantAria,
-    variantDataAttribute,
-    variantCssLayer,
-
-    variantSelector,
-    variantInternalLayer,
-    variantNegative,
-    variantStartingStyle,
-    variantImportant(),
     ...variantChildren,
 
-    placeholderModifier,
+    variantPseudoClassFunctions(['not', 'is', 'where']),
     ...variantTaggedPseudoClasses(options),
-    ...variantPseudoClassesAndElements(),
-    variantPseudoClassFunctions(),
-
-    variantSupports,
-    variantNoscript,
-    variantScripting,
-    variantCustomMedia,
-    ...variantContrasts,
-    ...variantMotions,
-    ...variantOrientations,
-    ...variantForcedColors,
-    ...variantInvertedColors,
-    ...variantPointers,
-    variantContainerQuery,
-    variantBreakpoints(),
-    ...variantCombinators,
-    ...variantSvgCombinators,
-
-    variantPartClasses,
-    ...variantLanguageDirections,
-    ...variantColorsMediaOrClass(options),
-    ...variantColorsScheme,
-    variantScope,
+    placeholderModifier,
+    ...variantPseudoClassesAndElements(key => !key.startsWith('nth')),
     variantInert,
 
-    variantVariables,
+    // claim `in-data-*` and `in-aria-*` before the generic `in-` below does
     ...variantTaggedDataAttributes,
     ...variantTaggedAriaAttributes,
 
-    variantTheme,
-
-    // variantSpaceAndDivide,
-    ...variantStickyHover,
     variantImplicitGroup,
+    variantPseudoClassFunctions(['has']),
+    variantAria,
+    variantDataAttribute,
+    ...variantPseudoClassesAndElements(key => key.startsWith('nth')),
+    variantSupports,
+
+    ...variantMotions,
+    ...variantContrasts,
+    variantContainerQuery,
+    variantBreakpoints(),
+
+    ...variantOrientations,
+    ...variantLanguageDirections,
+    ...variantColorsMediaOrClass(options),
+    ...variantColorsScheme,
+    variantStartingStyle,
+
     variantPrint,
+    ...variantForcedColors,
+    ...variantInvertedColors,
+    ...variantPointers,
+    variantNoscript,
+
+    variantSelector,
+
+    variantCssLayer,
+    variantInternalLayer,
+    variantNegative,
+    variantImportant(),
+    ...variantCombinators,
+    ...variantSvgCombinators,
+    variantPartClasses,
+    variantScope,
+    variantVariables,
+    variantTheme,
+    ...variantStickyHover,
+    variantScripting,
+    variantCustomMedia,
   ].flat()
 }
