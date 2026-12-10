@@ -8,9 +8,59 @@ const strippedPrefixes = [
 ]
 
 const splitterRE = /[\s'"`;]+/g
+const separatorRE = /[\s'"`;]/
 // eslint-disable-next-line regexp/no-super-linear-backtracking, regexp/no-dupe-disjunctions
 const elementRE = /<[^>\s]*\s((?:'[^']*'|"[^"]*"|`[^`\n]*`|\{[^}]*\}|=>|[^>]*?)*)/g
 const valuedAttributeRE = /(\?|(?!\d|-{2}|-\d)[\w\u00A0-\uFFFF:!%.~<-]+)=?(?:"([^"]*)"|'([^']*)'|\{([^}]*)\})?/g
+
+const openBrackets = new Set(['(', '[', '{'])
+const closeBrackets = new Set([')', ']', '}'])
+
+/**
+ * Split an attribute value into utilities, but keep separators that sit inside
+ * a balanced bracket pair. Values like `var(--x, 14px)` or
+ * `[repeat(2, minmax(0, 1fr))]` are single utilities; splitting them on the
+ * space turns the first half into `gap:var(--x,`, which is invalid CSS and
+ * makes browsers drop the rest of the stylesheet.
+ */
+function splitValue(content: string): string[] {
+  const values: string[] = []
+  let current = ''
+  let depth = 0
+
+  for (const char of content) {
+    if (openBrackets.has(char))
+      depth += 1
+    else if (closeBrackets.has(char))
+      depth = Math.max(depth - 1, 0)
+
+    if (depth === 0 && separatorRE.test(char)) {
+      if (current)
+        values.push(current)
+      current = ''
+      continue
+    }
+
+    current += char
+  }
+
+  if (current)
+    values.push(current)
+
+  return values.filter(isBalanced)
+}
+
+/** Drop values whose brackets never close: they cannot produce valid CSS. */
+function isBalanced(value: string): boolean {
+  let depth = 0
+  for (const char of value) {
+    if (openBrackets.has(char))
+      depth += 1
+    else if (closeBrackets.has(char) && --depth < 0)
+      return false
+  }
+  return depth === 0
+}
 
 export const defaultIgnoreAttributes = ['placeholder', 'fill', 'opacity', 'stroke-opacity']
 
@@ -60,7 +110,7 @@ export function extractorAttributify(options?: AttributifyOptions): Extractor {
             if (options?.prefixedOnly && options.prefix && !name.startsWith(options.prefix))
               return []
 
-            return content.split(splitterRE)
+            return splitValue(content)
               .filter(v => Boolean(v) && v !== ':')
               .map(v => `[${name}~="${v}"]`)
           }
