@@ -61,6 +61,15 @@ const VARIANT_INDEX = Symbol('unocss.variantIndex')
 interface SortKeyCarrier { [SORT_KEY]?: SortKey }
 interface VariantIndexCarrier { [VARIANT_INDEX]?: number }
 
+/**
+ * Whether a variant handler can move the utility to another selector, parent or prefix. A handler
+ * that only rewrites the values — the negative `-` prefix, `!important` — leaves the utility where
+ * the plain one is; a selector, a parent or a `handle` (which may set either) counts.
+ */
+function isStructuralHandler(handler: VariantHandler) {
+  return !!(handler.selector || handler.parent || handler.handle)
+}
+
 class TokenProcessor<Theme extends object> {
   private cache = new Map<string, StringifiedUtil<Theme>[] | null>()
   private matchedTokens = new Set<string>()
@@ -1549,15 +1558,19 @@ class UnoGeneratorInternal<Theme extends object = object> {
     handler = Array.isArray(handler) ? handler.map(markUtilityVariant) : markUtilityVariant(handler)
 
     // remember where the variant sits in `config.variants`, the emitted order compares it — only
-    // when a preset asks for that order, since the position is a field added to every handler
+    // when a preset asks for that order, since the position is a field added to every handler, and
+    // only for a variant that moves the utility: one that rewrites the values alone (`-`, `!`) keeps
+    // the position of the plain utility, so `-space-x-1` sorts next to `space-x-1` like `-mt-4` does
     if (this.config.variantOrder) {
       const registryIndex = this.getVariantIndex(v)
       if (registryIndex !== undefined) {
         if (Array.isArray(handler)) {
-          for (let j = 0; j < handler.length; j++)
-            this.tokenProcessor.setVariantIndex(handler[j], registryIndex)
+          for (let j = 0; j < handler.length; j++) {
+            if (isStructuralHandler(handler[j]))
+              this.tokenProcessor.setVariantIndex(handler[j], registryIndex)
+          }
         }
-        else {
+        else if (isStructuralHandler(handler)) {
           this.tokenProcessor.setVariantIndex(handler, registryIndex)
         }
       }

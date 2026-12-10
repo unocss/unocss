@@ -226,6 +226,9 @@
 /* layer: 1 */
 .uno-layer-1\:translate-0{--un-translate-x:calc(var(--spacing) * 0);--un-translate-y:calc(var(--spacing) * 0);translate:var(--un-translate-x) var(--un-translate-y);}
 /* layer: default */
+.-space-x-4{
+:where(&>:not(:last-child)){--un-space-x-reverse:0;margin-inline-start:calc(calc(var(--spacing) * -4) * var(--un-space-x-reverse));margin-inline-end:calc(calc(var(--spacing) * -4) * calc(1 - var(--un-space-x-reverse)));}
+}
 .divide-\$variable{
 :where(&>:not(:last-child)){border-color:var(--variable);}
 }
@@ -1820,7 +1823,11 @@
 .details-content\:bg-green-100::details-content{background-color:color-mix(in srgb, var(--colors-green-100) var(--un-bg-opacity), transparent) /* oklch(96.2% 0.044 156.743) */;}
 .hover\:file\:bg-violet-100:hover::file-selector-button{background-color:color-mix(in srgb, var(--colors-violet-100) var(--un-bg-opacity), transparent) /* oklch(94.3% 0.029 294.588) */;}
 .first\:p-2:first-child{padding:calc(var(--spacing) * 2);}
+.hover\:\!p-1:hover{padding:calc(var(--spacing) * 1) !important;}
 .hover\:p-5:hover{padding:calc(var(--spacing) * 5);}
+.\!hover\:px-10:hover{padding-inline:calc(var(--spacing) * 10) !important;}
+.placeholder-inherit::placeholder{color:inherit;}
+.placeholder-red-400::placeholder{color:color-mix(in srgb, var(--colors-red-400) var(--un-placeholder-opacity), transparent) /* oklch(70.4% 0.191 22.216) */;}
 .placeholder\:color-transparent::placeholder{color:transparent;}
 .open\:color-pink-100:is([open],:popover-open,:open){color:color-mix(in srgb, var(--colors-pink-100) var(--un-text-opacity), transparent) /* oklch(94.8% 0.028 342.258) */;}
 .placeholder-shown-color-transparent:placeholder-shown{color:transparent;}
@@ -1828,13 +1835,12 @@
 .out-of-range\:color-pink-100:out-of-range{color:color-mix(in srgb, var(--colors-pink-100) var(--un-text-opacity), transparent) /* oklch(94.8% 0.028 342.258) */;}
 .nth-\[2\]\:text-yellow:nth-child(2){color:color-mix(in srgb, var(--colors-yellow-DEFAULT) var(--un-text-opacity), transparent) /* oklch(85.2% 0.199 91.936) */;}
 .placeholder-color-opacity-60::placeholder{--un-text-opacity:60%;}
+.placeholder-opacity-60::placeholder{--un-placeholder-opacity:60%;}
 .disabled\:op50:disabled{opacity:50%;}
 .backdrop\:shadow-green::backdrop{--un-shadow-color:color-mix(in srgb, var(--colors-green-DEFAULT) var(--un-shadow-opacity), transparent) /* oklch(79.2% 0.209 151.711) */;}
 .backdrop-element\:shadow-green-100::backdrop{--un-shadow-color:color-mix(in srgb, var(--colors-green-100) var(--un-shadow-opacity), transparent) /* oklch(96.2% 0.044 156.743) */;}
 .focus-visible\:outline-none:focus-visible{--un-outline-style:none;outline-style:none;}
 .after\:content-\[quoted\:unocss\]::after{--un-content:"unocss";content:var(--un-content);}
-.hover\:\!p-1:hover{padding:calc(var(--spacing) * 1) !important;}
-.\!hover\:px-10:hover{padding-inline:calc(var(--spacing) * 10) !important;}
 .\*\:last\:p-2 > *:last-child{padding:calc(var(--spacing) * 2);}
 .last\:\*\:p-2:last-child > *{padding:calc(var(--spacing) * 2);}
 .\*\:hover\:p-2 > *:hover{padding:calc(var(--spacing) * 2);}
@@ -1842,9 +1848,6 @@
 .\*\*\:aria-\[id\=avatar\]\:hover\:p-2 *[aria-id=avatar]:hover{padding:calc(var(--spacing) * 2);}
 .\*\*\:data-\[inline\]\:hover\:p-2 *[data-inline]:hover{padding:calc(var(--spacing) * 2);}
 .\*\*\:hover\:data-\[inline\]\:p-2 *:hover[data-inline]{padding:calc(var(--spacing) * 2);}
-.placeholder-inherit::placeholder{color:inherit;}
-.placeholder-red-400::placeholder{color:color-mix(in srgb, var(--colors-red-400) var(--un-placeholder-opacity), transparent) /* oklch(70.4% 0.191 22.216) */;}
-.placeholder-opacity-60::placeholder{--un-placeholder-opacity:60%;}
 .is-hover\:p-4px:is(:hover),
 .not-hover\:p-4px:not(:hover){padding:4px;}
 .not-hover\:p-3:not(:hover){padding:calc(var(--spacing) * 3);}
@@ -1886,9 +1889,6 @@ unocss .scope-\[unocss\]\:block{display:block;}
 }
 @layer utility{
 .layer-\[utility\]\:block{display:block;}
-}
-.-space-x-4{
-:where(&>:not(:last-child)){--un-space-x-reverse:0;margin-inline-start:calc(calc(var(--spacing) * -4) * var(--un-space-x-reverse));margin-inline-end:calc(calc(var(--spacing) * -4) * calc(1 - var(--un-space-x-reverse)));}
 }
 @starting-style{
 .starting\:opacity-0{opacity:0%;}
@@ -2106,13 +2106,13 @@ unocss .scope-\[unocss\]\:block{display:block;}
 .file\:bg-violet-50::file-selector-button{background-color:color-mix(in oklab, var(--colors-violet-50) var(--un-bg-opacity), transparent) /* oklch(96.9% 0.016 293.756) */;}
 .details-content\:bg-green-100::details-content{background-color:color-mix(in oklab, var(--colors-green-100) var(--un-bg-opacity), transparent) /* oklch(96.2% 0.044 156.743) */;}
 .hover\:file\:bg-violet-100:hover::file-selector-button{background-color:color-mix(in oklab, var(--colors-violet-100) var(--un-bg-opacity), transparent) /* oklch(94.3% 0.029 294.588) */;}
+.placeholder-red-400::placeholder{color:color-mix(in oklab, var(--colors-red-400) var(--un-placeholder-opacity), transparent) /* oklch(70.4% 0.191 22.216) */;}
 .open\:color-pink-100:is([open],:popover-open,:open){color:color-mix(in oklab, var(--colors-pink-100) var(--un-text-opacity), transparent) /* oklch(94.8% 0.028 342.258) */;}
 .in-range\:color-pink-100:in-range{color:color-mix(in oklab, var(--colors-pink-100) var(--un-text-opacity), transparent) /* oklch(94.8% 0.028 342.258) */;}
 .out-of-range\:color-pink-100:out-of-range{color:color-mix(in oklab, var(--colors-pink-100) var(--un-text-opacity), transparent) /* oklch(94.8% 0.028 342.258) */;}
 .nth-\[2\]\:text-yellow:nth-child(2){color:color-mix(in oklab, var(--colors-yellow-DEFAULT) var(--un-text-opacity), transparent) /* oklch(85.2% 0.199 91.936) */;}
 .backdrop\:shadow-green::backdrop{--un-shadow-color:color-mix(in oklab, var(--colors-green-DEFAULT) var(--un-shadow-opacity), transparent) /* oklch(79.2% 0.209 151.711) */;}
 .backdrop-element\:shadow-green-100::backdrop{--un-shadow-color:color-mix(in oklab, var(--colors-green-100) var(--un-shadow-opacity), transparent) /* oklch(96.2% 0.044 156.743) */;}
-.placeholder-red-400::placeholder{color:color-mix(in oklab, var(--colors-red-400) var(--un-placeholder-opacity), transparent) /* oklch(70.4% 0.191 22.216) */;}
 .focus-within\:has-first\:checked\:bg-gray\/20:focus-within:has(:first-child):checked{background-color:color-mix(in oklab, var(--colors-gray-DEFAULT) 20%, transparent) /* oklch(70.7% 0.022 261.325) */;}
 .focus-within\:where-first\:checked\:bg-gray\/20:focus-within:where(:first-child):checked{background-color:color-mix(in oklab, var(--colors-gray-DEFAULT) 20%, transparent) /* oklch(70.7% 0.022 261.325) */;}
 .hover\:not-first\:checked\:bg-red\/10:hover:not(:first-child):checked{background-color:color-mix(in oklab, var(--colors-red-DEFAULT) 10%, transparent) /* oklch(70.4% 0.191 22.216) */;}

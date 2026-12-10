@@ -1041,14 +1041,14 @@ describe('preset-wind4', () => {
       .hover\\:plain > .icon:hover {
         color: red;
       }
+      .hover\\:strong > .icon:hover {
+        color: red !important;
+      }
       .sc-alias:hover > .icon {
         color: red;
       }
       .target:focus {
         color: red;
-      }
-      .hover\\:strong > .icon:hover {
-        color: red !important;
       }
       .hover\\:child-pad:hover > * {
         padding: calc(var(--spacing) * 2);
@@ -1088,6 +1088,12 @@ describe('preset-wind4', () => {
         }
       }
       /* layer: default */
+      @media (forced-colors: active) {
+        .\\!outline-hidden {
+          outline: 2px solid transparent !important;
+          outline-offset: 2px !important;
+        }
+      }
       .-m-\\[theme\\(spacing\\.sm\\)\\] {
         margin: -0.875rem;
       }
@@ -1139,12 +1145,6 @@ describe('preset-wind4', () => {
       }
       .foo .scope-\\[\\.foo\\]\\:\\[\\&\\>\\*\\]\\:p-2 > * {
         padding: calc(var(--spacing) * 2);
-      }
-      @media (forced-colors: active) {
-        .\\!outline-hidden {
-          outline: 2px solid transparent !important;
-          outline-offset: 2px !important;
-        }
       }
       .hover\\:space-x-4:hover {
         :where(& > :not(:last-child)) {
