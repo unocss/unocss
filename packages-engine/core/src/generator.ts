@@ -1087,32 +1087,25 @@ class UnoGeneratorInternal<Theme extends object = object> {
 
         let mergedRules: Set<PreparedRule> | null = null
         if (mergeSelectors && len > 1) {
-          const mergeIndex = new Map<string, [PreparedRule | undefined, PreparedRule | undefined]>()
+          // neighbours only: a group keeps the position of its earliest rule, so merging a rule over
+          // one that declares something else moves it in the cascade (`[display:none] flex hidden`
+          // would put `.hidden` before `.flex` again while Tailwind emits it after)
+          let candidate: PreparedRule | undefined
           for (let i = len - 1; i >= 0; i--) {
             const rule = sorted[i]
             const [selectorSortPair, body, noMerge] = rule
-            if (noMerge)
+            if (noMerge || !candidate || candidate[1] !== body || !!candidate[0] !== !!selectorSortPair) {
+              candidate = noMerge ? undefined : rule
               continue
+            }
 
-            const selectorIndex = selectorSortPair ? 1 : 0
-            let candidates = mergeIndex.get(body)
-            if (!candidates) {
-              candidates = [undefined, undefined]
-              mergeIndex.set(body, candidates)
+            if (selectorSortPair && candidate[0]) {
+              for (let k = 0; k < selectorSortPair.length; k++)
+                candidate[0].push(selectorSortPair[k])
             }
-            const candidate = candidates[selectorIndex]
-            if (candidate) {
-              if (selectorSortPair && candidate[0]) {
-                for (let k = 0; k < selectorSortPair.length; k++)
-                  candidate[0].push(selectorSortPair[k])
-              }
-              if (!mergedRules)
-                mergedRules = new Set()
-              mergedRules.add(rule)
-            }
-            else {
-              candidates[selectorIndex] = rule
-            }
+            if (!mergedRules)
+              mergedRules = new Set()
+            mergedRules.add(rule)
           }
         }
 

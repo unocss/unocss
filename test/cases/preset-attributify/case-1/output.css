@@ -4,11 +4,11 @@
 /* layer: default */
 .absolute{position:absolute;}
 .fixed{position:fixed;}
-[ma=""],
-[un-children~="m-auto"]>*{margin:auto;}
+[ma=""]{margin:auto;}
 [m~="\31 "]{margin:0.25rem;}
 [m~="\32 "]{margin:0.5rem;}
 [m~="\33 "]{margin:0.75rem;}
+[un-children~="m-auto"]>*{margin:auto;}
 [ml-1\.5=""]{margin-left:0.375rem;}
 [inline-block=""]{display:inline-block;}
 [size~="h-0\.5"]{height:0.125rem;}
