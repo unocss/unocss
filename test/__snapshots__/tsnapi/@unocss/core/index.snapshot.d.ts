@@ -547,8 +547,9 @@ declare class UnoGeneratorInternal<Theme extends object = object> {
   getVariantIndex(_: VariantObject<Theme>): number | undefined;
   private variantIndicesOf;
   private variantPositionOf;
-  private blockVariantOrder;
+  private blockPositions;
   sortBlockEntries(_: Array<[parent: string, items: StringifiedUtil<Theme>[]]>): void;
+  interleaveLayerEntries(_: Array<[string, StringifiedUtil<Theme>[]]>): [string, StringifiedUtil<Theme>[]][];
   getActivatedRules(): ReadonlySet<Rule<Theme>>;
   getCachedTokens(_: string): string[];
   getCachedAliases(_: string): string[] | undefined;

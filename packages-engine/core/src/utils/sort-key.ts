@@ -29,6 +29,19 @@ export function createPropertyIndex(properties: string[]) {
   return index
 }
 
+/** the comparison mirrors a bitmask: newest first, duplicates collapsed */
+export function normalizePositions(positions: number[]) {
+  positions.sort((a, b) => b - a)
+  let write = 1
+  for (let read = 1; read < positions.length; read++) {
+    if (positions[read] !== positions[write - 1])
+      positions[write++] = positions[read]
+  }
+  if (write < positions.length)
+    positions.length = write
+  return positions
+}
+
 /** the comparison mirrors a bitmask: duplicates collapse and the newest position comes first */
 function variantKey(variants: number[] | undefined): number | number[] {
   if (!variants?.length)
@@ -36,15 +49,7 @@ function variantKey(variants: number[] | undefined): number | number[] {
   if (variants.length === 1)
     return variants[0]
   // the caller built the list for this key, so it is normalized in place instead of copied
-  variants.sort((a, b) => b - a)
-  let write = 1
-  for (let read = 1; read < variants.length; read++) {
-    if (variants[read] !== variants[write - 1])
-      variants[write++] = variants[read]
-  }
-  if (write < variants.length)
-    variants.length = write
-  return variants
+  return normalizePositions(variants)
 }
 
 /** a position list holds its single entry directly; a missing entry sorts last */
@@ -150,13 +155,13 @@ export function comparePropertySort(a: SortKey | undefined, b: SortKey | undefin
 }
 
 /**
- * Order by the registry position of the variants that moved the utility, the way Tailwind's
- * variant mask does: comparing the descending indices as a bitmask means a stacked set lands after
- * any of its members, and a utility without variants comes first.
+ * Order by the positions the variants left on a utility, the way Tailwind's variant mask does:
+ * comparing the descending positions as a bitmask means a stacked set lands after any of its
+ * members, and a utility without variants comes first.
  */
-export function compareVariantIndex(a: SortKey | undefined, b: SortKey | undefined) {
-  const aVariants = a ? a[3] : EMPTY_VARIANTS
-  const bVariants = b ? b[3] : EMPTY_VARIANTS
+export function compareVariantPositions(a: SortKey[3] | undefined, b: SortKey[3] | undefined) {
+  const aVariants = a ?? EMPTY_VARIANTS
+  const bVariants = b ?? EMPTY_VARIANTS
   // most utilities carry no variant at all and share the empty list
   if (aVariants === bVariants)
     return 0
@@ -167,6 +172,11 @@ export function compareVariantIndex(a: SortKey | undefined, b: SortKey | undefin
       return diff
   }
   return 0
+}
+
+/** the same comparison, on two whole keys */
+export function compareVariantIndex(a: SortKey | undefined, b: SortKey | undefined) {
+  return compareVariantPositions(a?.[3], b?.[3])
 }
 
 /** the token as written, so `-mt-4` and `!p-4` stay ahead of `mt-1` and `p-1` like their candidates */

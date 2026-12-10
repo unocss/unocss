@@ -2,9 +2,8 @@ import type { Variant, VariantObject } from '@unocss/core'
 import type { Theme } from '../theme'
 import { variantGetParameter, variantParentMatcher } from '@unocss/rule-utils'
 import { h } from '../utils'
-import { variantParentOrder } from './parent-order'
 
-export const variantNoscript: VariantObject = variantParentMatcher('noscript', '@media (scripting: none)', variantParentOrder.noscript)
+export const variantNoscript: VariantObject = variantParentMatcher('noscript', '@media (scripting: none)')
 
 export const variantScripting: VariantObject<Theme> = {
   name: 'scripting',
@@ -30,7 +29,7 @@ export const variantScripting: VariantObject<Theme> = {
   autocomplete: ['(scripting|script)-(none|initial-only|enabled)'],
 }
 
-export const variantPrint = variantParentMatcher('print', '@media print', variantParentOrder.print) as VariantObject<Theme>
+export const variantPrint = variantParentMatcher('print', '@media print') as VariantObject<Theme>
 
 export const variantCustomMedia: VariantObject<Theme> = {
   name: 'media',
@@ -70,23 +69,23 @@ export const variantMotions: Variant<Theme>[] = [
 ]
 
 export const variantOrientations: Variant<Theme>[] = [
-  variantParentMatcher('portrait', '@media (orientation: portrait)', variantParentOrder.portrait),
-  variantParentMatcher('landscape', '@media (orientation: landscape)', variantParentOrder.landscape),
+  variantParentMatcher('portrait', '@media (orientation: portrait)'),
+  variantParentMatcher('landscape', '@media (orientation: landscape)'),
 ]
 
 export const variantForcedColors: Variant<Theme>[] = [
-  variantParentMatcher('forced-colors', '@media (forced-colors: active)', variantParentOrder.forcedColors),
+  variantParentMatcher('forced-colors', '@media (forced-colors: active)'),
 ]
 
 export const variantInvertedColors: Variant<Theme>[] = [
-  variantParentMatcher('inverted-colors', '@media (inverted-colors: inverted)', variantParentOrder.invertedColors),
+  variantParentMatcher('inverted-colors', '@media (inverted-colors: inverted)'),
 ]
 
 export const variantPointers: Variant<Theme>[] = [
-  variantParentMatcher('pointer-none', '@media (pointer: none)', variantParentOrder.pointerNone),
-  variantParentMatcher('pointer-coarse', '@media (pointer: coarse)', variantParentOrder.pointerCoarse),
-  variantParentMatcher('pointer-fine', '@media (pointer: fine)', variantParentOrder.pointerFine),
-  variantParentMatcher('any-pointer-none', '@media (any-pointer: none)', variantParentOrder.anyPointerNone),
-  variantParentMatcher('any-pointer-coarse', '@media (any-pointer: coarse)', variantParentOrder.anyPointerCoarse),
-  variantParentMatcher('any-pointer-fine', '@media (any-pointer: fine)', variantParentOrder.anyPointerFine),
+  variantParentMatcher('pointer-none', '@media (pointer: none)'),
+  variantParentMatcher('pointer-coarse', '@media (pointer: coarse)'),
+  variantParentMatcher('pointer-fine', '@media (pointer: fine)'),
+  variantParentMatcher('any-pointer-none', '@media (any-pointer: none)'),
+  variantParentMatcher('any-pointer-coarse', '@media (any-pointer: coarse)'),
+  variantParentMatcher('any-pointer-fine', '@media (any-pointer: fine)'),
 ]

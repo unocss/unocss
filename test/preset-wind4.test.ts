@@ -1088,12 +1088,6 @@ describe('preset-wind4', () => {
         }
       }
       /* layer: default */
-      @media (forced-colors: active) {
-        .\\!outline-hidden {
-          outline: 2px solid transparent !important;
-          outline-offset: 2px !important;
-        }
-      }
       .-m-\\[theme\\(spacing\\.sm\\)\\] {
         margin: -0.875rem;
       }
@@ -1116,6 +1110,21 @@ describe('preset-wind4', () => {
       .\\!outline-hidden {
         outline-style: none !important;
       }
+      @media (forced-colors: active) {
+        .\\!outline-hidden {
+          outline: 2px solid transparent !important;
+          outline-offset: 2px !important;
+        }
+      }
+      @supports (color: color-mix(in lab, red, red)) {
+        .\\!text-red-500 {
+          color: color-mix(
+            in oklab,
+            var(--colors-red-500) var(--un-text-opacity),
+            transparent
+          ) !important;
+        }
+      }
       .\\*\\:last\\:p-2 > *:last-child {
         padding: calc(var(--spacing) * 2);
       }
@@ -1124,27 +1133,6 @@ describe('preset-wind4', () => {
       }
       .hover\\:icon:hover > .icon {
         color: red;
-      }
-      .\\*\\:data-\\[avatar\\]\\:rounded-full > *[data-avatar] {
-        border-radius: calc(infinity * 1px);
-      }
-      .data-\\[avatar\\]\\:\\*\\:rounded-full[data-avatar] > * {
-        border-radius: calc(infinity * 1px);
-      }
-      .dark .group:hover .dark\\:group-hover\\:opacity-50 {
-        opacity: 50%;
-      }
-      .group:hover .dark .group-hover\\:dark\\:opacity-50 {
-        opacity: 50%;
-      }
-      .\\[\\&\\>\\*\\]\\:hover\\:p-2 > *:hover {
-        padding: calc(var(--spacing) * 2);
-      }
-      .hover\\:\\[\\&\\>\\*\\]\\:p-2:hover > * {
-        padding: calc(var(--spacing) * 2);
-      }
-      .foo .scope-\\[\\.foo\\]\\:\\[\\&\\>\\*\\]\\:p-2 > * {
-        padding: calc(var(--spacing) * 2);
       }
       .hover\\:space-x-4:hover {
         :where(& > :not(:last-child)) {
@@ -1157,18 +1145,15 @@ describe('preset-wind4', () => {
           );
         }
       }
+      .\\*\\:data-\\[avatar\\]\\:rounded-full > *[data-avatar] {
+        border-radius: calc(infinity * 1px);
+      }
+      .data-\\[avatar\\]\\:\\*\\:rounded-full[data-avatar] > * {
+        border-radius: calc(infinity * 1px);
+      }
       @media (prefers-contrast: more) {
         .contrast-more\\:p-2 {
           padding: calc(var(--spacing) * 2);
-        }
-      }
-      @supports (color: color-mix(in lab, red, red)) {
-        .\\!text-red-500 {
-          color: color-mix(
-            in oklab,
-            var(--colors-red-500) var(--un-text-opacity),
-            transparent
-          ) !important;
         }
       }
       @media (min-width: 40rem) {
@@ -1230,12 +1215,11 @@ describe('preset-wind4', () => {
           }
         }
       }
-      @media (min-width: 48rem) {
-        @starting-style {
-          .md\\:starting\\:opacity-0 {
-            opacity: 0%;
-          }
-        }
+      .dark .group:hover .dark\\:group-hover\\:opacity-50 {
+        opacity: 50%;
+      }
+      .group:hover .dark .group-hover\\:dark\\:opacity-50 {
+        opacity: 50%;
       }
       @media (prefers-color-scheme: dark) {
         @media (prefers-contrast: more) {
@@ -1243,6 +1227,22 @@ describe('preset-wind4', () => {
             padding: calc(var(--spacing) * 4);
           }
         }
+      }
+      @media (min-width: 48rem) {
+        @starting-style {
+          .md\\:starting\\:opacity-0 {
+            opacity: 0%;
+          }
+        }
+      }
+      .\\[\\&\\>\\*\\]\\:hover\\:p-2 > *:hover {
+        padding: calc(var(--spacing) * 2);
+      }
+      .hover\\:\\[\\&\\>\\*\\]\\:p-2:hover > * {
+        padding: calc(var(--spacing) * 2);
+      }
+      .foo .scope-\\[\\.foo\\]\\:\\[\\&\\>\\*\\]\\:p-2 > * {
+        padding: calc(var(--spacing) * 2);
       }
       /* layer: outer */
       .uno-layer-outer\\:red {
@@ -1463,15 +1463,15 @@ describe('preset-wind4', () => {
           );
         }
       }
-      .peer:checked ~ .dark\\:peer-checked\\:space-x-8 {
-        .dark :where(& > :not(:last-child)) {
-          --un-space-x-reverse: 0;
-          margin-inline-start: calc(
-            calc(var(--spacing) * 8) * var(--un-space-x-reverse)
-          );
-          margin-inline-end: calc(
-            calc(var(--spacing) * 8) * calc(1 - var(--un-space-x-reverse))
-          );
+      @supports (color: color-mix(in lab, red, red)) {
+        .divide-neutral-200 {
+          :where(& > :not(:last-child)) {
+            border-color: color-mix(
+              in oklab,
+              var(--colors-neutral-200) var(--un-divide-opacity),
+              transparent
+            );
+          }
         }
       }
       .dark\\:divide-neutral-800 {
@@ -1494,15 +1494,15 @@ describe('preset-wind4', () => {
           }
         }
       }
-      @supports (color: color-mix(in lab, red, red)) {
-        .divide-neutral-200 {
-          :where(& > :not(:last-child)) {
-            border-color: color-mix(
-              in oklab,
-              var(--colors-neutral-200) var(--un-divide-opacity),
-              transparent
-            );
-          }
+      .peer:checked ~ .dark\\:peer-checked\\:space-x-8 {
+        .dark :where(& > :not(:last-child)) {
+          --un-space-x-reverse: 0;
+          margin-inline-start: calc(
+            calc(var(--spacing) * 8) * var(--un-space-x-reverse)
+          );
+          margin-inline-end: calc(
+            calc(var(--spacing) * 8) * calc(1 - var(--un-space-x-reverse))
+          );
         }
       }
       "
@@ -2013,11 +2013,11 @@ describe('important', () => {
       :root, :host { --colors-blue-DEFAULT: oklch(70.7% 0.165 254.624); --colors-red-DEFAULT: oklch(70.4% 0.191 22.216); }
       /* layer: shortcuts */
       .hover\\:btn:hover{color:color-mix(in srgb, var(--colors-red-DEFAULT) var(--un-text-opacity), transparent);}
-      .dark .hover\\:btn:hover{color:color-mix(in srgb, var(--colors-blue-DEFAULT) var(--un-text-opacity), transparent);}
       @supports (color: color-mix(in lab, red, red)){
       .hover\\:btn:hover{color:color-mix(in oklab, var(--colors-red-DEFAULT) var(--un-text-opacity), transparent);}
       .dark .hover\\:btn:hover{color:color-mix(in oklab, var(--colors-blue-DEFAULT) var(--un-text-opacity), transparent);}
-      }"
+      }
+      .dark .hover\\:btn:hover{color:color-mix(in srgb, var(--colors-blue-DEFAULT) var(--un-text-opacity), transparent);}"
     `)
   })
 

@@ -41,6 +41,21 @@ export const orderContracts: [family: string, candidates: string[], options?: Ge
   // a stacked variant sorts by every position it carries, so the combination lands between the two
   // single ones, the way tailwind's variant mask does
   ['stacked variants of the same family', ['hover:p-1', 'group-hover:hover:p-2', 'focus:p-3', 'focus:hover:p-4', 'hover:focus:p-5'], { mergeSelectors: false }],
+  // a block sits between the flat rules at the position of its variant: tailwind emits one list
+  ['at-rule and parent blocks between the flat rules', [
+    'p-1',
+    'hover:p-1',
+    'focus:p-1',
+    'sm:p-1',
+    'md:p-1',
+    'portrait:p-1',
+    'ltr:p-1',
+    'rtl:p-1',
+    'dark:p-1',
+    'starting:p-1',
+    'print:p-1',
+    '[&>p]:p-1',
+  ], { mergeSelectors: false, presetOptions: { dark: 'media' } }],
   // the queries tailwind emits behind its width breakpoints
   ['at-rule order behind the breakpoints', [
     'motion-safe:p-1',

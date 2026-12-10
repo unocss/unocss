@@ -32,7 +32,6 @@ export declare const variantMotions: Variant<Theme>[];
 export declare const variantNegative: Variant<Theme>;
 export declare const variantNoscript: VariantObject;
 export declare const variantOrientations: Variant<Theme>[];
-export declare const variantParentOrder: { /* collapsed */ }
 export declare const variantPartClasses: VariantObject<Theme>;
 export declare const variantPointers: Variant<Theme>[];
 export declare const variantPrint: VariantObject<Theme>;

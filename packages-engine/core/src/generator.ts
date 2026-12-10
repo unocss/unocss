@@ -7,7 +7,7 @@ import { BetterMap, CountableSet, e, entriesToCss, expandVariantGroup, isCountab
 import { compare } from './utils/compare'
 import { createNanoEvents } from './utils/events'
 import { getDynamicRuleDispatch, getShortcutDispatch } from './utils/rule-dispatch'
-import { compareUtils, createPropertyIndex, numericSort, readSortKey } from './utils/sort-key'
+import { compareUtils, compareVariantPositions, createPropertyIndex, normalizePositions, numericSort, readSortKey } from './utils/sort-key'
 import { getVariantDispatch, hasAnySeparator, matchesCompiledVariant } from './utils/variant-dispatch'
 
 export const symbols: ControlSymbols = {
@@ -746,7 +746,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
       if (index !== undefined)
         (indices ??= []).push(index)
     }
-    return indices
+    return indices && normalizePositions(indices)
   }
 
   private variantPositionOf(handler: VariantHandler) {
@@ -754,45 +754,27 @@ class UnoGeneratorInternal<Theme extends object = object> {
     return index === undefined ? undefined : index * VARIANT_SORT_SCALE + (handler.sort ?? 0)
   }
 
-  /**
-   * The earliest registry position of the variants inside each at-rule block. A block without an
-   * explicit `parentOrder` is ordered by it, the way Tailwind's variant mask orders, instead of by
-   * the name of the at-rule; the breakpoints keep their explicit size-based order.
-   */
-  private blockVariantOrder(sheetEntries: readonly (readonly [string, readonly StringifiedUtil<Theme>[]])[]) {
-    const order = new Map<string, number>()
-    if (!this.config.variantOrder || sheetEntries.length < 2)
-      return order
-    let blocksWithoutOrder = 0
-    for (let i = 0; i < sheetEntries.length; i++) {
-      if (!(this.tokenProcessor.getParentOrder(sheetEntries[i][0]) ?? 0))
-        blocksWithoutOrder++
-    }
-    // a single block cannot be ordered against another one, so the pass is only worth it beyond that
-    if (blocksWithoutOrder < 2)
-      return order
-    for (let i = 0; i < sheetEntries.length; i++) {
-      const [parent, items] = sheetEntries[i]
-      let earliest = Number.POSITIVE_INFINITY
+  /** the position of every entry: the earliest variant position among the utilities inside it */
+  private blockPositions(entries: readonly (readonly [string, readonly StringifiedUtil<Theme>[]])[]) {
+    const positions = new Map<string, SortKey[3] | undefined>()
+    for (let i = 0; i < entries.length; i++) {
+      const [parent, items] = entries[i]
+      let earliest: SortKey[3] | undefined
       for (let j = 0; j < items.length; j++) {
-        const variants = this.tokenProcessor.getSortKey(items[j] as StringifiedUtil<Theme>)?.[3]
-        const oldest = typeof variants === 'number'
-          ? variants
-          : (variants?.length ? variants[variants.length - 1] : undefined)
-        if (oldest !== undefined && oldest < earliest)
-          earliest = oldest
+        const position = this.tokenProcessor.getSortKey(items[j] as StringifiedUtil<Theme>)?.[3]
+        if (position !== undefined && (earliest === undefined || compareVariantPositions(position, earliest) < 0))
+          earliest = position
       }
-      if (earliest !== Number.POSITIVE_INFINITY)
-        order.set(parent, earliest)
+      positions.set(parent, earliest)
     }
-    return order
+    return positions
   }
 
   /**
-   * Order the at-rule blocks the way the emitted CSS does: an explicit `parentOrder` first, then the
-   * registry position of the variants that moved the utilities inside, then the ancestries, the
-   * nesting depth and the name. `sortRules` sorts with the same method, so the ESLint `order` rule
-   * reports the emitted order instead of a flat approximation of it.
+   * Order the at-rule blocks the way the emitted CSS does: the variant position of the utilities
+   * inside — the same position a flat rule carries — then an explicit `parentOrder` (the breakpoint
+   * size order, `max-*` in front of its `min-*`), the ancestries, the nesting depth and the name.
+   * `sortRules` sorts with the same method, so the ESLint `order` rule reports the emitted order.
    * @internal
    */
   sortBlockEntries(entries: Array<[parent: string, items: StringifiedUtil<Theme>[]]>) {
@@ -825,19 +807,19 @@ class UnoGeneratorInternal<Theme extends object = object> {
       }
     }
 
-    const blockVariantOrder = this.blockVariantOrder(entries)
+    const positions = this.config.variantOrder ? this.blockPositions(entries) : undefined
     const leftToRight = this.config.variantApplyOrder === 'left-to-right'
 
     entries.sort((a, b) => {
       const orderA = this.tokenProcessor.getParentOrder(a[0]) ?? 0
+      if (positions) {
+        const positionDiff = compareVariantPositions(positions.get(a[0]), positions.get(b[0]))
+        if (positionDiff !== 0)
+          return positionDiff
+      }
       const orderDiff = orderA - (this.tokenProcessor.getParentOrder(b[0]) ?? 0)
       if (orderDiff !== 0)
         return orderDiff
-      if (!orderA) {
-        const variantDiff = (blockVariantOrder.get(a[0]) ?? -1) - (blockVariantOrder.get(b[0]) ?? -1)
-        if (variantDiff !== 0)
-          return variantDiff
-      }
       // Falling back for the entire tied bucket keeps the comparator transitive.
       const ancestryDiff = conflictingOrders.has(orderA)
         ? 0
@@ -851,6 +833,56 @@ class UnoGeneratorInternal<Theme extends object = object> {
       }
       return compare(a[0] || '', b[0] || '')
     })
+  }
+
+  /**
+   * Merge the flat rules of a layer into the block sequence at the variant position they carry:
+   * tailwind emits one flat list, so an at-rule block sits between the rules instead of behind all
+   * of them. A block at the same position as a rule comes behind it — that is the colour fallback,
+   * which enhances the rule that shares its variants. Only a preset that asks for the variant order
+   * renders this way; every other preset keeps the flat rules first.
+   * @internal
+   */
+  interleaveLayerEntries(entries: Array<[string, StringifiedUtil<Theme>[]]>) {
+    if (!this.config.variantOrder || entries.length < 2)
+      return entries
+
+    let flatIndex = -1
+    for (let i = 0; i < entries.length; i++) {
+      if (!entries[i][0]) {
+        flatIndex = i
+        break
+      }
+    }
+    if (flatIndex < 0)
+      return entries
+
+    const positions = this.blockPositions(entries)
+    const propertyIndex = this.getPropertyIndex()
+    const keyOf = (util: StringifiedUtil<Theme>) => this.tokenProcessor.getSortKey(util)
+    // the rules keep the order the per-entry sort gives them, so a run is a contiguous slice of it
+    const rules = entries[flatIndex][1].slice().sort((a, b) => compareUtils(a, b, keyOf(a), keyOf(b), propertyIndex, true))
+    const blocks = entries.filter((_, i) => i !== flatIndex)
+
+    const merged: Array<[string, StringifiedUtil<Theme>[]]> = []
+    let run: StringifiedUtil<Theme>[] = []
+    let next = 0
+    for (let i = 0; i < rules.length; i++) {
+      const position = keyOf(rules[i])?.[3]
+      while (next < blocks.length && compareVariantPositions(positions.get(blocks[next][0]), position) < 0) {
+        if (run.length) {
+          merged.push(['', run])
+          run = []
+        }
+        merged.push(blocks[next++])
+      }
+      run.push(rules[i])
+    }
+    if (run.length)
+      merged.push(['', run])
+    while (next < blocks.length)
+      merged.push(blocks[next++])
+    return merged
   }
 
   getActivatedRules(): ReadonlySet<Rule<Theme>> {
@@ -1052,10 +1084,11 @@ class UnoGeneratorInternal<Theme extends object = object> {
 
       const sheetEntries = Array.from(sheet)
       this.sortBlockEntries(sheetEntries)
+      const layerEntries = this.interleaveLayerEntries(sheetEntries)
 
       const parentBlocks: string[] = []
-      for (let eIdx = 0; eIdx < sheetEntries.length; eIdx++) {
-        const [parent, items] = sheetEntries[eIdx]
+      for (let eIdx = 0; eIdx < layerEntries.length; eIdx++) {
+        const [parent, items] = layerEntries[eIdx]
         let filtered: StringifiedUtil<Theme>[]
         if (singleLayer) {
           filtered = items.slice()

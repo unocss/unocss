@@ -32,7 +32,6 @@ export var variantMotions /* const */
 export var variantNegative /* const */
 export var variantNoscript /* const */
 export var variantOrientations /* const */
-export var variantParentOrder /* const */
 export var variantPartClasses /* const */
 export var variantPointers /* const */
 export var variantPrint /* const */

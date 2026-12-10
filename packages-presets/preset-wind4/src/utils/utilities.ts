@@ -8,8 +8,7 @@ import { bracketTypeRe, numberWithUnitRE } from './handlers/regex'
 import { cssMathFnRE, directionMap, globalKeywords } from './mappings'
 import { detectThemeValue, generateThemeVariable, trackProperty, trackTheme } from './track'
 
-// the fallback block is a progressive enhancement of the rule it repeats, so it has to be emitted
-// after it: its own order keeps it right after the plain rules, before the breakpoints (3000 ±)
+// the fallback block repeats the rule it enhances, so it has to be emitted after it
 const COLOR_FALLBACK_PARENT_ORDER = 1
 
 // #region Number Resolver

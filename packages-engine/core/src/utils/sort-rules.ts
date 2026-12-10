@@ -55,9 +55,14 @@ export async function sortRules(rules: string, uno: UnoGenerator) {
   }
   const blocks = [...byBlock] as Array<[string, StringifiedUtil[]]>
   uno.sortBlockEntries(blocks)
-  const blockRank = new Map<string, number>()
-  for (let i = 0; i < blocks.length; i++)
-    blockRank.set(blocks[i][0], i)
+  // the emitter interleaves the flat rules with the blocks, so a utility is ranked by the entry it
+  // lands in, not by its parent
+  const entries = uno.interleaveLayerEntries(blocks)
+  const entryRank = new Map<StringifiedUtil, number>()
+  for (let i = 0; i < entries.length; i++) {
+    for (const util of entries[i][1])
+      entryRank.set(util, i)
+  }
 
   const layers = [...new Set(blocks.flatMap(([, utils]) => utils.map(util => util[4]?.layer || LAYER_DEFAULT)))]
   if (layers.length > 1) {
@@ -68,7 +73,7 @@ export async function sortRules(rules: string, uno: UnoGenerator) {
   for (let i = 0; i < layers.length; i++)
     layerRank.set(layers[i], i)
 
-  const rank = (util: StringifiedUtil) => ((layerRank.get(util[4]?.layer || LAYER_DEFAULT) ?? 0) << 20) + (blockRank.get(util[3] ?? '') ?? 0)
+  const rank = (util: StringifiedUtil) => ((layerRank.get(util[4]?.layer || LAYER_DEFAULT) ?? 0) << 20) + (entryRank.get(util) ?? 0)
 
   const propertyIndex = uno.getPropertyIndex()
   const variantOrder = !!uno.config.variantOrder
