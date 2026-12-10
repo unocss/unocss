@@ -753,8 +753,10 @@ class UnoGeneratorInternal<Theme extends object = object> {
       const [parent, items] = sheetEntries[i]
       let earliest = Number.POSITIVE_INFINITY
       for (let j = 0; j < items.length; j++) {
-        const variants = this.tokenProcessor.getSortKey(items[j] as StringifiedUtil<Theme>)?.[4]
-        const oldest = variants?.length ? variants[variants.length - 1] : undefined
+        const variants = this.tokenProcessor.getSortKey(items[j] as StringifiedUtil<Theme>)?.[3]
+        const oldest = typeof variants === 'number'
+          ? variants
+          : (variants?.length ? variants[variants.length - 1] : undefined)
         if (oldest !== undefined && oldest < earliest)
           earliest = oldest
       }
@@ -2664,7 +2666,6 @@ class UnoGeneratorInternal<Theme extends object = object> {
         this.tokenProcessor.setSortKey(output, readSortKey(
           util.entries,
           propertyIndex,
-          hasVariant,
           parsed[1],
           hasVariant ? this.variantIndicesOf(parsed[4]) : undefined,
           anchor,
@@ -2952,7 +2953,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
     const propertyIndex = this.getPropertyIndex()
     const wantsKey = !!propertyIndex || !!this.config.variantOrder
     const anchor = typeof meta.sort === 'string' ? meta.sort : undefined
-    let shortcutOrder: number[] = []
+    let shortcutOrder: number | number[] = []
     let shortcutCount = 0
     if (wantsKey) {
       const allEntries: CSSEntries = []
@@ -2963,7 +2964,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
             allEntries.push(...block[i][0])
         }
       }
-      const [order, count] = readSortKey(allEntries, propertyIndex, 0, raw, undefined, anchor)
+      const [order, count] = readSortKey(allEntries, propertyIndex, raw, undefined, anchor)
       shortcutOrder = order
       shortcutCount = count
     }
@@ -2972,7 +2973,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
       .flatMap((selectorMap, layer) =>
         selectorMap
           .map((item, selector, joinedParents) => {
-            const [e, index, variantsCount, variantsIndices] = item
+            const [e, index, , variantsIndices] = item
             const itemAncestries = this.tokenProcessor.getParentAncestries(item)
             const stringify = (flatten: boolean, noMerge: boolean, entrySortPair: [CSSEntries, number][]): (StringifiedUtil<Theme> | undefined)[] => {
               const maxSort = Math.max(...entrySortPair.map(e => e[1]))
@@ -2984,7 +2985,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
                   if (itemAncestries.length > 1 || itemAncestries[0].length > 0)
                     this.tokenProcessor.setParentAncestries(output, itemAncestries)
                   if (wantsKey)
-                    this.tokenProcessor.setSortKey(output, [shortcutOrder, shortcutCount, variantsCount, raw, variantsIndices ?? []])
+                    this.tokenProcessor.setSortKey(output, [shortcutOrder, shortcutCount, raw, variantsIndices ?? []])
                   return output
                 }
                 return undefined

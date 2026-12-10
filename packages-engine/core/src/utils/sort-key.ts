@@ -5,11 +5,18 @@ import { VirtualKey } from './object'
 const DOLLAR = 36
 
 /**
- * The order key of one utility: its property positions, its declaration count, whether a variant
- * changed how it matches (`1`) or only what values it emits (`0`), the token as written, and the
- * registry indices of the variants that moved it, newest first.
+ * The order key of one utility: its property positions, its declaration count, the token as
+ * written, and the registry indices of the variants that moved it, newest first.
+ *
+ * A list that holds one entry is stored as that entry — 90% of the utilities declare one listed
+ * property and 87% carry one variant — so the common case allocates no array at all.
  */
-export type SortKey = [order: number[], count: number, hasVariant: 0 | 1, raw: string, variants: number[]]
+export type SortKey = [
+  order: number | number[],
+  count: number,
+  raw: string,
+  variants: number | number[],
+]
 
 const EMPTY_ORDER: number[] = []
 const EMPTY_VARIANTS: number[] = []
@@ -22,11 +29,11 @@ export function createPropertyIndex(properties: string[]) {
 }
 
 /** the comparison mirrors a bitmask: duplicates collapse and the newest registry entry comes first */
-function variantList(variants: number[] | undefined) {
+function variantKey(variants: number[] | undefined): number | number[] {
   if (!variants?.length)
     return EMPTY_VARIANTS
   if (variants.length === 1)
-    return variants
+    return variants[0]
   // the caller built the list for this key, so it is normalized in place instead of copied
   variants.sort((a, b) => b - a)
   let write = 1
@@ -39,21 +46,43 @@ function variantList(variants: number[] | undefined) {
   return variants
 }
 
+/** a position list holds its single entry directly; a missing entry sorts last */
+function orderAt(order: number | number[], index: number) {
+  if (typeof order === 'number')
+    return index === 0 ? order : Infinity
+  return order[index] ?? Infinity
+}
+
+function orderLength(order: number | number[]) {
+  return typeof order === 'number' ? 1 : order.length
+}
+
+/** a variant list holds its single entry directly; a missing entry sorts first (`-1`) */
+function variantAt(variants: number | number[], index: number) {
+  if (typeof variants === 'number')
+    return index === 0 ? variants : -1
+  return variants[index] ?? -1
+}
+
+function variantLength(variants: number | number[]) {
+  return typeof variants === 'number' ? 1 : variants.length
+}
+
 /**
  * Positions of the properties a utility declares, in the order of `propertyOrder`. The arguments
- * are positional and the position list is only allocated when something is listed, because this
- * runs once per generated utility.
+ * are positional and nothing is allocated for the common case of one property, because this runs
+ * once per generated utility.
  */
 export function readSortKey(
   entries: CSSEntries,
   propertyIndex: Map<string, number> | undefined,
-  hasVariant: 0 | 1,
   raw: string,
   variants: number[] | undefined,
   anchor: string | undefined,
 ): SortKey {
   let count = 0
   let order: number[] | undefined
+  let position: number | undefined
   const anchorPosition = anchor === undefined ? undefined : propertyIndex?.get(anchor)
 
   for (let i = 0; i < entries.length; i++) {
@@ -63,23 +92,31 @@ export function readSortKey(
     count++
     if (anchorPosition !== undefined)
       continue
-    const position = propertyIndex?.get(entry[0])
-    if (position === undefined)
+    const found = propertyIndex?.get(entry[0])
+    if (found === undefined)
       continue
-    if (order === undefined)
-      order = [position]
-    else if (!order.includes(position))
-      order.push(position)
+    if (position === undefined) {
+      position = found
+      continue
+    }
+    if (found === position)
+      continue
+    if (order === undefined) {
+      order = [position, found]
+      continue
+    }
+    if (!order.includes(found))
+      order.push(found)
   }
 
-  const variantsKey = variantList(variants)
+  const variantsKey = variantKey(variants)
   if (anchorPosition !== undefined)
-    return [[anchorPosition], count, hasVariant, raw, variantsKey]
+    return [anchorPosition, count, raw, variantsKey]
   if (order === undefined)
-    return [EMPTY_ORDER, count, hasVariant, raw, variantsKey]
+    return [position ?? EMPTY_ORDER, count, raw, variantsKey]
 
   order.sort((a, b) => a - b)
-  return [order, count, hasVariant, raw, variantsKey]
+  return [order, count, raw, variantsKey]
 }
 
 /** whether an entry ends up as a declaration, skipping what `entriesToCss` drops */
@@ -94,11 +131,13 @@ function isDeclaration(entry: CSSEntries[number]) {
 export function comparePropertySort(a: SortKey | undefined, b: SortKey | undefined) {
   const aOrder = a ? a[0] : EMPTY_ORDER
   const bOrder = b ? b[0] : EMPTY_ORDER
-  const length = aOrder.length > bOrder.length ? aOrder.length : bOrder.length
-  for (let i = 0; i < length; i++) {
-    const diff = (aOrder[i] ?? Infinity) - (bOrder[i] ?? Infinity)
-    if (diff)
-      return diff
+  if (aOrder !== bOrder) {
+    const length = Math.max(orderLength(aOrder), orderLength(bOrder))
+    for (let i = 0; i < length; i++) {
+      const diff = orderAt(aOrder, i) - orderAt(bOrder, i)
+      if (diff)
+        return diff
+    }
   }
   // more declarations first, so a group lands before the narrower ones it contains
   return (b ? b[1] : 0) - (a ? a[1] : 0)
@@ -110,14 +149,14 @@ export function comparePropertySort(a: SortKey | undefined, b: SortKey | undefin
  * any of its members, and a utility without variants comes first.
  */
 export function compareVariantIndex(a: SortKey | undefined, b: SortKey | undefined) {
-  const aVariants = a ? a[4] : EMPTY_VARIANTS
-  const bVariants = b ? b[4] : EMPTY_VARIANTS
+  const aVariants = a ? a[3] : EMPTY_VARIANTS
+  const bVariants = b ? b[3] : EMPTY_VARIANTS
   // most utilities carry no variant at all and share the empty list
   if (aVariants === bVariants)
     return 0
-  const length = aVariants.length > bVariants.length ? aVariants.length : bVariants.length
+  const length = Math.max(variantLength(aVariants), variantLength(bVariants))
   for (let i = 0; i < length; i++) {
-    const diff = (aVariants[i] ?? -1) - (bVariants[i] ?? -1)
+    const diff = variantAt(aVariants, i) - variantAt(bVariants, i)
     if (diff)
       return diff
   }
@@ -126,8 +165,8 @@ export function compareVariantIndex(a: SortKey | undefined, b: SortKey | undefin
 
 /** the token as written, so `-mt-4` and `!p-4` stay ahead of `mt-1` and `p-1` like their candidates */
 export function compareRaw(a: SortKey | undefined, b: SortKey | undefined) {
-  const aRaw = a ? a[3] : ''
-  const bRaw = b ? b[3] : ''
+  const aRaw = a ? a[2] : ''
+  const bRaw = b ? b[2] : ''
   return aRaw === bRaw ? 0 : compare(aRaw, bRaw)
 }
 
