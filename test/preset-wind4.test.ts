@@ -1047,14 +1047,14 @@ describe('preset-wind4', () => {
       .sc-alias:hover > .icon {
         color: red;
       }
-      .target:focus {
-        color: red;
-      }
       .hover\\:child-pad:hover > * {
         padding: calc(var(--spacing) * 2);
       }
       .hover\\:copied-pad:hover > * {
         padding: 1px;
+      }
+      .target:focus {
+        color: red;
       }
       .hover\\:sc-dicon > .icon:hover:focus {
         color: red;
@@ -1116,14 +1116,14 @@ describe('preset-wind4', () => {
       .\\!outline-hidden {
         outline-style: none !important;
       }
-      .hover\\:icon:hover > .icon {
-        color: red;
-      }
       .\\*\\:last\\:p-2 > *:last-child {
         padding: calc(var(--spacing) * 2);
       }
       .last\\:\\*\\:p-2:last-child > * {
         padding: calc(var(--spacing) * 2);
+      }
+      .hover\\:icon:hover > .icon {
+        color: red;
       }
       .\\*\\:data-\\[avatar\\]\\:rounded-full > *[data-avatar] {
         border-radius: calc(infinity * 1px);

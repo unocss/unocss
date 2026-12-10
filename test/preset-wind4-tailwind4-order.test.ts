@@ -38,6 +38,9 @@ export const orderContracts: [family: string, candidates: string[], options?: Ge
   ['at-rule variant registration order', ['supports-[display:grid]:p-1', 'motion-reduce:p-1', 'sm:p-1', 'md:p-1', 'print:p-1']],
   // a labelled variant sorts behind its unlabelled form, as tailwind emits `group-hover/menu`
   ['labelled variant behind its unlabelled form', ['group-hover:p-2', 'group-hover/menu:p-1', 'group-focus:p-3', 'peer-focus:p-4', 'peer-focus/menu:p-5'], { mergeSelectors: false }],
+  // a stacked variant sorts by every position it carries, so the combination lands between the two
+  // single ones, the way tailwind's variant mask does
+  ['stacked variants of the same family', ['hover:p-1', 'group-hover:hover:p-2', 'focus:p-3', 'focus:hover:p-4', 'hover:focus:p-5'], { mergeSelectors: false }],
   // the queries tailwind emits behind its width breakpoints
   ['at-rule order behind the breakpoints', [
     'motion-safe:p-1',

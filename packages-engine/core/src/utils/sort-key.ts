@@ -6,7 +6,8 @@ const DOLLAR = 36
 
 /**
  * The order key of one utility: its property positions, its declaration count, the token as
- * written, and the registry indices of the variants that moved it, newest first.
+ * written, and the positions of the variants that moved it, newest first — a pseudo class folds its
+ * place in the pseudo table into that position.
  *
  * A list that holds one entry is stored as that entry — 90% of the utilities declare one listed
  * property and 87% carry one variant — so the common case allocates no array at all.
@@ -28,7 +29,7 @@ export function createPropertyIndex(properties: string[]) {
   return index
 }
 
-/** the comparison mirrors a bitmask: duplicates collapse and the newest registry entry comes first */
+/** the comparison mirrors a bitmask: duplicates collapse and the newest position comes first */
 function variantKey(variants: number[] | undefined): number | number[] {
   if (!variants?.length)
     return EMPTY_VARIANTS
@@ -66,6 +67,11 @@ function variantAt(variants: number | number[], index: number) {
 
 function variantLength(variants: number | number[]) {
   return typeof variants === 'number' ? 1 : variants.length
+}
+
+function hasVariants(key: SortKey | undefined) {
+  const variants = key?.[3]
+  return variants !== undefined && variantLength(variants) > 0
 }
 
 /**
@@ -199,10 +205,13 @@ export function compareUtils<Theme extends object>(
     if (propertyDiff !== 0)
       return propertyDiff
   }
-  // `sort` is the position a variant or a rule declares explicitly (the pseudo table, `symbols.sort`)
-  const sortDiff = numericSort(a[4]) - numericSort(b[4])
-  if (sortDiff !== 0)
-    return sortDiff
+  // a variant position carries its pseudo position, so `sort` only separates utilities no variant
+  // moved — `symbols.sort` on a plain rule
+  if (!hasVariants(aKey) && !hasVariants(bKey)) {
+    const sortDiff = numericSort(a[4]) - numericSort(b[4])
+    if (sortDiff !== 0)
+      return sortDiff
+  }
   // the token as written separates utilities that declare the same properties, the way Tailwind
   // compares candidates: `block` before `flex` whatever order the rules were registered in. The
   // entries of one shortcut share it, so the rule index still decides between them.

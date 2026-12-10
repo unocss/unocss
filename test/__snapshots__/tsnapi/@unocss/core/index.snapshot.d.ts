@@ -546,6 +546,7 @@ declare class UnoGeneratorInternal<Theme extends object = object> {
   getPropertyIndex(): Map<string, number> | undefined;
   getVariantIndex(_: VariantObject<Theme>): number | undefined;
   private variantIndicesOf;
+  private variantPositionOf;
   private blockVariantOrder;
   sortBlockEntries(_: Array<[parent: string, items: StringifiedUtil<Theme>[]]>): void;
   getActivatedRules(): ReadonlySet<Rule<Theme>>;

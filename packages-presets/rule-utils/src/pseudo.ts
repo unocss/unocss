@@ -302,16 +302,18 @@ export function createTaggedPseudoClassMatcher<T extends object = object>(
 
       const [label, matcher, prefix, pseudoName = ''] = result
       const pseudoSort = getPseudoSortIndex(pseudoName)
+      // a labelled variant (`group-hover/menu:`) sorts behind its unlabelled form, as tailwind emits it
+      const sort = pseudoSort === undefined ? undefined : pseudoSort + (label ? 0.5 : 0)
 
       return {
         matcher,
+        sort,
         handle: (input, next) => next({
           ...input,
           prefix: ctx.generator.config.variantApplyOrder === 'left-to-right'
             ? appendSegment(input, prefix)
             : `${prefix}${combinator}${input.prefix}`.replace(rawRE, '$1$2:'),
-          // a labelled variant (`group-hover/menu:`) sorts behind its unlabelled form, as tailwind emits it
-          sort: pseudoSort === undefined ? undefined : pseudoSort + (label ? 0.5 : 0),
+          sort,
         }),
       }
     },
@@ -360,6 +362,7 @@ export function createPseudoClassesAndElements<T extends object = object>(
           return pseudos.map((pseudo) => {
             return {
               matcher: input.slice(match[0].length),
+              sort,
               handle: (input, next) => next({
                 ...input,
                 pseudo: `${input.pseudo}${pseudo}`,
@@ -410,6 +413,7 @@ export function createPseudoClassesAndElements<T extends object = object>(
 
           return {
             matcher: input.slice(match[0].length),
+            sort: index,
             handle: (input, next) => {
               const selectors = (pseudo.includes('::') && !excludedPseudo.includes(pseudo))
                 ? {

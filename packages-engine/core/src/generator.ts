@@ -62,6 +62,14 @@ interface SortKeyCarrier { [SORT_KEY]?: SortKey }
 interface VariantIndexCarrier { [VARIANT_INDEX]?: number }
 
 /**
+ * A variant position is `registryIndex * VARIANT_SORT_SCALE + sort`, so a pseudo class carries its
+ * place in the pseudo table with it. Comparing those positions newest-first mirrors tailwind's
+ * bitmask — the highest one decides, the others break ties — which is what lets
+ * `group-hover:hover` sort between `hover` and `focus` instead of behind every single variant.
+ */
+const VARIANT_SORT_SCALE = 1000
+
+/**
  * Whether a variant handler can move the utility to another selector, parent or prefix. A handler
  * that only rewrites the values — the negative `-` prefix, `!important` — leaves the utility where
  * the plain one is; a selector, a parent or a `handle` (which may set either) counts.
@@ -724,21 +732,26 @@ class UnoGeneratorInternal<Theme extends object = object> {
     return this.variantIndex.index.get(variant)
   }
 
-  /** the registry positions of the variants that moved this utility */
+  /** the positions of the variants that moved this utility, the pseudo position folded in */
   private variantIndicesOf(handlers: readonly VariantHandler[] | undefined) {
     if (!handlers?.length)
       return undefined
     if (handlers.length === 1) {
-      const only = this.tokenProcessor.getVariantIndex(handlers[0])
+      const only = this.variantPositionOf(handlers[0])
       return only === undefined ? undefined : [only]
     }
     let indices: number[] | undefined
     for (let i = 0; i < handlers.length; i++) {
-      const index = this.tokenProcessor.getVariantIndex(handlers[i])
+      const index = this.variantPositionOf(handlers[i])
       if (index !== undefined)
         (indices ??= []).push(index)
     }
     return indices
+  }
+
+  private variantPositionOf(handler: VariantHandler) {
+    const index = this.tokenProcessor.getVariantIndex(handler)
+    return index === undefined ? undefined : index * VARIANT_SORT_SCALE + (handler.sort ?? 0)
   }
 
   /**
