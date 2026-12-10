@@ -1858,10 +1858,10 @@ unocss .scope-\[unocss\]\:block{display:block;}
 :where(&>:not(:last-child)){border-color:transparent;}
 }
 .divide-x-\$variable{
-:where(&>:not(:last-child)){--un-divide-x-reverse:0;border-left-width:calc(var(--variable) * var(--un-divide-x-reverse));border-left-style:var(--un-border-style);border-right-width:calc(var(--variable) * calc(1 - var(--un-divide-x-reverse)));border-right-style:var(--un-border-style);}
+:where(&>:not(:last-child)){--un-divide-x-reverse:0;border-inline-start-width:calc(var(--variable) * var(--un-divide-x-reverse));border-inline-start-style:var(--un-border-style);border-inline-end-width:calc(var(--variable) * calc(1 - var(--un-divide-x-reverse)));border-inline-end-style:var(--un-border-style);}
 }
 .divide-x-4{
-:where(&>:not(:last-child)){--un-divide-x-reverse:0;border-left-width:calc(4px * var(--un-divide-x-reverse));border-left-style:var(--un-border-style);border-right-width:calc(4px * calc(1 - var(--un-divide-x-reverse)));border-right-style:var(--un-border-style);}
+:where(&>:not(:last-child)){--un-divide-x-reverse:0;border-inline-start-width:calc(4px * var(--un-divide-x-reverse));border-inline-start-style:var(--un-border-style);border-inline-end-width:calc(4px * calc(1 - var(--un-divide-x-reverse)));border-inline-end-style:var(--un-border-style);}
 }
 .divide-x-reverse{
 :where(&>:not(:last-child)){--un-divide-x-reverse:1;}

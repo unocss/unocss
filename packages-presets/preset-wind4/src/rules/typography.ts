@@ -268,7 +268,7 @@ function handleTextShadow(match: RegExpMatchArray, ctx: RuleContext<Theme>): CSS
     res = getStringComponents(s, '/', 2) ?? []
   }
   const v = theme.textShadow?.[res[0]]
-  const c = s ? h.bracket.cssvar(s, theme) : undefined
+  const c = res[0] ? h.bracket.cssvar(res[0], theme) : undefined
 
   if ((v != null || c != null) && !hasParseableColor(c, theme)) {
     const alpha = res[1] ? h.bracket.percent.cssvar(res[1], theme) : undefined
