@@ -72,10 +72,48 @@ describe('wind4 / Tailwind values and nested utilities', () => {
     }
   })
 
+  describe.each([
+    ['shadow-[0_0_3px_black]/50', 'shadow', '--tw-shadow', '--un-shadow', '0 0 3px var(--PREFIX-shadow-color, oklab(from black l a b / 50%))'],
+    ['inset-shadow-[0_0_2px_black]/50', 'inset-shadow', '--tw-inset-shadow', '--un-inset-shadow', '0 0 2px var(--PREFIX-inset-shadow-color, oklab(from black l a b / 50%))'],
+    ['text-shadow-[0_0_2px_black]/50', 'text-shadow', 'text-shadow', '--un-text-shadow', '0 0 2px var(--PREFIX-text-shadow-color, oklab(from black l a b / 50%))'],
+    ['drop-shadow-[0_0_2px_transparent]/50', 'drop-shadow', '--tw-drop-shadow-size', '--un-drop-shadow', 'drop-shadow(0 0 2px var(--PREFIX-drop-shadow-color, oklab(from transparent l a b / 50%)))'],
+  ])('%s applies the opacity modifier to the arbitrary shadow color', (candidate, utility, tailwindProperty, windProperty, value) => {
+    for (const [engine, prefix, property] of [['tailwind', 'tw', tailwindProperty], ['wind', 'un', windProperty]] as const) {
+      it(`${engine}: keeps the shadow geometry and fades its color`, async () => {
+        const output = declarations((await generate(candidate))[engine], candidate)
+        expect(output[property]).toContain(value.replaceAll('PREFIX', prefix))
+        expect(output[`--${prefix}-${utility}-color`]).toBeUndefined()
+      })
+    }
+  })
+
+  describe.each([
+    ['shadow-(color:--s)', 'shadow'],
+    ['shadow-(color:--s)/50', 'shadow'],
+    ['shadow-[color:var(--s)]/50', 'shadow'],
+    ['inset-shadow-(color:--s)/50', 'inset-shadow'],
+    ['text-shadow-(color:--s)/50', 'text-shadow'],
+    ['drop-shadow-(color:--s)', 'drop-shadow'],
+    ['drop-shadow-(color:--s)/50', 'drop-shadow'],
+  ])('%s sets only the shadow color', (candidate, utility) => {
+    for (const [engine, prefix] of [['tailwind', 'tw'], ['wind', 'un']] as const) {
+      it(`${engine}: the color type hint selects the color variable`, async () => {
+        const root = (await generate(candidate))[engine]
+        const users: Record<string, string[]> = {}
+        root.walkDecls((decl) => {
+          if (decl.value.includes('var(--s)'))
+            (users[decl.prop] ??= []).push(decl.value)
+        })
+        expect(Object.keys(users)).toEqual([`--${prefix}-${utility}-color`])
+        if (candidate.endsWith('/50'))
+          expect(users[`--${prefix}-${utility}-color`].some(value => value.includes('color-mix(in oklab, var(--s) 50%, transparent)'))).toBe(true)
+      })
+    }
+  })
+
   describe.each(['x', 'y'])('divide-%s width, reverse and style target non-last children', (axis) => {
     for (const [engine, prefix] of [['tailwind', 'tw'], ['wind', 'un']] as const) {
-      const gap = axis === 'x' && engine === 'wind'
-      it.skipIf(gap)(`${engine}: ${gap ? 'RTL gap: Wind4 divide-x uses physical left/right borders' : 'child borders'}`, async () => {
+      it(`${engine}: child borders`, async () => {
         const output = await generate([`divide-${axis}-[3px]`, `divide-${axis}-reverse`, 'divide-dashed'])
         const root = output[engine]
         const side = axis === 'x' ? 'inline-start' : 'top'

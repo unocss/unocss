@@ -1340,10 +1340,10 @@ describe('preset-wind4', () => {
       .peer:hover ~ .peer-hover\\:divide-x-4 {
         :where(& > :not(:last-child)) {
           --un-divide-x-reverse: 0;
-          border-left-width: calc(4px * var(--un-divide-x-reverse));
-          border-left-style: var(--un-border-style);
-          border-right-width: calc(4px * calc(1 - var(--un-divide-x-reverse)));
-          border-right-style: var(--un-border-style);
+          border-inline-start-width: calc(4px * var(--un-divide-x-reverse));
+          border-inline-start-style: var(--un-border-style);
+          border-inline-end-width: calc(4px * calc(1 - var(--un-divide-x-reverse)));
+          border-inline-end-style: var(--un-border-style);
         }
       }
       "

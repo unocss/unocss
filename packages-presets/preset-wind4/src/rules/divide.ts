@@ -56,11 +56,11 @@ function* handlerDivide([m, d, s]: string[], { symbols, theme }: RuleContext<The
       v = '0px'
 
     const directionMap: Record<string, string[]> = {
-      x: ['-left', '-right'],
+      x: ['-inline-start', '-inline-end'],
       y: ['-top', '-bottom'],
     }
     const results = directionMap[d].map((item): [string, string][] => {
-      const value = (item.endsWith('left') || item.endsWith('top'))
+      const value = (item.endsWith('start') || item.endsWith('top'))
         ? `calc(${v} * var(--un-divide-${d}-reverse))`
         : `calc(${v} * calc(1 - var(--un-divide-${d}-reverse)))`
       return [
