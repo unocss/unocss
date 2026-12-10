@@ -36,6 +36,28 @@ export const orderContracts: [family: string, candidates: string[], options?: Ge
   // one value each, so that `mergeSelectors` cannot merge the rules into one selector list
   ['selector variant registration order', ['*:p-1', '**:p-2', 'group-hover:p-3', 'hover:p-4', 'focus:p-5', 'active:p-6', 'disabled:p-7', 'rtl:p-8', 'dark:p-9']],
   ['at-rule variant registration order', ['supports-[display:grid]:p-1', 'motion-reduce:p-1', 'sm:p-1', 'md:p-1', 'print:p-1']],
+  // a labelled variant sorts behind its unlabelled form, as tailwind emits `group-hover/menu`
+  ['labelled variant behind its unlabelled form', ['group-hover:p-2', 'group-hover/menu:p-1', 'group-focus:p-3', 'peer-focus:p-4', 'peer-focus/menu:p-5'], { mergeSelectors: false }],
+  // the queries tailwind emits behind its width breakpoints
+  ['at-rule order behind the breakpoints', [
+    'motion-safe:p-1',
+    'motion-reduce:p-2',
+    'contrast-more:p-3',
+    'contrast-less:p-4',
+    'max-[900px]:p-5',
+    'min-[500px]:p-6',
+    'sm:p-7',
+    'md:p-8',
+    'lg:p-9',
+    'portrait:p-10',
+    'landscape:p-11',
+    'starting:p-12',
+    'print:p-13',
+    'forced-colors:p-14',
+    'inverted-colors:p-15',
+    'pointer-coarse:p-16',
+    'noscript:p-17',
+  ], { mergeSelectors: false }],
   // only the flat ones: the at-rule and parent-selector variants become blocks
   ['flat variant registration order', [
     '*:p-1',

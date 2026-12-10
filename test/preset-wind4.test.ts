@@ -1196,13 +1196,6 @@ describe('preset-wind4', () => {
           }
         }
       }
-      @media (min-width: 48rem) {
-        @starting-style {
-          .md\\:starting\\:opacity-0 {
-            opacity: 0%;
-          }
-        }
-      }
       @supports (color: color-mix(in lab, red, red)) {
         @media (min-width: 48rem) {
           .md\\:text-red-500 {
@@ -1234,6 +1227,13 @@ describe('preset-wind4', () => {
             .md\\:lt-lg\\:gridp2 {
               padding: 20px;
             }
+          }
+        }
+      }
+      @media (min-width: 48rem) {
+        @starting-style {
+          .md\\:starting\\:opacity-0 {
+            opacity: 0%;
           }
         }
       }

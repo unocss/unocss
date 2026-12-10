@@ -300,7 +300,8 @@ export function createTaggedPseudoClassMatcher<T extends object = object>(
       if (!result)
         return
 
-      const [_label, matcher, prefix, pseudoName = ''] = result
+      const [label, matcher, prefix, pseudoName = ''] = result
+      const pseudoSort = getPseudoSortIndex(pseudoName)
 
       return {
         matcher,
@@ -309,7 +310,8 @@ export function createTaggedPseudoClassMatcher<T extends object = object>(
           prefix: ctx.generator.config.variantApplyOrder === 'left-to-right'
             ? appendSegment(input, prefix)
             : `${prefix}${combinator}${input.prefix}`.replace(rawRE, '$1$2:'),
-          sort: getPseudoSortIndex(pseudoName),
+          // a labelled variant (`group-hover/menu:`) sorts behind its unlabelled form, as tailwind emits it
+          sort: pseudoSort === undefined ? undefined : pseudoSort + (label ? 0.5 : 0),
         }),
       }
     },
