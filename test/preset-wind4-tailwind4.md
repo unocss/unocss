@@ -24,7 +24,7 @@ The upstream groups include directional forms, compound variants, sorting, and c
 Related groups can share a parameterized assertion block. No group is omitted because Wind4 does not support it.
 Skipped Wind4 tests retain their assertions. Their Tailwind reference checks remain active.
 Rejected-utility cases require that both compilers emit no declarations for values that Tailwind rejects.
-The focused suite has 818 passing tests and 25 skipped Wind4 contracts.
+The focused suite has 832 passing tests and 25 skipped Wind4 contracts.
 
 ## Coverage matrix
 
@@ -41,7 +41,8 @@ The focused suite has 818 passing tests and 25 skipped Wind4 contracts.
 The utility table adds documented capabilities beyond the upstream group names.
 These include background attachment, mask mode/type/composite/repeat, backface visibility, and transform style.
 Filter cases include each filter function and its backdrop form. Drop-shadow color replacement has an active test.
-Container cases cover minimum width, maximum width with a theme key or an arbitrary value, named containers, and a stacked range.
+Container cases cover minimum width, maximum width with a theme key or an arbitrary value, named containers, a stacked range, and `calc()`, `min()`, and `clamp()` values.
+Rejected-variant cases require that both compilers emit no rule for container values that contain `var()`.
 Background cases cover an angular linear gradient, radial mode, and an angular conic gradient with three explicit color stops.
 These cases do not cover every background utility or gradient modifier.
 
