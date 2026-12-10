@@ -1,6 +1,12 @@
-import type { UnoGenerator } from '@unocss/core'
-import { collapseVariantGroup, notNull, parseVariantGroup, splitVariantGroupBody } from '@unocss/core'
+import type { UnoGenerator } from '../generator'
+import { notNull } from './helpers'
+import { collapseVariantGroup, parseVariantGroup, splitVariantGroupBody } from './variant-group'
 
+/**
+ * Sort space-separated utilities in the order they appear in the generated CSS.
+ * Unknown utilities are kept at the front, in their original order.
+ * Used by the ESLint `order` rule.
+ */
 export async function sortRules(rules: string, uno: UnoGenerator) {
   const unknown: string[] = []
 
@@ -11,7 +17,7 @@ export async function sortRules(rules: string, uno: UnoGenerator) {
   // const hasAttributify = !!uno.config.presets.find(i => i.name === '@unocss/preset-attributify')
   // const hasVariantGroup = !!uno.config.transformers?.find(i => i.name === '@unocss/transformer-variant-group')
 
-  const expandedResult = parseVariantGroup(rules) // todo read seperators from config
+  const expandedResult = parseVariantGroup(rules, undefined, undefined, { cssVarShorthand: uno.config.cssVarShorthand }) // todo read separators from config
   rules = expandedResult.expanded
 
   const result: Array<[number, string] | undefined> = []

@@ -40,8 +40,13 @@ export declare class ContextManager {
   private configExistsCache;
   private loadingContexts;
   private discoveredConfigs;
+  private cacheGeneration;
   private readonly defaultUnocssConfig;
   private readonly workspaceRoots;
+  private roots;
+  private includePatterns;
+  private excludePatterns;
+  private fileFilter;
   events: import("@unocss/core").Emitter<{
     reload: () => void;
     unload: (context: UnocssPluginContext<UserConfig<any>>) => void;
@@ -54,6 +59,8 @@ export declare class ContextManager {
   private warn;
   isTarget(_: string): boolean;
   get contexts(): UnocssPluginContext<UserConfig<any>>[];
+  setFilter(_?: string | string[], _?: string | string[]): void;
+  private updateFileFilter;
   setRoots(_: string[]): Promise<void>;
   reload(): Promise<void>;
   unloadContext(_: string): Promise<void>;
@@ -70,6 +77,7 @@ export declare class ContextManager {
   resolveClosestContext(_: string, _: string): Promise<UnoContext$1 | undefined>;
   private discoverAndLoadConfig;
   private findConfigDirectory;
+  private isWithinRoots;
   private getWorkspaceBoundary;
   private hasConfigFiles;
   private cacheSearchPath;

@@ -6,7 +6,7 @@ import { SpecialColorKey } from './constant'
 import { h } from './handlers'
 import { bracketTypeRe, numberWithUnitRE } from './handlers/regex'
 import { cssMathFnRE, directionMap, globalKeywords } from './mappings'
-import { detectThemeValue, generateThemeVariable, propertyTracking, themeTracking } from './track'
+import { detectThemeValue, generateThemeVariable, trackProperty, trackTheme } from './track'
 
 // #region Number Resolver
 export function numberResolver(size: string, defaultValue?: string | number): number | undefined {
@@ -47,11 +47,11 @@ export function directionSize(
       v = numberResolver(size)
 
       if (v != null && !Number.isNaN(v)) {
-        themeTracking('spacing')
+        trackTheme(theme, 'spacing')
         return map[direction].map(i => [formatter(property, i), `calc(var(--spacing) * ${isNegative ? '-' : ''}${v})`])
       }
       else if (theme.spacing && size in theme.spacing) {
-        themeTracking('spacing', size)
+        trackTheme(theme, 'spacing', size)
         return map[direction].map(i => [formatter(property, i), isNegative ? `calc(var(--${escapeSelector(`spacing-${size}`)}) * -1)` : `var(--${escapeSelector(`spacing-${size}`)})`])
       }
 
@@ -100,6 +100,8 @@ export function splitShorthand(body: string, type: string) {
  */
 export function parseColor(body: string, theme: Theme) {
   let split
+  // `(color:--foo)` is the Tailwind v4 shorthand of `[color:--foo]`, keep the hint with its variable
+  body = body.replace(/^\(color:(--[^()]+)\)/i, '[color:$1]')
   // Group by brackets so a `[color:...]` type hint is not split on its own colon.
   const [front, ...rest] = getStringComponents(body, ['/', ':'], 3, '[', ']') ?? []
 
@@ -286,8 +288,8 @@ export function colorCSSGenerator(
     result.push(defineProperty(alphaKey, { syntax: '<percentage>', initialValue: '100%' }))
 
     if (!isSpecial) {
-      if (keys && !isCSSVar) {
-        themeTracking(`colors`, keys)
+      if (keys && !isCSSVar && ctx?.theme) {
+        trackTheme(ctx.theme, `colors`, keys)
         if (!modifier) {
           const colorValue = ['shadow', 'inset-shadow', 'text-shadow', 'drop-shadow'].includes(varName)
             ? `${alpha ? `color-mix(in oklab, ${value} ${alpha}, transparent)` : `${value}`} var(${alphaKey})`
@@ -322,7 +324,7 @@ export function colorResolver(property: string, varName: string) {
 
 export function colorableShadows(shadows: string | string[], colorVar: string, alpha?: string) {
   const colored = []
-  shadows = toArray(shadows)
+  shadows = toArray(shadows).flatMap(shadow => getStringComponents(shadow, ',', Infinity)?.map(part => part.trim()) ?? [shadow])
   for (let i = 0; i < shadows.length; i++) {
     // shadow values are between 3 to 6 terms including color
     const components = getStringComponents(shadows[i], ' ', 6)
@@ -348,10 +350,8 @@ export function colorableShadows(shadows: string | string[], colorVar: string, a
       if (color)
         colorVarValue = colorToString(color)
     }
-    else if (lastComp && lastComp.startsWith('var(')) {
-      const color = components.pop()
-      if (color)
-        colorVarValue = color
+    else if (lastComp && (lastComp.startsWith('var(') || /^[a-z]+$/i.test(lastComp))) {
+      colorVarValue = components.pop()!
     }
 
     colored.push(`${isInset ? 'inset ' : ''}${components.join(' ')} var(${colorVar}, ${alpha ? `oklab(from ${colorVarValue} l a b / ${alpha})` : colorVarValue})`)
@@ -395,20 +395,23 @@ export function defineProperty(
     [symbols.shortcutsNoMerge]: true,
     [symbols.noMerge]: true,
     [symbols.noScope]: true,
-    [symbols.variants]: () => [
-      {
-        parent: '',
-        layer: 'properties',
-        selector: () => `@property ${property}`,
-      },
-    ],
+    [symbols.variants]: (_handlers, ctx) => {
+      if (ctx?.theme)
+        trackProperty(ctx.theme, property, initialValue ? String(initialValue) : 'initial')
+      return [
+        {
+          parent: '',
+          layer: 'properties',
+          selector: () => `@property ${property}`,
+        },
+      ]
+    },
     syntax: JSON.stringify(syntax),
     inherits: inherits ? 'true' : 'false',
   }
   if (initialValue != null) {
     value['initial-value'] = initialValue as keyof CSSObjectInput
   }
-  propertyTracking(property, initialValue ? String(initialValue) : 'initial')
   return value
 }
 // #endregion

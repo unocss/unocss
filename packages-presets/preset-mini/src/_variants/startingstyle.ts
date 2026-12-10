@@ -2,6 +2,7 @@ import type { Variant } from '@unocss/core'
 
 export const variantStartingStyle: Variant = {
   name: 'starting',
+  matchHint: { prefix: 'starting:' },
   match(matcher) {
     if (!matcher.startsWith('starting:'))
       return
@@ -10,7 +11,7 @@ export const variantStartingStyle: Variant = {
       matcher: matcher.slice(9),
       handle: (input, next) => next({
         ...input,
-        parent: `@starting-style`,
+        parent: input.parent ? `${input.parent} $$ @starting-style` : '@starting-style',
       }),
     }
   },

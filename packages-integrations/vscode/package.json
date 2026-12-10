@@ -3,7 +3,7 @@
   "name": "@unocss/vscode",
   "displayName": "UnoCSS",
   "type": "module",
-  "version": "66.12.0",
+  "version": "66.14.0",
   "private": true,
   "description": "UnoCSS for VS Code",
   "license": "MIT",
@@ -71,7 +71,7 @@
           "items": {
             "type": "string"
           },
-          "description": "Directory of files to be detected"
+          "description": "Glob patterns, file names, or directories to include (e.g. `src/**`, `*.vue`). Bare entries match at any depth; paths with `/` or `./` are root-relative; prefix with `!` to negate."
         },
         "unocss.exclude": {
           "type": [
@@ -81,7 +81,7 @@
           "items": {
             "type": "string"
           },
-          "description": "Directory of files not to be detected"
+          "description": "Glob patterns, file names, or directories to exclude (e.g. `*.scss`, `*.css`). Bare entries match at any depth; paths with `/` or `./` are root-relative; prefix with `!` to negate."
         },
         "unocss.underline": {
           "type": "boolean",

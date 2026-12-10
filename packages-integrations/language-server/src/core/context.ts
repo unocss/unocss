@@ -9,6 +9,7 @@ import { sourceObjectFields, sourcePluginFactory } from 'unconfig/presets'
 import { createContext } from '#integration/context'
 import { resolveNuxtOptions } from '#integration/nuxt-options'
 import { isCssId } from '#integration/utils'
+import { createDocumentFilter, toCanonicalPath } from '../utils/filter'
 import { isSubdir } from '../utils/position'
 
 const frameworkConfigRE = /^(?:vite|svelte|astro|iles|nuxt|unocss|uno)\.config/
@@ -26,11 +27,16 @@ export class ContextManager {
   private configExistsCache = new Map<string, string | false>()
   private loadingContexts = new Map<string, Promise<UnoContext>>()
   private discoveredConfigs = new Set<string>()
+  private cacheGeneration = 0
   private readonly defaultUnocssConfig: UserConfigDefaults = {
     presets: [presetWind3()],
   }
 
   private readonly workspaceRoots: string[]
+  private roots: string[]
+  private includePatterns: string | string[] | undefined
+  private excludePatterns: string | string[] | undefined
+  private fileFilter: (id: string) => boolean = () => true
 
   public events = createNanoEvents<{
     reload: () => void
@@ -45,7 +51,8 @@ export class ContextManager {
     private connection: Connection,
     workspaceRoots: string[] = [cwd],
   ) {
-    this.workspaceRoots = Array.from(new Set(workspaceRoots.length ? workspaceRoots : [cwd]))
+    this.workspaceRoots = Array.from(new Set((workspaceRoots.length ? workspaceRoots : [cwd]).map(toCanonicalPath)))
+    this.roots = this.workspaceRoots
     this.ready = this.reload()
   }
 
@@ -58,21 +65,37 @@ export class ContextManager {
   }
 
   isTarget(id: string) {
-    return Array.from(this.contextsMap.keys()).some(cwd => isSubdir(cwd, id))
+    const file = toCanonicalPath(id)
+    return Array.from(this.contextsMap.keys()).some(cwd => isSubdir(cwd, file))
+      && this.fileFilter(file)
   }
 
   get contexts() {
     return Array.from(new Set(this.contextsMap.values())).filter(notNull)
   }
 
+  setFilter(include?: string | string[], exclude?: string | string[]) {
+    this.includePatterns = include
+    this.excludePatterns = exclude
+    this.updateFileFilter()
+    this.fileContextCache.clear()
+  }
+
+  private updateFileFilter() {
+    this.fileFilter = createDocumentFilter(this.includePatterns, this.excludePatterns, this.roots)
+  }
+
   async setRoots(roots: string[]) {
-    const nextRoots = Array.from(new Set(roots.length ? roots : this.workspaceRoots))
+    const nextRoots = Array.from(new Set(roots.length ? roots.map(toCanonicalPath) : this.workspaceRoots))
     const currentRoots = Array.from(this.contextsMap.keys())
+    this.roots = nextRoots
+    this.updateFileFilter()
 
     if (
       currentRoots.length === nextRoots.length
       && nextRoots.every(root => currentRoots.includes(root))
     ) {
+      this.resetCaches()
       return
     }
 
@@ -88,7 +111,7 @@ export class ContextManager {
 
   async reload() {
     const dirs = Array.from(this.contextsMap.keys())
-    const rootsToLoad = dirs.length ? dirs : this.workspaceRoots
+    const rootsToLoad = dirs.length ? dirs : this.roots
     await Promise.all(dirs.map(dir => this.unloadContext(dir)))
 
     this.resetCaches()
@@ -129,6 +152,7 @@ export class ContextManager {
   }
 
   private resetCaches() {
+    this.cacheGeneration++
     this.fileContextCache.clear()
     this.configExistsCache.clear()
   }
@@ -215,8 +239,11 @@ export class ContextManager {
     catch (e: any) {
       this.warn(`⚠️ Error on loading config. Config directory: ${dir}`)
       this.warn(String(e.stack ?? e))
-      return this.finishLoading(dir, null)
+      return this.isWithinRoots(dir) ? this.finishLoading(dir, null) : null
     }
+
+    if (!this.isWithinRoots(dir))
+      return null
 
     this.configSources = sources
 
@@ -300,8 +327,12 @@ export class ContextManager {
     return context
   }
 
-  async resolveClosestContext(code: string, file: string): Promise<UnoContext | undefined> {
-    if (excludeFileRE.test(file))
+  async resolveClosestContext(code: string, id: string): Promise<UnoContext | undefined> {
+    if (excludeFileRE.test(id))
+      return undefined
+
+    const file = toCanonicalPath(id)
+    if (!this.fileFilter(file))
       return undefined
 
     // Return cached result
@@ -338,7 +369,7 @@ export class ContextManager {
   private async discoverAndLoadConfig(file: string): Promise<UnoContext> {
     const configDir = await this.findConfigDirectory(path.dirname(file))
 
-    if (!configDir || this.contextsMap.has(configDir))
+    if (!configDir || this.contextsMap.has(configDir) || !this.isWithinRoots(configDir))
       return undefined
 
     // Log only on first discovery
@@ -357,14 +388,14 @@ export class ContextManager {
   }
 
   private async findConfigDirectory(startDir: string): Promise<string | undefined> {
-    // Check cache first
-    const cached = this.configExistsCache.get(startDir)
-    if (cached !== undefined)
-      return cached || undefined
-
+    const generation = this.cacheGeneration
     const searchBoundary = this.getWorkspaceBoundary(startDir)
     if (!searchBoundary)
       return undefined
+
+    const cached = this.configExistsCache.get(startDir)
+    if (cached !== undefined)
+      return cached || undefined
 
     const root = path.parse(startDir).root
     const searchedDirs: string[] = []
@@ -377,14 +408,14 @@ export class ContextManager {
       // Check if this directory is already cached
       const cached = this.configExistsCache.get(dir)
       if (cached !== undefined) {
-        this.cacheSearchPath(searchedDirs, cached || false)
+        this.cacheSearchPath(searchedDirs, cached || false, generation)
         return cached || undefined
       }
 
       // Check for config files
       const hasConfig = await this.hasConfigFiles(dir)
       if (hasConfig) {
-        this.cacheSearchPath(searchedDirs, dir)
+        this.cacheSearchPath(searchedDirs, dir, generation)
         return dir
       }
 
@@ -392,12 +423,16 @@ export class ContextManager {
     }
 
     // No config found
-    this.cacheSearchPath(searchedDirs, false)
+    this.cacheSearchPath(searchedDirs, false, generation)
     return undefined
   }
 
+  private isWithinRoots(dir: string) {
+    return this.roots.some(root => root === dir || isSubdir(root, dir))
+  }
+
   private getWorkspaceBoundary(dir: string): string | undefined {
-    return [...this.workspaceRoots, ...this.contextsMap.keys()]
+    return [...this.roots, ...this.contextsMap.keys()]
       .filter(root => root === dir || isSubdir(root, dir))
       .sort((a, b) => b.length - a.length)[0]
   }
@@ -412,7 +447,9 @@ export class ContextManager {
     }
   }
 
-  private cacheSearchPath(dirs: string[], result: string | false) {
+  private cacheSearchPath(dirs: string[], result: string | false, generation: number) {
+    if (generation !== this.cacheGeneration)
+      return
     for (const dir of dirs)
       this.configExistsCache.set(dir, result)
   }

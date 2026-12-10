@@ -1,6 +1,6 @@
 import type { UnocssPluginContext, UserConfigDefaults } from '@unocss/core'
 import type { Plugin } from 'vite'
-import type { VitePluginConfig } from './types'
+import type { UnoCSSVitePlugin, VitePluginConfig } from './types'
 import process from 'node:process'
 import UnocssInspector from '@unocss/inspector'
 import { createContext } from '#integration/context'
@@ -11,6 +11,7 @@ import { GlobalModeBuildPlugin, GlobalModeDevPlugin, GlobalModePlugin } from './
 import { PerModuleModePlugin } from './modes/per-module'
 import { ShadowDomModuleModePlugin } from './modes/shadow-dom'
 import { VueScopedPlugin } from './modes/vue-scoped'
+import { SvelteKitCompatPlugin } from './sveltekit'
 import { createTransformerPlugins } from './transformers'
 
 export * from './modes/chunk-build'
@@ -32,7 +33,7 @@ export interface UnocssVitePluginAPI {
 export default function UnocssPlugin<Theme extends object>(
   configOrPath?: VitePluginConfig<Theme> | string,
   defaults: UserConfigDefaults = {},
-): Plugin[] {
+): UnoCSSVitePlugin {
   const ctx = createContext<VitePluginConfig>(
     configOrPath as any,
     {
@@ -89,6 +90,8 @@ export default function UnocssPlugin<Theme extends object>(
   else {
     throw new Error(`[unocss] unknown mode "${mode}"`)
   }
+
+  plugins.push(SvelteKitCompatPlugin(plugins))
 
   return plugins.filter(Boolean) as Plugin[]
 }

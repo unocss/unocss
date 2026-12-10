@@ -67,6 +67,7 @@ export declare function hasThemeFn(_: string): boolean;
 export declare function hex2rgba(_?: string): RGBAColorValue | undefined;
 export declare function isInterpolatedMethod(_?: string): boolean;
 export declare function parseCssColor(_?: string): CSSColorValue | undefined;
+export declare function quoteAttributeValue(_: string): string;
 export declare function resolveBreakpoints({ theme, generator }: BreakpointsContext, _?: BreakpointsThemeKey): {
   point: string;
   size: string;
@@ -81,8 +82,9 @@ export declare function transformThemeString(_: string, _: Record<string, any>, 
 export declare function variantBreakpoints(_?: 'breakpoint' | 'breakpoints'): VariantObject;
 export declare function variantGetBracket(_: string, _: string, _: string[]): string[] | undefined;
 export declare function variantGetParameter(_: Arrayable<string>, _: string, _: string[]): string[] | undefined;
-export declare function variantMatcher<T extends object = object>(_: string, _: Arrayable<(input: VariantHandlerContext) => Record<string, any>>, _?: Omit<VariantObject<T>, 'match'>): VariantObject<T>;
+export declare function variantMatcher<T extends object = object>(_: string, _: Arrayable<(input: VariantHandlerContext, ctx: VariantContext<T>) => Record<string, any>>, _?: Omit<VariantObject<T>, 'match'>): VariantObject<T>;
 export declare function variantParentMatcher<T extends object = object>(_: string, _: string): VariantObject<T>;
+export declare function variantPrefix<T extends object = object>(_: VariantHandlerContext, _: string, _: VariantContext<T>): string;
 // #endregion
 
 // #region Variables

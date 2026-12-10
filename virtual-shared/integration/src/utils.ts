@@ -1,7 +1,31 @@
 import { cssIdRE } from '@unocss/core'
+import { SKIP_COMMENT_RE, STYLE_BLOCK_ID_RE, STYLE_BLOCK_RE } from './constants'
+
+/**
+ * Strip skipped comment regions, and `<style>` blocks in SFC/HTML files, before running extractors
+ * so CSS rules and directives (e.g. `@apply`) are not emitted as global utilities.
+ */
+export function stripExtractIgnored(code: string, id?: string) {
+  let result = code.replace(SKIP_COMMENT_RE, '')
+  if (id && STYLE_BLOCK_ID_RE.test(id))
+    result = result.replace(STYLE_BLOCK_RE, '')
+  return result
+}
 
 export function getPath(id: string) {
   return id.replace(/\?.*$/, '')
+}
+
+/**
+ * Split a virtual entry id into its file name and query
+ * (`\0/@unocss/entry.css?inline` -> `{ filename: 'entry.css', query: '?inline' }`).
+ */
+export function splitEntryId(id: string) {
+  const [pathname, ...query] = id.split('?')
+  return {
+    filename: pathname.split(/[/\\]/).pop() || '',
+    query: query.length ? `?${query.join('?')}` : '',
+  }
 }
 
 export function isCssId(id: string) {

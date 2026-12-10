@@ -20,6 +20,7 @@ export function hasThemeFn(_) {}
 export function hex2rgba(_) {}
 export function isInterpolatedMethod(_) {}
 export function parseCssColor(_) {}
+export function quoteAttributeValue(_) {}
 export function resolveBreakpoints(_, _) {}
 export function resolveScreenMediaQuery(_, _) {}
 export function resolveVerticalBreakpoints(_) {}
@@ -30,6 +31,7 @@ export function variantGetBracket(_, _, _) {}
 export function variantGetParameter(_, _, _) {}
 export function variantMatcher(_, _, _) {}
 export function variantParentMatcher(_, _) {}
+export function variantPrefix(_, _, _) {}
 // #endregion
 
 // #region Variables

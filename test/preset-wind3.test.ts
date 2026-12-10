@@ -226,6 +226,11 @@ it('containers with max width', async () => {
 })
 
 describe('important', () => {
+  it('keeps the default output of `mix-*` stacked with `!`', async () => {
+    const { css } = await uno.generate('mix-tint-50:!bg-red', { preflights: false })
+    expect(css).toContain('background-color:rgb(248 113 113 / var(--un-bg-opacity)) !important')
+  })
+
   it(`should add " !important" at the end when "true" unless it's already marked important`, async () => {
     const uno = await createGenerator({
       presets: [
@@ -264,5 +269,135 @@ describe('important', () => {
     ].join(' '), { preflights: false })
 
     await expect(css).toMatchFileSnapshot('./assets/output/preset-wind3-important-string.css')
+  })
+})
+
+it('respects variant order around `*` child combinator', async () => {
+  const uno = await createGenerator({
+    mergeSelectors: false,
+    presets: [presetWind3()],
+  })
+
+  const { css } = await uno.generate([
+    '*:last:p-2',
+    'last:*:p-2',
+    'hover:*:focus:p-2',
+    '[@media(print)]:*:last:p-2',
+    'dark:*:last:p-2',
+    'dark:last:*:p-2',
+  ], { preflights: false })
+
+  expect(css).toContain(`.${escapeSelector('*:last:p-2')} > *:last-child{padding:0.5rem;}`)
+  expect(css).toContain(`.${escapeSelector('last:*:p-2')}:last-child > *{padding:0.5rem;}`)
+  expect(css).toContain(`.${escapeSelector('hover:*:focus:p-2')}:hover > *:focus{padding:0.5rem;}`)
+  expect(css).toContain(`@media(print){\n.${escapeSelector('[@media(print)]:*:last:p-2')} > *:last-child{padding:0.5rem;}\n}`)
+  expect(css).toContain(`.dark .${escapeSelector('dark:*:last:p-2')} > *:last-child{padding:0.5rem;}`)
+  expect(css).toContain(`.dark .${escapeSelector('dark:last:*:p-2')}:last-child > *{padding:0.5rem;}`)
+})
+
+describe('custom separators', () => {
+  it('supports separators: [\':\'] for space, divide, and placeholder modifier', async () => {
+    const uno = await createGenerator({
+      presets: [presetWind3()],
+      separators: [':'],
+    })
+
+    const { css } = await uno.generate([
+      'space-x-4',
+      'divide-y',
+      'hover:space-x-4',
+    ], { preflights: false })
+
+    expect(css).toContain('.space-x-4>:not([hidden])~:not([hidden]){')
+    expect(css).toContain('.divide-y>:not([hidden])~:not([hidden]){')
+    expect(css).toContain(`.${escapeSelector('hover:space-x-4')}:hover>:not([hidden])~:not([hidden]){`)
+
+    const matched = await uno.matchVariants('placeholder-red-500')
+    expect(matched[0][1]).toBe('placeholder-$ placeholder-red-500')
+  })
+
+  it('supports separators: [\'__\'] for literal colon variants and separator-dependent variants', async () => {
+    const uno = await createGenerator({
+      presets: [presetWind3()],
+      separators: ['__'],
+    })
+
+    const { css } = await uno.generate([
+      'starting:opacity-0',
+      'min-[600px]:flex',
+      'max-[600px]:hidden',
+      'hover__starting:opacity-0',
+      'hover__min-[600px]:flex',
+      'space-x-4',
+      'divide-y',
+      'sm__flex',
+      'hover__p-4',
+      'mix-tint-50__text-red',
+      '[&_p]__text-red',
+    ], { preflights: false })
+
+    expect(css).toContain(`@starting-style{\n.${escapeSelector('starting:opacity-0')}{opacity:0;}\n.${escapeSelector('hover__starting:opacity-0')}:hover{opacity:0;}\n}`)
+    expect(css).toContain(`@media (min-width: 600px){\n.${escapeSelector('min-[600px]:flex')}{display:flex;}\n.${escapeSelector('hover__min-[600px]:flex')}:hover{display:flex;}\n}`)
+    expect(css).toContain(`@media (max-width: 600px){\n.${escapeSelector('max-[600px]:hidden')}{display:none;}\n}`)
+    expect(css).toContain('.space-x-4>:not([hidden])~:not([hidden]){')
+    expect(css).toContain('.divide-y>:not([hidden])~:not([hidden]){')
+    expect(css).toContain('@media (min-width: 640px){\n.sm__flex{display:flex;}\n}')
+    expect(css).toContain('.hover__p-4:hover{padding:1rem;}')
+    expect(css).toContain('.mix-tint-50__text-red{')
+    expect(css).toContain(`.${escapeSelector('[&_p]__text-red')} p{`)
+
+    const matched = await uno.matchVariants('placeholder-red-500')
+    expect(matched[0][1]).toBe('placeholder-$ placeholder-red-500')
+
+    const nonMatching = await uno.generate(['hover:p-4', 'sm:flex'], { preflights: false })
+    expect(nonMatching.css).toBe('')
+  })
+
+  it.each([
+    [['-']],
+    [['__', '-']],
+  ])('supports separators: %j end-to-end', async (separators) => {
+    const uno = await createGenerator({
+      presets: [presetWind3()],
+      separators,
+    })
+
+    const { css } = await uno.generate([
+      'starting:flex',
+      'starting:opacity-0',
+      'min-[600px]:flex',
+      'space-x-4',
+      'divide-y',
+      'placeholder-red-500',
+      'placeholder-op90',
+    ], { preflights: false })
+
+    expect(css).toContain(`@starting-style{\n.${escapeSelector('starting:flex')}{display:flex;}\n.${escapeSelector('starting:opacity-0')}{opacity:0;}\n}`)
+    expect(css).toContain(`@media (min-width: 600px){\n.${escapeSelector('min-[600px]:flex')}{display:flex;}\n}`)
+    expect(css).toContain('.space-x-4>:not([hidden])~:not([hidden]){')
+    expect(css).toContain('.divide-y>:not([hidden])~:not([hidden]){')
+    expect(css).toContain('.placeholder-red-500::placeholder{')
+    expect(css).toContain('.placeholder-op90::placeholder{--un-placeholder-opacity:0.9;}')
+  })
+
+  it('falls back to default separators when separators: []', async () => {
+    const uno = await createGenerator({
+      presets: [presetWind3()],
+      separators: [],
+    })
+
+    const { css } = await uno.generate([
+      'space-x-4',
+      'divide-y',
+      'starting:opacity-0',
+      'min-[600px]:flex',
+      'placeholder-red-500',
+    ], { preflights: false })
+
+    expect(css).toContain('.space-x-4>:not([hidden])~:not([hidden]){')
+    expect(css).toContain('.divide-y>:not([hidden])~:not([hidden]){')
+    expect(css).toContain(`@starting-style{\n.${escapeSelector('starting:opacity-0')}{opacity:0;}`)
+    expect(css).toContain(`@media (min-width: 600px){\n.${escapeSelector('min-[600px]:flex')}{display:flex;}`)
+    expect(css).toContain('.placeholder-red-500::placeholder{')
   })
 })

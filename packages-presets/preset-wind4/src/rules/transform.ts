@@ -1,6 +1,6 @@
 import type { CSSValueInput, CSSValues, Rule, RuleContext } from '@unocss/core'
 import type { Theme } from '../theme'
-import { CONTROL_NO_NEGATIVE, defineProperty, generateThemeVariable, h, makeGlobalStaticRules, numberResolver, positionMap, themeTracking, xyzArray, xyzMap } from '../utils'
+import { CONTROL_NO_NEGATIVE, defineProperty, generateThemeVariable, h, makeGlobalStaticRules, numberResolver, positionMap, trackTheme, xyzArray, xyzMap } from '../utils'
 import { splitComma } from '../utils/handlers/regex'
 
 const transformValues = [
@@ -23,6 +23,9 @@ const transformGpu = [
   'translateZ(0)',
   transformCpu,
 ].join(' ')
+
+const translateProperties = ['x', 'y', 'z'].map(d => defineProperty(`--un-translate-${d}`, { initialValue: 0 }))
+const scaleProperties = ['x', 'y', 'z'].map(d => defineProperty(`--un-scale-${d}`, { initialValue: 1 }))
 
 export const transformBase = {
   // transform
@@ -48,7 +51,7 @@ export const transforms: Rule<Theme>[] = [
   [/^(transform-)?perspect(?:ive)?-(.+)$/, ([, t, s], { theme }) => {
     let v
     if (theme.perspective?.[s]) {
-      themeTracking(`perspective`, s)
+      trackTheme(theme, `perspective`, s)
       v = generateThemeVariable('perspective', s)
     }
     else {
@@ -82,12 +85,14 @@ export const transforms: Rule<Theme>[] = [
   // modifiers
   [/^(?:transform-)?translate-()(.+)$/, handleTranslate],
   [/^(?:transform-)?translate-([xyz])-(.+)$/, handleTranslate],
+  ['translate-3d', [[['translate', 'var(--un-translate-x) var(--un-translate-y) var(--un-translate-z)', CONTROL_NO_NEGATIVE]], ...translateProperties]],
   [/^(?:transform-)?rotate-()(.+)$/, handleRotate],
   [/^(?:transform-)?rotate-([xyz])-(.+)$/, handleRotate],
   [/^(?:transform-)?skew-()(.+)$/, handleSkew],
   [/^(?:transform-)?skew-([xy])-(.+)$/, handleSkew, { autocomplete: ['transform-skew-(x|y)-<percent>', 'skew-(x|y)-<percent>'] }],
   [/^(?:transform-)?scale-()(.+)$/, handleScale],
   [/^(?:transform-)?scale-([xyz])-(.+)$/, handleScale, { autocomplete: [`transform-(${transformValues.join('|')})-<percent>`, `transform-(${transformValues.join('|')})-(x|y|z)-<percent>`, `(${transformValues.join('|')})-<percent>`, `(${transformValues.join('|')})-(x|y|z)-<percent>`] }],
+  ['scale-3d', [{ scale: 'var(--un-scale-x) var(--un-scale-y) var(--un-scale-z)' }, ...scaleProperties]],
 
   // style
   ['transform-3d', { 'transform-style': 'preserve-3d' }],
@@ -117,13 +122,13 @@ function handleTranslate([, d, b]: string[], { theme }: RuleContext<Theme>): CSS
       }
     }
 
-    themeTracking(`spacing`)
+    trackTheme(theme, `spacing`)
     return [
       [
         ...transformXYZ(d, typeof v === 'number' ? `calc(var(--spacing) * ${v})` : v, 'translate'),
         ['translate', `var(--un-translate-x) var(--un-translate-y)${d === 'z' ? ' var(--un-translate-z)' : ''}`, CONTROL_NO_NEGATIVE],
       ],
-      ...['x', 'y', 'z'].map(d => defineProperty(`--un-translate-${d}`, { initialValue: 0 })),
+      ...translateProperties,
     ]
   }
 }
@@ -143,7 +148,7 @@ function handleScale([, d, b]: string[], { theme }: RuleContext<Theme>): CSSValu
         ...transformXYZ(d, v, 'scale'),
         ['scale', `var(--un-scale-x) var(--un-scale-y)${d === 'z' ? ' var(--un-scale-z)' : ''}`],
       ],
-      ...['x', 'y', 'z'].map(d => defineProperty(`--un-scale-${d}`, { initialValue: 1 })),
+      ...scaleProperties,
     ]
   }
 }

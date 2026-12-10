@@ -1,4 +1,5 @@
 import type { GenerateResult, UnocssPluginContext } from '@unocss/core'
+import type { FSWatcher } from 'chokidar'
 import type { Plugin, ResolvedConfig, Rollup } from 'vite'
 import type { VitePluginConfig } from '../../types'
 import { Buffer } from 'node:buffer'
@@ -19,6 +20,8 @@ export function GlobalModeBuildPlugin(ctx: UnocssPluginContext<VitePluginConfig>
   const resolveContexts = new Map<string, Rollup.PluginContext>()
   const unocssImporters = new Set<string>()
   let viteConfig: ResolvedConfig
+  const contentWatchers = new Set<FSWatcher>()
+  let isClosed = false
 
   // use maps to differentiate multiple build. using outDir as key
   const cssPostPlugins = new Map<string | undefined, Plugin | undefined>()
@@ -35,7 +38,7 @@ export function GlobalModeBuildPlugin(ctx: UnocssPluginContext<VitePluginConfig>
       ? cssPlugin.transform.handler
       : cssPlugin.transform!
     // @ts-expect-error without this context absolute assets will throw an error
-    const result = await cssPluginTransformHandler.call(ctx, css, id)
+    const result = await cssPluginTransformHandler.call(ctx, css, id, { moduleType: 'css', rawId: id, attributes: {} })
     if (!result)
       return css
     if (typeof result === 'string')
@@ -103,9 +106,11 @@ export function GlobalModeBuildPlugin(ctx: UnocssPluginContext<VitePluginConfig>
             if (!modules)
               vfsLayers.set(layer, modules = new Map())
             const query = entry.slice(getPath(entry).length)
-            if (modules.has(query)) {
-              this.warn(`[unocss] ${JSON.stringify(id)} is being imported multiple times in different files, using the first occurrence: ${JSON.stringify(modules.get(query))}`)
-              return modules.get(query)
+            const existing = modules.get(query)
+            if (existing) {
+              if (existing !== entry)
+                this.warn(`[unocss] ${JSON.stringify(id)} is being imported multiple times in different files, using the first occurrence: ${JSON.stringify(existing)}`)
+              return existing
             }
             modules.set(query, entry)
             resolveContexts.set(entry, this)
@@ -192,7 +197,23 @@ export function GlobalModeBuildPlugin(ctx: UnocssPluginContext<VitePluginConfig>
         viteConfig = config
       },
       buildStart() {
-        tasks.push(setupContentExtractor(ctx, viteConfig.mode !== 'test' && viteConfig.command === 'serve'))
+        isClosed = false
+        tasks.push(setupContentExtractor(
+          ctx,
+          viteConfig.mode !== 'test' && viteConfig.command === 'serve',
+          (watcher) => {
+            if (isClosed) {
+              watcher.close()
+              return
+            }
+            contentWatchers.add(watcher)
+          },
+        ))
+      },
+      async closeBundle() {
+        isClosed = true
+        await Promise.all([...contentWatchers].map(watcher => watcher.close()))
+        contentWatchers.clear()
       },
     },
     {
@@ -240,7 +261,7 @@ export function GlobalModeBuildPlugin(ctx: UnocssPluginContext<VitePluginConfig>
                 resolveContexts.get(id) || this,
               )
               if (cssPostTransformHandler) {
-                const transformed = await cssPostTransformHandler.call(this as Rollup.TransformPluginContext, css, id)
+                const transformed = await cssPostTransformHandler.call(this as Rollup.TransformPluginContext, css, id, { moduleType: 'css', rawId: id, attributes: {} })
                 if (/[?&]inline\b/.test(id)) {
                   const code = typeof transformed === 'string' ? transformed : transformed?.code?.toString()
                   const exported = code && this.parse(code).body.find(node => node.type === 'ExportDefaultDeclaration')
@@ -289,7 +310,11 @@ export function GlobalModeBuildPlugin(ctx: UnocssPluginContext<VitePluginConfig>
           if ((await getConfig() as VitePluginConfig).checkImport) {
             this.warn(MESSAGE_UNOCSS_ENTRY_NOT_FOUND)
           }
+          return
         }
+        // Generating here keeps generation side effects, like preset-web-fonts
+        // downloading local fonts into `public/`, ahead of Vite's public dir copy
+        await generateAll()
       },
     },
   ]

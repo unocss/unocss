@@ -1,10 +1,12 @@
 import type { UnocssPluginContext } from '@unocss/core'
 import type { ModuleNode, Plugin, ResolvedConfig, ViteDevServer } from 'vite'
 import type { VitePluginConfig } from '../types'
+import process from 'node:process'
 import { LAYER_PREFLIGHTS } from '@unocss/core'
-import { createFilter } from 'unplugin-utils'
+import { createPipelineFilter } from '#integration/context'
 import { defaultPipelineExclude } from '#integration/defaults'
 import { getHash } from '#integration/hash'
+import { stripExtractIgnored } from '#integration/utils'
 import { fromViteVirtualId, toViteClientPath, toViteVirtualId } from '../virtual'
 
 const GLOBAL_LAYER_ORDER_ID = 'virtual:unocss-vue-scoped-layers.css'
@@ -20,7 +22,8 @@ interface ScopedStyleEntry {
 }
 
 export function VueScopedPlugin(ctx: UnocssPluginContext): Plugin {
-  let filter = createFilter([/\.vue$/], defaultPipelineExclude)
+  // Set in `configResolved()`, which Vite calls before any transform.
+  let filter: (id: unknown) => boolean = () => false
   let globalLayers: string[] = []
   let globalStylesInjected = false
   let styleOrder: 'before' | 'after' = 'after'
@@ -155,7 +158,7 @@ export function VueScopedPlugin(ctx: UnocssPluginContext): Plugin {
     // Keep the shared token set in sync so that the global preflight layers
     // (e.g. on-demand theme variables) can be generated from every SFC.
     ctx.tasks.push(ctx.extract(code, id))
-    const { getLayers } = await ctx.uno.generate(code)
+    const { getLayers } = await ctx.uno.generate(stripExtractIgnored(code, id))
     const styleId = `${SCOPED_STYLE_PREFIX}${getHash(id, 12)}.css`
     const css = getLayers(undefined, globalLayers)
     const hash = getHash(css)
@@ -192,9 +195,12 @@ export function VueScopedPlugin(ctx: UnocssPluginContext): Plugin {
 
       filter = config.content?.pipeline === false
         ? () => false
-        : createFilter(
-            config.content?.pipeline?.include ?? [/\.vue$/],
-            config.content?.pipeline?.exclude ?? defaultPipelineExclude,
+        : createPipelineFilter(
+            // Same fallback rule as `createContext`: only a real pattern list
+            // replaces the default; an empty list is a real list.
+            config.content?.pipeline?.include || [/\.vue$/],
+            config.content?.pipeline?.exclude || defaultPipelineExclude,
+            [viteConfig.root, process.cwd()],
           )
     },
     transformIndexHtml: {

@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url'
 import { defineDevframe } from 'devframe'
 import { glob } from 'tinyglobby'
 import { createContext } from '#integration/context'
+import { applyTransformers } from '#integration/transformers'
 import { version } from '../package.json'
 import { createRpcFunctions, INSPECTOR_RPC_SCOPE } from './rpc'
 
@@ -32,6 +33,21 @@ function resolveClientDist(): string {
   catch {
     return local
   }
+}
+
+/**
+ * Resolve the shipped inspector favicon as an inline SVG data URL so the
+ * DevTools dock icon never triggers external HTTP requests or leaks Referer
+ * headers, and works under any mount base path.
+ */
+function resolveInspectorIcon(clientDist: string): string {
+  for (const candidate of [join(clientDist, 'favicon.svg'), resolve(_dirname, '../public/favicon.svg')]) {
+    if (existsSync(candidate)) {
+      const svg = readFileSync(candidate, 'utf-8').trim()
+      return `data:image/svg+xml,${encodeURIComponent(svg)}`
+    }
+  }
+  return '/__unocss/favicon.svg'
 }
 
 export interface UnocssInspectorDevframe {
@@ -77,6 +93,8 @@ export function createInspectorDevframe(ctx: UnocssPluginContext): UnocssInspect
     }
   }
 
+  const clientAssets = resolveClientDist()
+
   const definition = defineDevframe({
     id: 'unocss',
     name: 'UnoCSS',
@@ -85,9 +103,9 @@ export function createInspectorDevframe(ctx: UnocssPluginContext): UnocssInspect
     importMetaUrl: import.meta.url,
     homepage: 'https://unocss.dev',
     description: 'Inspect the generated CSS, matched utilities and modules of UnoCSS',
-    icon: 'https://unocss.dev/logo.svg',
+    icon: resolveInspectorIcon(clientAssets),
     basePath: '/__unocss/',
-    clientAssets: resolveClientDist(),
+    clientAssets,
     async setup(host) {
       const scoped = host.scope(INSPECTOR_RPC_SCOPE)
       for (const fn of createRpcFunctions(ctx))
@@ -162,7 +180,13 @@ export async function createStandaloneInspectorDevframe(options: StandaloneInspe
   await Promise.all(files.map(async (file) => {
     try {
       const code = readFileSync(file, 'utf-8')
-      await ctx.extract(code, file)
+      // Same order as the bundler hosts: tokens are extracted after the `pre`
+      // transformers (e.g. variant groups), the later ones run for their side
+      // effects on the context
+      const preTransform = await applyTransformers(ctx, code, file, 'pre')
+      const defaultTransform = await applyTransformers(ctx, preTransform?.code || code, file)
+      await applyTransformers(ctx, defaultTransform?.code || preTransform?.code || code, file, 'post')
+      await ctx.extract(preTransform?.code || code, file)
     }
     catch {}
   }))

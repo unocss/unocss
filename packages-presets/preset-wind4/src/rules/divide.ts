@@ -14,6 +14,12 @@ export const divides: Rule<Theme>[] = [
         ...result[0] as CSSObject,
       }
       yield result[1]
+      if (result[2]) {
+        yield {
+          [ctx.symbols.variants]: [notLastChildSelectorVariant(match[0])],
+          ...result[2] as CSSObject,
+        }
+      }
     }
   }, { autocomplete: 'divide-$colors' }],
   [/^divide-op(?:acity)?-?(.+)$/, function* ([match, opacity], { symbols, theme }) {
