@@ -35,6 +35,7 @@ export const divides: Rule<Theme>[] = [
   [/^divide-?([xy])-reverse$/, function* ([m, d]: string[], { symbols }: RuleContext<Theme>) {
     yield {
       [symbols.variants]: [notLastChildSelectorVariant(m)],
+      [symbols.sort]: d === 'y' ? '--un-divide-y-reverse' : undefined,
       [`--un-divide-${d}-reverse`]: '1',
     }
     yield defineProperty(`--un-divide-${d}-reverse`, { initialValue: 0 })
@@ -72,6 +73,7 @@ function* handlerDivide([m, d, s]: string[], { symbols, theme }: RuleContext<The
     if (results) {
       yield {
         [symbols.variants]: [notLastChildSelectorVariant(m)],
+        [symbols.sort]: d === 'x' ? 'divide-x-width' : 'divide-y-width',
         [`--un-divide-${d}-reverse`]: 0,
         ...Object.fromEntries(results.flat()),
       }

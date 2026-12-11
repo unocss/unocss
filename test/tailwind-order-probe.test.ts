@@ -111,6 +111,24 @@ const groups: [name: string, candidates: string[], dark?: 'media'][] = [
     '*:p-1',
     '**:p-1',
   ]],
+  // both axes in one list: Tailwind anchors `space-*` to the gap slots and `divide-*` to the width
+  // slots, crossed for space (`space-x` → row-gap, `space-y` → column-gap), so a single axis hides
+  // whether the anchor is there at all
+  ['space axes', [
+    'space-x-2',
+    'space-y-4',
+    'space-x-4',
+    'space-y-2',
+    'space-x-reverse',
+    'space-y-reverse',
+  ]],
+  ['divide family', [
+    'divide-x-2',
+    'divide-y-2',
+    'divide-y-reverse',
+    'divide-solid',
+    'divide-red-500',
+  ]],
 ]
 
 const { version } = JSON.parse(await readFile(new URL('../node_modules/tailwindcss/package.json', import.meta.url), 'utf8'))
