@@ -36,22 +36,17 @@ export function notLastChildSelectorVariant(s: string): VariantHandler {
     matcher: s,
     order: 1,
     handle: (input, next) => {
-      // Ancestor prefixes, such as `dark:` or `rtl:`, are separated from the
-      // element by a scope placeholder. They stay outside the `:where()` so
-      // their specificity still beats a later rule on the same element.
+      // Flat, as Tailwind emits it: the utility and its child selector share one `:where()`, so the
+      // rule keeps no specificity of its own. A condition its variants added before the element,
+      // such as `dark:` or `[dir="rtl"]`, stays in `prefix` and keeps outranking the plain rule.
       const scopeIndex = input.prefix.lastIndexOf(' $$ ')
       const ancestorPrefix = scopeIndex === -1 ? '' : input.prefix.slice(0, scopeIndex + 4)
       const elementPrefix = scopeIndex === -1 ? input.prefix : input.prefix.slice(scopeIndex + 4)
 
       return next({
         ...input,
-        // Prefixes added by variants such as `peer-*` and `group-*` apply to
-        // the utility element itself, so they belong inside the `:where()`
-        // together with the selector: the child combinator has to apply to the
-        // utility element, not to the prefix.
-        parent: `${input.parent ? `${input.parent} $$ ` : ''}${elementPrefix}${input.selector}`,
         prefix: ancestorPrefix,
-        selector: ':where(&>:not(:last-child))',
+        selector: `:where(${elementPrefix}${input.selector} > :not(:last-child))`,
       })
     },
   }
