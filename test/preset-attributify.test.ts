@@ -1,6 +1,7 @@
 import { createGenerator, toEscapedSelector as e } from '@unocss/core'
 import { autocompleteExtractorAttributify, extractorAttributify, presetAttributify, variantAttributify } from '@unocss/preset-attributify'
 import presetWind3 from '@unocss/preset-wind3'
+import presetWind4 from '@unocss/preset-wind4'
 import { describe, expect, it } from 'vitest'
 
 describe('attributify', async () => {
@@ -271,5 +272,42 @@ describe('attributify', async () => {
 
     const extracted = await extractorAttributify().extract!({ code } as any)
     expect(Array.from(extracted ?? [])).toContain('[c~="red"]')
+  })
+
+  it('#5535: keeps attribute values containing parentheses in one piece', async () => {
+    const extracted = await extractorAttributify().extract!({
+      code: '<div gap="var(--x, 14px)" grid-cols="[repeat(2, minmax(0, 1fr))]" p="y-2 x-4"></div>',
+    } as any)
+    const values = Array.from(extracted ?? [])
+
+    expect(values).toHaveLength(4)
+    expect(values).toEqual(expect.arrayContaining([
+      '[gap~="var(--x, 14px)"]',
+      '[grid-cols~="[repeat(2, minmax(0, 1fr))]"]',
+      '[p~="y-2"]',
+      '[p~="x-4"]',
+    ]))
+  })
+
+  it('#5535: emits valid css for a var() with a fallback', async () => {
+    const uno4 = await createGenerator({
+      presets: [
+        presetAttributify(),
+        presetWind4({ reset: false }),
+      ],
+    })
+
+    const { css } = await uno4.generate('<div gap="var(--x, 14px)"></div>', { preflights: false })
+
+    expect(css).toContain('gap:var(--x, 14px)')
+    expect(css).not.toContain('gap:var(--x,;')
+  })
+
+  it('#5535: drops attribute values with unbalanced brackets', async () => {
+    const extracted = await extractorAttributify().extract!({
+      code: '<div gap="var(--x, 14px"></div>',
+    } as any)
+
+    expect(Array.from(extracted ?? [])).toEqual([])
   })
 })
