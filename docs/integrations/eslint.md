@@ -66,6 +66,8 @@ Available rules:
 
 `order-attributify` orders attributify attributes themselves. The utilities inside attributify attribute values are sorted by `order`, including values of unprefixed attributes such as `text="sm lg"`. The prefix is read from the `prefix` option of `presetAttributify` in your UnoCSS configuration, defaulting to `un-`. Attributes whose values do not resolve to attributify utilities, such as `title="..."`, are left untouched.
 
+In JSX and TSX, `order-attributify` also sorts valueless UnoCSS attributes (for example, `<div text-red-300 w-8 />` becomes `<div w-8 text-red-300 />`). It keeps other props in place and does not move utilities across spreads or props with explicit values.
+
 ### Rule options
 
 #### `order`
@@ -195,7 +197,8 @@ Rule coverage in script code:
 
 - `unocss/order`: class attributes, `clsx()`-like calls, and `cls*` and `*className(s)` variables (configurable through `unoVariables`). In those variables, strings and template literals are checked, including object values, function return values and call arguments, but not ternaries
 - `unocss/blocklist`: string literals in JSX `class` and `className` attributes only
-- `unocss/order-attributify` and `unocss/enforce-class-compile`: not supported, they only work in Vue templates
+- `unocss/order-attributify`: valueless UnoCSS attributes in JSX and TSX
+- `unocss/enforce-class-compile`: not supported, it only works in Vue templates
 
 :::
 
