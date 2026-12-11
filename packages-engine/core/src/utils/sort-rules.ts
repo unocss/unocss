@@ -1,19 +1,19 @@
 import type { UnoGenerator } from '../generator'
 import type { StringifiedUtil } from '../types'
 import { LAYER_DEFAULT } from '../constants'
+import { LayerOrder } from '../ordering/blocks'
+import { compareUtils } from '../ordering/key'
 import { compare } from './compare'
-import { compareUtils } from './sort-key'
 import { collapseVariantGroup, parseVariantGroup, splitVariantGroupBody } from './variant-group'
 
 /**
  * Sort space-separated utilities in the order they appear in the generated CSS.
  *
- * The emitted CSS is ordered layer by layer, and inside a layer at-rule block by at-rule block;
- * inside one block the utilities are ordered by `compareUtils`. This walks the same levels with the
- * same functions, so a utility that emits one rule is sorted exactly where the emitter writes it.
- * A utility that emits several rules — a color utility also lands in the
- * `@supports (color: color-mix(...))` fallback — is placed by the first rule `parseToken` returns,
- * because a class name has one position in a flat list and the emitted CSS gives it two.
+ * The emitted CSS is ordered layer by layer; inside a layer the at-rule blocks and the flat rules
+ * share one sequence, which `LayerOrder` walks for both this function and the emitter. A utility
+ * that emits several rules — a colour also lands in the `@supports (color: color-mix(...))`
+ * fallback — is placed by its selector rule in the default layer, since a class name has one
+ * position in a flat list and the emitted CSS gives it two.
  *
  * Unknown utilities are kept at the front, in their original order.
  * Used by the ESLint `order` rule.
@@ -54,10 +54,18 @@ export async function sortRules(rules: string, uno: UnoGenerator) {
     }
   }
   const blocks = [...byBlock] as Array<[string, StringifiedUtil[]]>
-  uno.sortBlockEntries(blocks)
   // the emitter interleaves the flat rules with the blocks, so a utility is ranked by the entry it
   // lands in, not by its parent
-  const entries = uno.interleaveLayerEntries(blocks)
+  const ordering = new LayerOrder({
+    variantOrder: !!uno.config.variantOrder,
+    leftToRight: uno.config.variantApplyOrder === 'left-to-right',
+    getSortKey: util => uno.getSortKey(util),
+    getParentOrder: parent => uno.getParentOrder(parent),
+    getParentAncestries: util => uno.getParentAncestries(util),
+    getPropertyIndex: () => uno.getPropertyIndex(),
+  })
+  ordering.sortBlocks(blocks)
+  const entries = ordering.interleave(blocks)
   const entryRank = new Map<StringifiedUtil, number>()
   for (let i = 0; i < entries.length; i++) {
     for (const util of entries[i][1])

@@ -515,6 +515,7 @@ export declare const regexScopePlaceholder: RegExp;
 export declare const splitWithVariantGroupRE: RegExp;
 export declare const symbols: ControlSymbols;
 export declare const validateFilterRE: RegExp;
+export declare const VARIANT_SORT_SCALE: number;
 export declare const VirtualKey: string;
 // #endregion
 
@@ -543,13 +544,12 @@ declare class UnoGeneratorInternal<Theme extends object = object> {
   resetTokenProcessing(): void;
   getParentOrder(_: string): number | undefined;
   getSortKey(_: StringifiedUtil<Theme> | undefined): SortKey | undefined;
+  getParentAncestries(_: StringifiedUtil<Theme>): ParentAncestry[];
   getPropertyIndex(): Map<string, number> | undefined;
   getVariantIndex(_: VariantObject<Theme>): number | undefined;
   private variantIndicesOf;
   private variantPositionOf;
-  private blockPositions;
-  sortBlockEntries(_: Array<[parent: string, items: StringifiedUtil<Theme>[]]>): void;
-  interleaveLayerEntries(_: Array<[string, StringifiedUtil<Theme>[]]>): [string, StringifiedUtil<Theme>[]][];
+  private layerOrder;
   getActivatedRules(): ReadonlySet<Rule<Theme>>;
   getCachedTokens(_: string): string[];
   getCachedAliases(_: string): string[] | undefined;

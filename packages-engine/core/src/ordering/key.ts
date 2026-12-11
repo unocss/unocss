@@ -1,8 +1,15 @@
 import type { CSSEntries, RuleMeta, StringifiedUtil } from '../types'
-import { compare } from './compare'
-import { VirtualKey } from './object'
+import { compare } from '../utils/compare'
+import { VirtualKey } from '../utils/object'
 
 const DOLLAR = 36
+
+/**
+ * The room a variant position leaves for the pseudo position folded into it: a pseudo class carries
+ * its place in the pseudo table in the low digits, so the key compares like Tailwind's variant
+ * mask. `PseudoClassesKeys` has to stay well below this, which a test in `preset-wind4` asserts.
+ */
+export const VARIANT_SORT_SCALE = 1000
 
 /**
  * The order key of one utility: its property positions, its declaration count, the token as
