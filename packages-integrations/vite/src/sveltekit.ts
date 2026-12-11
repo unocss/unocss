@@ -1,8 +1,22 @@
 import type { Plugin } from 'vite'
 
-// SvelteKit always adds this plugin to an app, while Storybook's SvelteKit preset removes it
-// and keeps `vite-plugin-sveltekit-setup`, then serves its own `iframe.html` through `transformIndexHtml`
+// SvelteKit 2 adds this plugin in every mode, SvelteKit 3 only when building (`apply: 'build'`)
 const SVELTEKIT_COMPILE_PLUGIN = 'vite-plugin-sveltekit-compile'
+// SvelteKit adds this plugin in every mode, so it also marks a SvelteKit 3 app in dev
+const SVELTEKIT_GUARD_PLUGIN = 'vite-plugin-sveltekit-guard'
+
+/**
+ * Storybook's SvelteKit preset keeps `vite-plugin-sveltekit-setup`, serves its own `iframe.html`
+ * through `transformIndexHtml` and removes `vite-plugin-sveltekit-compile`. Older versions
+ * keep `vite-plugin-sveltekit-guard`, so its plugins (which have `storybook` in their names, the same check
+ * SvelteKit itself uses) rule out the guard plugin as a marker.
+ */
+function isSvelteKitApp(plugins: readonly Plugin[]) {
+  const names = plugins.map(p => p.name ?? '')
+  if (names.includes(SVELTEKIT_COMPILE_PLUGIN))
+    return true
+  return names.includes(SVELTEKIT_GUARD_PLUGIN) && !names.some(name => name.includes('storybook'))
+}
 
 /**
  * SvelteKit renders HTML from `src/app.html` itself, so Vite's `transformIndexHtml`
@@ -25,9 +39,9 @@ export function SvelteKitCompatPlugin(plugins: (Plugin | undefined)[]): Plugin {
     configResolved: {
       order: 'pre',
       handler(config) {
-        const isSvelteKitApp = config.plugins.some(p => p.name === SVELTEKIT_COMPILE_PLUGIN)
+        const isApp = isSvelteKitApp(config.plugins)
         for (const [plugin, hook] of hooks) {
-          if (isSvelteKitApp)
+          if (isApp)
             delete plugin.transformIndexHtml
           else
             plugin.transformIndexHtml = hook
