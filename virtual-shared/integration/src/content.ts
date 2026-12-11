@@ -32,6 +32,37 @@ export async function resolveFilesystemGlobs(globs: string[], bases: string[]): 
   return [...new Set(matched.flat())]
 }
 
+/** Glob syntax, groups and escapes. A brace set can span segments, so this is checked per segment */
+const globSyntaxRE = /[*?[\](){}\\]/
+
+/**
+ * The paths to watch for `content.filesystem` globs, resolved against every base:
+ * the segments before the first one with glob syntax, or the file itself for a
+ * glob without any. Negated globs are skipped.
+ */
+export function resolveFilesystemWatchPaths(globs: string[], bases: string[]): string[] {
+  const paths = new Set<string>()
+
+  for (const glob of globs.map(normalizeFilesystemGlob)) {
+    if (glob.startsWith('!'))
+      continue
+
+    const segments = glob.split('/')
+    const dynamic = segments.findIndex(segment => globSyntaxRE.test(segment))
+    const path = dynamic === -1 ? glob : segments.slice(0, dynamic).join('/')
+
+    for (const base of bases)
+      paths.add(resolve(base, path))
+  }
+
+  return [...paths]
+}
+
+/** chokidar passes `/` separated paths to `ignored`, on Windows too */
+function toPosixPath(path: string) {
+  return path.replaceAll('\\', '/')
+}
+
 export async function setupContentExtractor(
   ctx: UnocssPluginContext,
   shouldWatch = false,
@@ -55,7 +86,9 @@ export async function setupContentExtractor(
 
   // filesystem
   if (content?.filesystem) {
-    const files = await resolveFilesystemGlobs(content.filesystem, [resolve(root), resolve(process.cwd())])
+    const globs = content.filesystem
+    const bases = [resolve(root), resolve(process.cwd())]
+    const files = await resolveFilesystemGlobs(globs, bases)
 
     async function extractFile(file: string) {
       const code = await fs.readFile(file, 'utf-8')
@@ -71,19 +104,106 @@ export async function setupContentExtractor(
     if (shouldWatch) {
       const { watch } = await import('chokidar')
 
-      const watcher = watch(files, {
+      // chokidar doesn't support globs, so watch the directories the globs start
+      // from as well as the matched files, and resolve the globs again to tell if
+      // a new file matches
+      const matched = new Set(files)
+      const watchedFiles = new Set(files.map(toPosixPath))
+      // as when resolving the globs, only the globs that name `node_modules` search it.
+      // Watching all of `node_modules` would run out of file handles, so a glob that names
+      // it after a wildcard (`**/node_modules/pkg/**`) only watches the files it matched
+      const nodeModulesPaths = resolveFilesystemWatchPaths(
+        groupFilesystemGlobs(globs.map(normalizeFilesystemGlob)).nodeModules,
+        bases,
+      ).map(toPosixPath).filter(path => path.split('/').includes('node_modules'))
+
+      const watcher = watch([...resolveFilesystemWatchPaths(globs, bases), ...files], {
         ignorePermissionErrors: true,
-        ignored: path => path.split(/[\\/]/).includes('.git'),
+        ignored: (path) => {
+          path = toPosixPath(path)
+          const segments = path.split('/')
+          if (segments.includes('.git'))
+            return true
+          return segments.includes('node_modules')
+            && !watchedFiles.has(path)
+            && !nodeModulesPaths.some(dir => path === dir || path.startsWith(`${dir}/`))
+        },
         cwd: root,
         ignoreInitial: true,
       })
 
       onWatcher?.(watcher)
 
+      // without a listener, a watcher error (e.g. too many open files) would crash the process
+      watcher.on('error', (error) => {
+        console.warn(`[unocss] failed to watch \`content.filesystem\`: ${error instanceof Error ? error.message : String(error)}`)
+      })
+
+      interface Pending { promise: Promise<void>, resolve: () => void, reject: (error: unknown) => void }
+
+      // whether a path matches doesn't change, so remember the ones that don't
+      const unmatched = new Set<string>()
+      let pending = new Map<string, Pending>()
+      let matching = false
+
+      // files that come in while the globs are being resolved are checked in another round
+      async function matchPending() {
+        matching = true
+        try {
+          while (pending.size) {
+            const batch = pending
+            pending = new Map()
+
+            try {
+              for (const file of await resolveFilesystemGlobs(globs, bases))
+                matched.add(file)
+            }
+            catch (error) {
+              batch.forEach(({ reject }) => reject(error))
+              continue
+            }
+
+            await Promise.all([...batch].map(async ([file, { resolve, reject }]) => {
+              // not awaited, so a slow extraction doesn't hold back the next round
+              if (matched.has(file))
+                return void extractFile(file).then(resolve, reject)
+              // a file removed before the globs were resolved may still match
+              if (await fs.access(file).then(() => true, () => false))
+                unmatched.add(file)
+              resolve()
+            }))
+          }
+        }
+        finally {
+          matching = false
+        }
+      }
+
+      function matchNewFile(file: string) {
+        let entry = pending.get(file)
+        if (!entry) {
+          let resolve!: () => void
+          let reject!: (error: unknown) => void
+          const promise = new Promise<void>((res, rej) => [resolve, reject] = [res, rej])
+          entry = { promise, resolve, reject }
+          pending.set(file, entry)
+        }
+        if (!matching)
+          matchPending()
+        return entry.promise
+      }
+
       watcher.on('all', (type, file) => {
-        if (type === 'add' || type === 'change') {
-          const absolutePath = resolve(root, file)
-          tasks.push(extractFile(absolutePath))
+        const absolutePath = resolve(root, file)
+        if (type === 'unlink') {
+          unmatched.delete(absolutePath)
+        }
+        else if (type === 'add' || type === 'change') {
+          // a new file can also be reported as a change, e.g. right after the watcher is ready
+          if (matched.has(absolutePath))
+            tasks.push(extractFile(absolutePath))
+          else if (!unmatched.has(absolutePath))
+            tasks.push(matchNewFile(absolutePath))
         }
       })
     }
