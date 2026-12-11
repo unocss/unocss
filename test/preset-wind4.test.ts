@@ -258,6 +258,50 @@ describe('preset-wind4', () => {
     expect(blocks).toEqual([...blocks].sort((a, b) => a - b))
   })
 
+  it('keeps the emitted order when variablePrefix changes', async () => {
+    const tokens = [
+      'ring-2',
+      'shadow',
+      'bg-red-500',
+      'bg-opacity-45',
+      'ring-1',
+      'shadow-lg',
+      'bg-opacity-20',
+      'p-2',
+      'translate-x-1',
+      'border-2',
+      'border-red-500',
+    ]
+    const generate = async (options: Parameters<typeof presetWind4>[0]) => {
+      const uno = await createGenerator({ presets: [presetWind4(options)] })
+      return (await uno.generate(tokens, { preflights: false })).css
+    }
+
+    const base = await generate({})
+    // renaming the variables must not move anything: the order is decided from the declarations
+    expect((await generate({ variablePrefix: 'x-' })).replace(/--x-/g, '--un-')).toBe(base)
+
+    // an empty prefix turns `--un-bg-opacity` into `--bg-opacity`, which collides with references to
+    // unprefixed theme variables (`var(--spacing)`), so compare the emitted rule order instead
+    const selectors = (css: string) => [...css.matchAll(/^\.[^{]+\{/gm)].map(m => m[0])
+    expect(selectors(await generate({ variablePrefix: '' }))).toEqual(selectors(base))
+  })
+
+  it('anchors a custom rule to a property of the wind4 order', async () => {
+    const uno = await createGenerator({
+      presets: [presetWind4({ preflights: { reset: false } })],
+      // declares a margin, asks to be emitted where `box-shadow` is
+      rules: [[/^my-shadow$/, () => ({ margin: '1px', [symbols.sort]: 'box-shadow' })]],
+    })
+
+    const { css } = await uno.generate(['my-shadow', 'mt-1', 'p-2'], { preflights: false })
+    const [mt, p, mine] = ['.mt-1{', '.p-2{', '.my-shadow{'].map(s => css.indexOf(s))
+    expect(mine).toBeGreaterThan(-1)
+    // the anchor takes it out of the margin group: both `mt-1` and `p-2` come before it
+    expect(mt).toBeLessThan(mine)
+    expect(p).toBeLessThan(mine)
+  })
+
   it('keeps max-[...] as a media query when container queries are matched first', async () => {
     const uno = await createGenerator({
       presets: [
@@ -285,8 +329,8 @@ describe('preset-wind4', () => {
     expect(css).toMatchInlineSnapshot(`
       "/* layer: default */
       .scrollbar-gutter-auto{scrollbar-gutter:auto;}
-      .scrollbar-gutter-stable{scrollbar-gutter:stable;}
       .scrollbar-gutter-both{scrollbar-gutter:stable both-edges;}
+      .scrollbar-gutter-stable{scrollbar-gutter:stable;}
       @media (min-width: 48rem){
       .md\\:scrollbar-gutter-stable{scrollbar-gutter:stable;}
       }"
@@ -309,10 +353,10 @@ describe('preset-wind4', () => {
       @property --un-scrollbar-track{syntax:"<color>";inherits:false;initial-value:#0000;}
       @property --un-scrollbar-track-opacity{syntax:"<percentage>";inherits:false;initial-value:100%;}
       /* layer: default */
-      .scrollbar-thumb-current{--un-scrollbar-thumb:currentColor;scrollbar-color:var(--un-scrollbar-thumb) var(--un-scrollbar-track);}
-      .scrollbar-track-\\[\\#0088cc\\]{--un-scrollbar-track:color-mix(in oklab, #0088cc var(--un-scrollbar-track-opacity), transparent);scrollbar-color:var(--un-scrollbar-thumb) var(--un-scrollbar-track);}
+      .scrollbar-none{scrollbar-width:none;}
       .scrollbar-thin{scrollbar-width:thin;}
-      .scrollbar-none{scrollbar-width:none;}"
+      .scrollbar-thumb-current{--un-scrollbar-thumb:currentColor;scrollbar-color:var(--un-scrollbar-thumb) var(--un-scrollbar-track);}
+      .scrollbar-track-\\[\\#0088cc\\]{--un-scrollbar-track:color-mix(in oklab, #0088cc var(--un-scrollbar-track-opacity), transparent);scrollbar-color:var(--un-scrollbar-thumb) var(--un-scrollbar-track);}"
     `)
   })
 
@@ -454,6 +498,16 @@ describe('preset-wind4', () => {
       --spacing: 4px;
       }"
     `)
+  })
+
+  // the `@supports` block repeats the rule with a better colour function, so it has to be emitted
+  // after it: a block position a variant could move would let the fallback win in the browsers that
+  // support the enhancement
+  it('emits the colour fallback after the rule it enhances', async () => {
+    const uno = await createGenerator({ presets: [presetWind4()], mergeSelectors: false })
+    const { css } = await uno.generate(['text-red-500', 'p-4', 'hover:m-2'], { preflights: false })
+
+    expect(css.indexOf('.text-red-500{')).toBeLessThan(css.indexOf('@supports (color: color-mix'))
   })
 
   // https://github.com/unocss/unocss/issues/5370
@@ -777,6 +831,13 @@ describe('preset-wind4', () => {
 
     expect(prettified).toMatchInlineSnapshot(`
       "/* layer: default */
+      .peer-data-\\[variant\\=inset\\]\\:peer-data-\\[state\\=collapsed\\]\\:b-1 {
+        &:is(:where(.peer)[data-variant="inset"] ~ *) {
+          &:is(:where(.peer)[data-state="collapsed"] ~ *) {
+            border-width: 1px;
+          }
+        }
+      }
       .has-aria-\\[hidden\\=false\\]\\:in-data-\\[state\\=collapsed\\]\\:b-3 {
         &:has(*[aria-hidden="false"]) {
           :where(*[data-state="collapsed"]) & {
@@ -788,13 +849,6 @@ describe('preset-wind4', () => {
         &:is(:where(.peer)[aria-checked="true"] ~ *) {
           &:has(*[aria-level="3"]) {
             border-width: 2px;
-          }
-        }
-      }
-      .peer-data-\\[variant\\=inset\\]\\:peer-data-\\[state\\=collapsed\\]\\:b-1 {
-        &:is(:where(.peer)[data-variant="inset"] ~ *) {
-          &:is(:where(.peer)[data-state="collapsed"] ~ *) {
-            border-width: 1px;
           }
         }
       }
@@ -964,15 +1018,15 @@ describe('preset-wind4', () => {
           --un-text-opacity: 100%;
         }
       }
-      @property --un-text-opacity {
-        syntax: "<percentage>";
-        inherits: false;
-        initial-value: 100%;
-      }
       @property --un-space-x-reverse {
         syntax: "*";
         inherits: false;
         initial-value: 0;
+      }
+      @property --un-text-opacity {
+        syntax: "<percentage>";
+        inherits: false;
+        initial-value: 100%;
       }
       /* layer: theme */
       :root,
@@ -981,10 +1035,19 @@ describe('preset-wind4', () => {
         --spacing: 0.25rem;
       }
       /* layer: shortcuts */
-      .hover\\:child-pad:hover > * {
+      .group:hover:focus .group-hover\\:fpad {
         padding: calc(var(--spacing) * 2);
       }
-      .group:hover:focus .group-hover\\:fpad {
+      .hover\\:plain > .icon:hover {
+        color: red;
+      }
+      .hover\\:strong > .icon:hover {
+        color: red !important;
+      }
+      .sc-alias:hover > .icon {
+        color: red;
+      }
+      .hover\\:child-pad:hover > * {
         padding: calc(var(--spacing) * 2);
       }
       .hover\\:copied-pad:hover > * {
@@ -993,19 +1056,10 @@ describe('preset-wind4', () => {
       .target:focus {
         color: red;
       }
-      .hover\\:plain > .icon:hover {
+      .hover\\:sc-dicon > .icon:hover:focus {
         color: red;
-      }
-      .sc-alias:hover > .icon {
-        color: red;
-      }
-      .hover\\:strong > .icon:hover {
-        color: red !important;
       }
       .hover\\:sc-micon > .icon:hover:focus {
-        color: red;
-      }
-      .hover\\:sc-dicon > .icon:hover:focus {
         color: red;
       }
       @media (min-width: 40rem) {
@@ -1034,6 +1088,18 @@ describe('preset-wind4', () => {
         }
       }
       /* layer: default */
+      .-m-\\[theme\\(spacing\\.sm\\)\\] {
+        margin: -0.875rem;
+      }
+      .\\!-rotate-45 {
+        rotate: -45deg !important;
+      }
+      .-rotate-45\\! {
+        rotate: -45deg !important;
+      }
+      .p-2 {
+        padding: calc(var(--spacing) * 2);
+      }
       .\\!text-red-500 {
         color: color-mix(
           in srgb,
@@ -1041,47 +1107,29 @@ describe('preset-wind4', () => {
           transparent
         ) !important;
       }
-      .-m-\\[theme\\(spacing\\.sm\\)\\] {
-        margin: -0.875rem;
+      .\\!outline-hidden {
+        outline-style: none !important;
       }
-      .foo .scope-\\[\\.foo\\]\\:\\[\\&\\>\\*\\]\\:p-2 > * {
-        padding: calc(var(--spacing) * 2);
+      @media (forced-colors: active) {
+        .\\!outline-hidden {
+          outline: 2px solid transparent !important;
+          outline-offset: 2px !important;
+        }
       }
-      .p-2 {
-        padding: calc(var(--spacing) * 2);
-      }
-      .\\[\\&\\>\\*\\]\\:hover\\:p-2 > *:hover {
-        padding: calc(var(--spacing) * 2);
-      }
-      .hover\\:\\[\\&\\>\\*\\]\\:p-2:hover > * {
-        padding: calc(var(--spacing) * 2);
+      @supports (color: color-mix(in lab, red, red)) {
+        .\\!text-red-500 {
+          color: color-mix(
+            in oklab,
+            var(--colors-red-500) var(--un-text-opacity),
+            transparent
+          ) !important;
+        }
       }
       .\\*\\:last\\:p-2 > *:last-child {
         padding: calc(var(--spacing) * 2);
       }
       .last\\:\\*\\:p-2:last-child > * {
         padding: calc(var(--spacing) * 2);
-      }
-      .\\!outline-hidden {
-        outline-style: none !important;
-      }
-      .\\*\\:data-\\[avatar\\]\\:rounded-full > *[data-avatar] {
-        border-radius: calc(infinity * 1px);
-      }
-      .data-\\[avatar\\]\\:\\*\\:rounded-full[data-avatar] > * {
-        border-radius: calc(infinity * 1px);
-      }
-      .dark .group:hover .dark\\:group-hover\\:opacity-50 {
-        opacity: 50%;
-      }
-      .group:hover .dark .group-hover\\:dark\\:opacity-50 {
-        opacity: 50%;
-      }
-      .-rotate-45\\! {
-        rotate: -45deg !important;
-      }
-      .\\!-rotate-45 {
-        rotate: -45deg !important;
       }
       :where(.hover\\:space-x-4:hover > :not(:last-child)) {
         --un-space-x-reverse: 0;
@@ -1095,31 +1143,15 @@ describe('preset-wind4', () => {
       .hover\\:icon:hover > .icon {
         color: red;
       }
-      @media (forced-colors: active) {
-        .\\!outline-hidden {
-          outline: 2px solid transparent !important;
-          outline-offset: 2px !important;
-        }
+      .\\*\\:data-\\[avatar\\]\\:rounded-full > *[data-avatar] {
+        border-radius: calc(infinity * 1px);
+      }
+      .data-\\[avatar\\]\\:\\*\\:rounded-full[data-avatar] > * {
+        border-radius: calc(infinity * 1px);
       }
       @media (prefers-contrast: more) {
         .contrast-more\\:p-2 {
           padding: calc(var(--spacing) * 2);
-        }
-      }
-      @supports (color: color-mix(in lab, red, red)) {
-        .\\!text-red-500 {
-          color: color-mix(
-            in oklab,
-            var(--colors-red-500) var(--un-text-opacity),
-            transparent
-          ) !important;
-        }
-      }
-      @media (prefers-color-scheme: dark) {
-        @media (prefers-contrast: more) {
-          .\\@dark\\:contrast-more\\:p-4 {
-            padding: calc(var(--spacing) * 4);
-          }
         }
       }
       @media (min-width: 40rem) {
@@ -1144,13 +1176,6 @@ describe('preset-wind4', () => {
           .md\\:outline-hidden {
             outline: 2px solid transparent;
             outline-offset: 2px;
-          }
-        }
-      }
-      @media (min-width: 48rem) {
-        @starting-style {
-          .md\\:starting\\:opacity-0 {
-            opacity: 0%;
           }
         }
       }
@@ -1188,6 +1213,35 @@ describe('preset-wind4', () => {
           }
         }
       }
+      .dark .group:hover .dark\\:group-hover\\:opacity-50 {
+        opacity: 50%;
+      }
+      .group:hover .dark .group-hover\\:dark\\:opacity-50 {
+        opacity: 50%;
+      }
+      @media (prefers-color-scheme: dark) {
+        @media (prefers-contrast: more) {
+          .\\@dark\\:contrast-more\\:p-4 {
+            padding: calc(var(--spacing) * 4);
+          }
+        }
+      }
+      @media (min-width: 48rem) {
+        @starting-style {
+          .md\\:starting\\:opacity-0 {
+            opacity: 0%;
+          }
+        }
+      }
+      .\\[\\&\\>\\*\\]\\:hover\\:p-2 > *:hover {
+        padding: calc(var(--spacing) * 2);
+      }
+      .hover\\:\\[\\&\\>\\*\\]\\:p-2:hover > * {
+        padding: calc(var(--spacing) * 2);
+      }
+      .foo .scope-\\[\\.foo\\]\\:\\[\\&\\>\\*\\]\\:p-2 > * {
+        padding: calc(var(--spacing) * 2);
+      }
       /* layer: outer */
       .uno-layer-outer\\:red {
         padding: calc(var(--spacing) * 2);
@@ -1224,9 +1278,6 @@ describe('preset-wind4', () => {
 
     expect(prettified).toMatchInlineSnapshot(`
       "/* layer: default */
-      .not-data-\\[state\\=collapsed\\]\\:flex:not([data-state="collapsed"]) {
-        display: flex;
-      }
       .group-not-data-\\[state\\=collapsed\\]\\/sidebar\\:flex {
         &:is(:where(.group\\/sidebar):not([data-state="collapsed"]) *) {
           display: flex;
@@ -1235,21 +1286,6 @@ describe('preset-wind4', () => {
       .group-not-data-\\[state\\=open\\]\\:b-1 {
         &:is(:where(.group):not([data-state="open"]) *) {
           border-width: 1px;
-        }
-      }
-      .has-not-data-\\[state\\=open\\]\\:b-3 {
-        &:has(*:not([data-state="open"])) {
-          border-width: 3px;
-        }
-      }
-      .in-not-data-\\[state\\=open\\]\\:b-4 {
-        :where(*:not([data-state="open"])) & {
-          border-width: 4px;
-        }
-      }
-      .parent-not-data-\\[state\\=open\\]\\:b-5 {
-        :where(*:not([data-state="open"]) > &) {
-          border-width: 5px;
         }
       }
       .peer-not-data-\\[state\\=collapsed\\]\\/sidebar\\:flex {
@@ -1262,10 +1298,28 @@ describe('preset-wind4', () => {
           border-width: 2px;
         }
       }
+      .parent-not-data-\\[state\\=open\\]\\:b-5 {
+        :where(*:not([data-state="open"]) > &) {
+          border-width: 5px;
+        }
+      }
       .previous-not-data-\\[state\\=open\\]\\:b-6 {
         :where(*:not([data-state="open"]) + &) {
           border-width: 6px;
         }
+      }
+      .in-not-data-\\[state\\=open\\]\\:b-4 {
+        :where(*:not([data-state="open"])) & {
+          border-width: 4px;
+        }
+      }
+      .has-not-data-\\[state\\=open\\]\\:b-3 {
+        &:has(*:not([data-state="open"])) {
+          border-width: 3px;
+        }
+      }
+      .not-data-\\[state\\=collapsed\\]\\:flex:not([data-state="collapsed"]) {
+        display: flex;
       }
       "
     `)
@@ -1388,13 +1442,13 @@ describe('preset-wind4', () => {
 
     expect(css).toMatchInlineSnapshot(`
       "/* layer: default */
+      .group-data-\\[spacing\\=0\\]\\:flex{
+      &:is(:where(.group)[data-spacing="0"] *){display:flex;}
+      }
       .aria-\\[level\\=2\\]\\:flex[aria-level="2"],
       .data-\\[spacing\\=0\\]\\:flex[data-spacing="0"],
       .data-\\[state\\=open\\]\\:flex[data-state=open],
-      .not-data-\\[spacing\\=0\\]\\:flex:not([data-spacing="0"]){display:flex;}
-      .group-data-\\[spacing\\=0\\]\\:flex{
-      &:is(:where(.group)[data-spacing="0"] *){display:flex;}
-      }"
+      .not-data-\\[spacing\\=0\\]\\:flex:not([data-spacing="0"]){display:flex;}"
     `)
   })
 
@@ -1521,16 +1575,16 @@ describe('preset-wind4', () => {
 
     expect(css).toMatchInlineSnapshot(`
       "/* layer: default */
-      .p-lh{padding:1lh;}
-      .flex-\\[1_1_0\\%\\],
+      .size-lh{width:1lh;height:1lh;}
+      .h-2lh{height:2lh;}
+      .h-lh{height:1lh;}
+      .w-lh{width:1lh;}
       .flex-1{flex:1 1 0%;}
       .flex-2{flex:2;}
       .flex-2\\.5{flex:2.5;}
       .flex-2\\/3{flex:66.6666666667%;}
-      .size-lh{width:1lh;height:1lh;}
-      .h-2lh{height:2lh;}
-      .h-lh{height:1lh;}
-      .w-lh{width:1lh;}"
+      .flex-\\[1_1_0\\%\\]{flex:1 1 0%;}
+      .p-lh{padding:1lh;}"
     `)
   })
 
@@ -1577,8 +1631,8 @@ describe('preset-wind4', () => {
     expect([...matched].sort()).toEqual(['bg-radial', 'bg-radial-[at_50%_75%]'])
     expect(getLayer('default')).toMatchInlineSnapshot(`
       "/* layer: default */
-      .bg-radial-\\[at_50\\%_75\\%\\]{--un-gradient-position:at 50% 75%;background-image:radial-gradient(var(--un-gradient-stops));}
-      .bg-radial{--un-gradient-position: in oklab;background-image:radial-gradient(var(--un-gradient-stops));}"
+      .bg-radial{--un-gradient-position: in oklab;background-image:radial-gradient(var(--un-gradient-stops));}
+      .bg-radial-\\[at_50\\%_75\\%\\]{--un-gradient-position:at 50% 75%;background-image:radial-gradient(var(--un-gradient-stops));}"
     `)
   })
 
@@ -1640,9 +1694,9 @@ describe('preset-wind4', () => {
     expect(staticCSS).toMatchInlineSnapshot(`
       "/* layer: default */
       .touch-auto{touch-action:auto;}
+      .touch-inherit{touch-action:inherit;}
       .touch-manipulation{touch-action:manipulation;}
-      .touch-none{touch-action:none;}
-      .touch-inherit{touch-action:inherit;}"
+      .touch-none{touch-action:none;}"
     `)
 
     const prefixedUno = await createGenerator({
@@ -1726,26 +1780,26 @@ describe('important', () => {
 
     expect(css).toMatchInlineSnapshot(`
       "/* layer: properties */
-      @property --un-inset-ring-color{syntax:"*";inherits:false;}
+      @property --un-shadow-opacity{syntax:"<percentage>";inherits:false;initial-value:100%;}
       @property --un-inset-ring-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000;}
       @property --un-inset-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000;}
-      @property --un-inset-shadow-color{syntax:"*";inherits:false;}
-      @property --un-ring-color{syntax:"*";inherits:false;}
-      @property --un-ring-inset{syntax:"*";inherits:false;}
-      @property --un-ring-offset-color{syntax:"*";inherits:false;}
       @property --un-ring-offset-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000;}
       @property --un-ring-offset-width{syntax:"<length>";inherits:false;initial-value:0px;}
       @property --un-ring-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000;}
       @property --un-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000;}
+      @property --un-inset-ring-color{syntax:"*";inherits:false;}
+      @property --un-inset-shadow-color{syntax:"*";inherits:false;}
+      @property --un-ring-color{syntax:"*";inherits:false;}
+      @property --un-ring-inset{syntax:"*";inherits:false;}
+      @property --un-ring-offset-color{syntax:"*";inherits:false;}
       @property --un-shadow-color{syntax:"*";inherits:false;}
-      @property --un-shadow-opacity{syntax:"<percentage>";inherits:false;initial-value:100%;}
       /* layer: default */
+      .shadow-sm\\/50,
+      .shadow\\/50{--un-shadow-opacity:50%;--un-shadow:0 1px 3px 0 var(--un-shadow-color, oklab(from rgb(0 0 0 / 0.1) l a b / 50%)),0 1px 2px -1px var(--un-shadow-color, oklab(from rgb(0 0 0 / 0.1) l a b / 50%));box-shadow:var(--un-inset-shadow), var(--un-inset-ring-shadow), var(--un-ring-offset-shadow), var(--un-ring-shadow), var(--un-shadow);}
       .shadow,
       .shadow-sm{--un-shadow:0 1px 3px 0 var(--un-shadow-color, rgb(0 0 0 / 0.1)),0 1px 2px -1px var(--un-shadow-color, rgb(0 0 0 / 0.1));box-shadow:var(--un-inset-shadow), var(--un-inset-ring-shadow), var(--un-ring-offset-shadow), var(--un-ring-shadow), var(--un-shadow);}
       .shadow-red-300{--un-shadow-color:color-mix(in srgb, var(--colors-red-300) var(--un-shadow-opacity), transparent);}
       .shadow-red-300\\/30{--un-shadow-color:color-mix(in srgb, var(--colors-red-300) 30%, transparent);}
-      .shadow-sm\\/50,
-      .shadow\\/50{--un-shadow-opacity:50%;--un-shadow:0 1px 3px 0 var(--un-shadow-color, oklab(from rgb(0 0 0 / 0.1) l a b / 50%)),0 1px 2px -1px var(--un-shadow-color, oklab(from rgb(0 0 0 / 0.1) l a b / 50%));box-shadow:var(--un-inset-shadow), var(--un-inset-ring-shadow), var(--un-ring-offset-shadow), var(--un-ring-shadow), var(--un-shadow);}
       @supports (color: color-mix(in lab, red, red)){
       .shadow-red-300{--un-shadow-color:color-mix(in oklab, var(--colors-red-300) var(--un-shadow-opacity), transparent);}
       .shadow-red-300\\/30{--un-shadow-color:color-mix(in oklab, color-mix(in oklab, var(--colors-red-300) 30%, transparent) var(--un-shadow-opacity), transparent);}
@@ -1771,10 +1825,10 @@ describe('important', () => {
       "/* layer: properties */
       @property --un-text-shadow-opacity{syntax:"<percentage>";inherits:false;initial-value:100%;}
       /* layer: default */
+      .text-shadow-sm\\/50{--un-text-shadow-opacity:50%;--un-text-shadow:0 1px 0 var(--un-text-shadow-color, oklab(from rgb(0 0 0 / 0.075) l a b / 50%)),0 1px 1px var(--un-text-shadow-color, oklab(from rgb(0 0 0 / 0.075) l a b / 50%)),0 2px 2px var(--un-text-shadow-color, oklab(from rgb(0 0 0 / 0.075) l a b / 50%));text-shadow:var(--un-text-shadow);}
+      .text-shadow-sm{--un-text-shadow:0 1px 0 var(--un-text-shadow-color, rgb(0 0 0 / 0.075)),0 1px 1px var(--un-text-shadow-color, rgb(0 0 0 / 0.075)),0 2px 2px var(--un-text-shadow-color, rgb(0 0 0 / 0.075));text-shadow:var(--un-text-shadow);}
       .text-shadow-red-300{--un-text-shadow-color:color-mix(in srgb, var(--colors-red-300) var(--un-text-shadow-opacity), transparent);}
       .text-shadow-red-300\\/30{--un-text-shadow-color:color-mix(in srgb, var(--colors-red-300) 30%, transparent);}
-      .text-shadow-sm{--un-text-shadow:0 1px 0 var(--un-text-shadow-color, rgb(0 0 0 / 0.075)),0 1px 1px var(--un-text-shadow-color, rgb(0 0 0 / 0.075)),0 2px 2px var(--un-text-shadow-color, rgb(0 0 0 / 0.075));text-shadow:var(--un-text-shadow);}
-      .text-shadow-sm\\/50{--un-text-shadow-opacity:50%;--un-text-shadow:0 1px 0 var(--un-text-shadow-color, oklab(from rgb(0 0 0 / 0.075) l a b / 50%)),0 1px 1px var(--un-text-shadow-color, oklab(from rgb(0 0 0 / 0.075) l a b / 50%)),0 2px 2px var(--un-text-shadow-color, oklab(from rgb(0 0 0 / 0.075) l a b / 50%));text-shadow:var(--un-text-shadow);}
       @supports (color: color-mix(in lab, red, red)){
       .text-shadow-red-300{--un-text-shadow-color:color-mix(in oklab, var(--colors-red-300) var(--un-text-shadow-opacity), transparent);}
       .text-shadow-red-300\\/30{--un-text-shadow-color:color-mix(in oklab, color-mix(in oklab, var(--colors-red-300) 30%, transparent) var(--un-text-shadow-opacity), transparent);}
@@ -1800,23 +1854,23 @@ describe('important', () => {
 
     expect(css).toMatchInlineSnapshot(`
       "/* layer: properties */
+      @property --un-drop-shadow-opacity{syntax:"<percentage>";inherits:false;initial-value:100%;}
       @property --un-blur{syntax:"*";inherits:false;}
       @property --un-brightness{syntax:"*";inherits:false;}
       @property --un-contrast{syntax:"*";inherits:false;}
       @property --un-drop-shadow{syntax:"*";inherits:false;}
-      @property --un-drop-shadow-opacity{syntax:"<percentage>";inherits:false;initial-value:100%;}
       @property --un-grayscale{syntax:"*";inherits:false;}
       @property --un-hue-rotate{syntax:"*";inherits:false;}
       @property --un-invert{syntax:"*";inherits:false;}
       @property --un-saturate{syntax:"*";inherits:false;}
       @property --un-sepia{syntax:"*";inherits:false;}
       /* layer: default */
-      .drop-shadow{--un-drop-shadow:drop-shadow(0 1px 2px var(--un-drop-shadow-color, rgb(0 0 0 / 0.1))) drop-shadow(0 1px 1px var(--un-drop-shadow-color, rgb(0 0 0 / 0.06)));filter:var(--un-blur,) var(--un-brightness,) var(--un-contrast,) var(--un-grayscale,) var(--un-hue-rotate,) var(--un-invert,) var(--un-saturate,) var(--un-sepia,) var(--un-drop-shadow,);}
-      .drop-shadow-red-300{--un-drop-shadow-color:color-mix(in srgb, var(--colors-red-300) var(--un-drop-shadow-opacity), transparent);}
-      .drop-shadow-red-300\\/30{--un-drop-shadow-color:color-mix(in srgb, var(--colors-red-300) 30%, transparent);}
-      .drop-shadow-sm{--un-drop-shadow:drop-shadow(0 1px 2px var(--un-drop-shadow-color, rgb(0 0 0 / 0.15)));filter:var(--un-blur,) var(--un-brightness,) var(--un-contrast,) var(--un-grayscale,) var(--un-hue-rotate,) var(--un-invert,) var(--un-saturate,) var(--un-sepia,) var(--un-drop-shadow,);}
       .drop-shadow-sm\\/50{--un-drop-shadow-opacity:50%;--un-drop-shadow:drop-shadow(0 1px 2px var(--un-drop-shadow-color, oklab(from rgb(0 0 0 / 0.15) l a b / 50%)));filter:var(--un-blur,) var(--un-brightness,) var(--un-contrast,) var(--un-grayscale,) var(--un-hue-rotate,) var(--un-invert,) var(--un-saturate,) var(--un-sepia,) var(--un-drop-shadow,);}
       .drop-shadow\\/50{--un-drop-shadow-opacity:50%;--un-drop-shadow:drop-shadow(0 1px 2px var(--un-drop-shadow-color, oklab(from rgb(0 0 0 / 0.1) l a b / 50%))) drop-shadow(0 1px 1px var(--un-drop-shadow-color, oklab(from rgb(0 0 0 / 0.06) l a b / 50%)));filter:var(--un-blur,) var(--un-brightness,) var(--un-contrast,) var(--un-grayscale,) var(--un-hue-rotate,) var(--un-invert,) var(--un-saturate,) var(--un-sepia,) var(--un-drop-shadow,);}
+      .drop-shadow{--un-drop-shadow:drop-shadow(0 1px 2px var(--un-drop-shadow-color, rgb(0 0 0 / 0.1))) drop-shadow(0 1px 1px var(--un-drop-shadow-color, rgb(0 0 0 / 0.06)));filter:var(--un-blur,) var(--un-brightness,) var(--un-contrast,) var(--un-grayscale,) var(--un-hue-rotate,) var(--un-invert,) var(--un-saturate,) var(--un-sepia,) var(--un-drop-shadow,);}
+      .drop-shadow-sm{--un-drop-shadow:drop-shadow(0 1px 2px var(--un-drop-shadow-color, rgb(0 0 0 / 0.15)));filter:var(--un-blur,) var(--un-brightness,) var(--un-contrast,) var(--un-grayscale,) var(--un-hue-rotate,) var(--un-invert,) var(--un-saturate,) var(--un-sepia,) var(--un-drop-shadow,);}
+      .drop-shadow-red-300{--un-drop-shadow-color:color-mix(in srgb, var(--colors-red-300) var(--un-drop-shadow-opacity), transparent);}
+      .drop-shadow-red-300\\/30{--un-drop-shadow-color:color-mix(in srgb, var(--colors-red-300) 30%, transparent);}
       @supports (color: color-mix(in lab, red, red)){
       .drop-shadow-red-300{--un-drop-shadow-color:color-mix(in oklab, var(--colors-red-300) var(--un-drop-shadow-opacity), transparent);}
       .drop-shadow-red-300\\/30{--un-drop-shadow-color:color-mix(in oklab, color-mix(in oklab, var(--colors-red-300) 30%, transparent) var(--un-drop-shadow-opacity), transparent);}
@@ -1873,12 +1927,12 @@ describe('important', () => {
       /* layer: theme */
       :root, :host { --colors-blue-DEFAULT: oklch(70.7% 0.165 254.624); --colors-red-DEFAULT: oklch(70.4% 0.191 22.216); }
       /* layer: shortcuts */
-      .dark .hover\\:btn:hover{color:color-mix(in srgb, var(--colors-blue-DEFAULT) var(--un-text-opacity), transparent);}
       .hover\\:btn:hover{color:color-mix(in srgb, var(--colors-red-DEFAULT) var(--un-text-opacity), transparent);}
       @supports (color: color-mix(in lab, red, red)){
-      .dark .hover\\:btn:hover{color:color-mix(in oklab, var(--colors-blue-DEFAULT) var(--un-text-opacity), transparent);}
       .hover\\:btn:hover{color:color-mix(in oklab, var(--colors-red-DEFAULT) var(--un-text-opacity), transparent);}
-      }"
+      .dark .hover\\:btn:hover{color:color-mix(in oklab, var(--colors-blue-DEFAULT) var(--un-text-opacity), transparent);}
+      }
+      .dark .hover\\:btn:hover{color:color-mix(in srgb, var(--colors-blue-DEFAULT) var(--un-text-opacity), transparent);}"
     `)
   })
 
@@ -1903,10 +1957,10 @@ describe('important', () => {
       "/* layer: properties */
       @property --un-text-opacity{syntax:"<percentage>";inherits:false;initial-value:100%;}
       /* layer: default */
-      .text-\\(--primary\\){color:var(--primary);}
-      .text-\\(--primary\\)\\/50{color:color-mix(in oklab, var(--primary) 50%, transparent);}
+      .w-\\(--sidebar-width\\){width:var(--sidebar-width);}
       .bg-\\(--brand-color\\){background-color:var(--brand-color);}
-      .w-\\(--sidebar-width\\){width:var(--sidebar-width);}"
+      .text-\\(--primary\\){color:var(--primary);}
+      .text-\\(--primary\\)\\/50{color:color-mix(in oklab, var(--primary) 50%, transparent);}"
     `)
   })
 
@@ -1935,13 +1989,13 @@ describe('important', () => {
 
     expect(getLayer('default')).toMatchInlineSnapshot(`
       "/* layer: default */
-      .text-\\[--colors\\.blue\\,\\#000\\]{color:var(--colors-blue-DEFAULT, #000);}
-      .text-\\[--colors\\.red\\.200\\,\\#fff\\]{color:var(--colors-red-200, #fff);}
       .m-\\[--spacing\\(2\\)\\]{margin:calc(var(--spacing) * 2);}
       .m-\\[--spacing\\]{margin:var(--spacing);}
-      .px-\\[--spacing\\.sm\\(2\\.5\\)\\]{padding-inline:calc(var(--spacing-sm) * 2.5);}
       .w-\\[--sidebar-width-icon\\+--spacing\\(8\\)\\+2px\\)\\+var\\(--foo\\)\\+theme\\(spacing\\.sm\\)\\]{width:var(--sidebar-width-icon)+calc(var(--spacing) * 8) + 2px) + var(--foo) + 0.875rem;}
       .w-\\[calc\\(var\\(--sidebar-width-icon\\)\\+--spacing\\(8\\)\\)\\]{width:calc(var(--sidebar-width-icon) + calc(var(--spacing) * 8));}
+      .px-\\[--spacing\\.sm\\(2\\.5\\)\\]{padding-inline:calc(var(--spacing-sm) * 2.5);}
+      .text-\\[--colors\\.blue\\,\\#000\\]{color:var(--colors-blue-DEFAULT, #000);}
+      .text-\\[--colors\\.red\\.200\\,\\#fff\\]{color:var(--colors-red-200, #fff);}
       .\\[--foo\\:--bar\\(8\\)\\]{--foo:calc(var(--bar) * 8);}"
     `)
   })
@@ -2058,7 +2112,7 @@ describe('custom separators', () => {
       'placeholder-op90',
     ], { preflights: false })
 
-    expect(css).toContain(`@starting-style{\n.${escapeSelector('starting:opacity-0')}{opacity:0%;}\n.${escapeSelector('starting:flex')}{display:flex;}\n}`)
+    expect(css).toContain(`@starting-style{\n.${escapeSelector('starting:flex')}{display:flex;}\n.${escapeSelector('starting:opacity-0')}{opacity:0%;}\n}`)
     expect(css).toContain(`@media (min-width: 600px){\n.${escapeSelector('min-[600px]:flex')}{display:flex;}\n}`)
     expect(css).toContain('.placeholder-red-500::placeholder{')
     expect(css).toContain('.placeholder-op90::placeholder{--un-placeholder-opacity:90%;}')

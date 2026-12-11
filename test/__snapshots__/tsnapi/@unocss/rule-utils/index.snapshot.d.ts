@@ -53,8 +53,8 @@ export declare function calcMaxWidthBySize(_: string): string;
 export declare function colorOpacityToString(_: CSSColorValue): string | number;
 export declare function colorToString(_: CSSColorValue | string, _?: string | number): string;
 export declare function createPartClasses<T extends object = object>(): VariantObject<T>;
-export declare function createPseudoClassesAndElements<T extends object = object>(_: PseudoVariantUtilities): VariantObject<T>[];
-export declare function createPseudoClassFunctions<T extends object = object>(_: PseudoVariantUtilities): VariantObject<T>;
+export declare function createPseudoClassesAndElements<T extends object = object>(_: PseudoVariantUtilities, _?: (_: string) => boolean): VariantObject<T>[];
+export declare function createPseudoClassFunctions<T extends object = object>(_: PseudoVariantUtilities, _?: readonly string[]): VariantObject<T>;
 export declare function createTaggedPseudoClasses<T extends object = object>(_: PseudoVariantOptions, _: PseudoVariantUtilities): VariantObject<T>[];
 export declare function createTaggedPseudoClassMatcher<T extends object = object>(_: string, _: string, _: string, _: PseudoVariantUtilities): VariantObject<T>;
 export declare function createValueHandler<K extends string, T extends object>(_: Record<K, ValueHandlerCallback<T>>): ValueHandler<K, T>;
@@ -83,7 +83,7 @@ export declare function variantBreakpoints(_?: 'breakpoint' | 'breakpoints'): Va
 export declare function variantGetBracket(_: string, _: string, _: string[]): string[] | undefined;
 export declare function variantGetParameter(_: Arrayable<string>, _: string, _: string[]): string[] | undefined;
 export declare function variantMatcher<T extends object = object>(_: string, _: Arrayable<(input: VariantHandlerContext, ctx: VariantContext<T>) => Record<string, any>>, _?: Omit<VariantObject<T>, 'match'>): VariantObject<T>;
-export declare function variantParentMatcher<T extends object = object>(_: string, _: string): VariantObject<T>;
+export declare function variantParentMatcher<T extends object = object>(_: string, _: string, _?: number): VariantObject<T>;
 export declare function variantPrefix<T extends object = object>(_: VariantHandlerContext, _: string, _: VariantContext<T>): string;
 // #endregion
 

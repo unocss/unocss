@@ -6,8 +6,8 @@ export function calcMaxWidthBySize(_) {}
 export function colorOpacityToString(_) {}
 export function colorToString(_, _) {}
 export function createPartClasses() {}
-export function createPseudoClassesAndElements(_) {}
-export function createPseudoClassFunctions(_) {}
+export function createPseudoClassesAndElements(_, _) {}
+export function createPseudoClassFunctions(_, _) {}
 export function createTaggedPseudoClasses(_, _) {}
 export function createTaggedPseudoClassMatcher(_, _, _, _) {}
 export function createValueHandler(_) {}
@@ -30,7 +30,7 @@ export function variantBreakpoints(_) {}
 export function variantGetBracket(_, _, _) {}
 export function variantGetParameter(_, _, _) {}
 export function variantMatcher(_, _, _) {}
-export function variantParentMatcher(_, _) {}
+export function variantParentMatcher(_, _, _) {}
 export function variantPrefix(_, _, _) {}
 // #endregion
 

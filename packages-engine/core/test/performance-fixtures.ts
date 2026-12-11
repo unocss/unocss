@@ -193,3 +193,63 @@ export const mixedAsyncTokens: string[] = Array.from({ length: 2_000 }, (_, i) =
     return `async-${i}`
   return `candidate-${i}`
 })
+
+// Ordering profile: utilities over ten properties, six variants (selectors and at-rule blocks) and a
+// property order that covers them, so a benchmark measures the ordering work itself rather than the
+// size of a preset. The tokens are fixed, the variants are registered in a fixed order.
+const orderingFamilies: [prefix: string, property: string][] = [
+  ['p', 'padding'],
+  ['m', 'margin'],
+  ['w', 'width'],
+  ['h', 'height'],
+  ['gap', 'gap'],
+  ['rounded', 'border-radius'],
+  ['opacity', 'opacity'],
+  ['shadow', 'box-shadow'],
+  ['border', 'border-width'],
+  ['text', 'color'],
+]
+
+const orderingValues = 30
+
+function prefixVariant(prefix: string, selector: (input: string) => string): Variant {
+  return {
+    match: (matcher: string) => {
+      if (!matcher.startsWith(prefix))
+        return
+      return { matcher: matcher.slice(prefix.length), selector }
+    },
+  }
+}
+
+function mediaVariant(prefix: string, parent: string): Variant {
+  return {
+    match: (matcher: string) => {
+      if (!matcher.startsWith(prefix))
+        return
+      return { matcher: matcher.slice(prefix.length), parent }
+    },
+  }
+}
+
+export const orderingProfile: UserConfig = {
+  rules: orderingFamilies.map(([prefix, property]) => [
+    new RegExp(`^${prefix}-(\\d+)$`),
+    ([, value]: RegExpMatchArray) => ({ [property]: `${value}px` }),
+  ]),
+  variants: [
+    prefixVariant('hover:', selector => `${selector}:hover`),
+    prefixVariant('focus:', selector => `${selector}:focus`),
+    mediaVariant('dark:', '@media (prefers-color-scheme: dark)'),
+    mediaVariant('sm:', '@media (min-width: 40rem)'),
+    mediaVariant('print:', '@media print'),
+  ],
+  propertyOrder: orderingFamilies.map(([, property]) => property),
+  variantOrder: true,
+}
+
+export const orderingTokens: string[] = ['', 'hover:', 'focus:', 'dark:', 'sm:', 'print:'].flatMap(variant =>
+  orderingFamilies.flatMap(([prefix]) =>
+    Array.from({ length: orderingValues }, (_, value) => `${variant}${prefix}-${value}`),
+  ),
+)

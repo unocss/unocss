@@ -12,19 +12,20 @@ import {
 } from '@unocss/rule-utils'
 import { h } from '../utils'
 
-export function variantPseudoClassesAndElements(): VariantObject<Theme>[] {
-  const utils: PseudoVariantUtilities<Theme> = { getBracket, h: h as unknown as PseudoVariantUtilities<Theme>['h'], variantGetBracket }
-  return createPseudoClassesAndElements<Theme>(utils)
+// SAFETY: the preset's `h` is the same bracket helper `@unocss/rule-utils` declares structurally —
+// only its theme parameter is typed more narrowly, and the pseudo variants pass the theme through.
+const pseudoUtils: PseudoVariantUtilities<Theme> = { getBracket, h: h as unknown as PseudoVariantUtilities<Theme>['h'], variantGetBracket }
+
+export function variantPseudoClassesAndElements(only?: (pseudo: string) => boolean): VariantObject<Theme>[] {
+  return createPseudoClassesAndElements<Theme>(pseudoUtils, only)
 }
 
-export function variantPseudoClassFunctions(): VariantObject<Theme> {
-  const utils: PseudoVariantUtilities<Theme> = { getBracket, h: h as unknown as PseudoVariantUtilities<Theme>['h'], variantGetBracket }
-  return createPseudoClassFunctions<Theme>(utils)
+export function variantPseudoClassFunctions(functions?: readonly string[]): VariantObject<Theme> {
+  return createPseudoClassFunctions<Theme>(pseudoUtils, functions)
 }
 
 export function variantTaggedPseudoClasses(options: PresetWind4Options = {}): VariantObject<Theme>[] {
-  const utils: PseudoVariantUtilities<Theme> = { getBracket, h: h as unknown as PseudoVariantUtilities<Theme>['h'], variantGetBracket }
-  return createTaggedPseudoClasses<Theme>(options, utils)
+  return createTaggedPseudoClasses<Theme>(options, pseudoUtils)
 }
 
 export const variantPartClasses: VariantObject<Theme> = createPartClasses<Theme>()

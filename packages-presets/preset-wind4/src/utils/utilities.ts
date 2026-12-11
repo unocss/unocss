@@ -8,6 +8,9 @@ import { bracketTypeRe, numberWithUnitRE } from './handlers/regex'
 import { cssMathFnRE, directionMap, globalKeywords } from './mappings'
 import { detectThemeValue, generateThemeVariable, trackProperty, trackTheme } from './track'
 
+// the fallback block repeats the rule it enhances, so it has to be emitted after it
+const COLOR_FALLBACK_PARENT_ORDER = 1
+
 // #region Number Resolver
 export function numberResolver(size: string, defaultValue?: string | number): number | undefined {
   const v = h.number(size) ?? defaultValue
@@ -295,10 +298,13 @@ export function colorCSSGenerator(
             ? `${alpha ? `color-mix(in oklab, ${value} ${alpha}, transparent)` : `${value}`} var(${alphaKey})`
             : `${value} ${alpha ?? `var(${alphaKey})`}`
           result.push({
-            [symbols.parent]: '@supports (color: color-mix(in lab, red, red))',
+            // SAFETY: `symbols.parent` also takes a `[parent, order]` pair at runtime — `applyVariants`
+            // reads the second element as the order of the block — which the object form of a rule
+            // result does not type.
+            [symbols.parent]: ['@supports (color: color-mix(in lab, red, red))', COLOR_FALLBACK_PARENT_ORDER],
             [symbols.noMerge]: true,
             [property]: `color-mix(in oklab, ${colorValue}, transparent)${rawColorComment}`,
-          })
+          } as CSSValueInput)
         }
       }
       if (ctx?.theme) {
