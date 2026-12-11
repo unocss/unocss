@@ -2,6 +2,7 @@ export function searchUsageBoundary(
   line: string,
   index: number,
   attributify = true,
+  classAttributes: string[] = [],
 ) {
   let start = index
   let end = index
@@ -11,6 +12,14 @@ export function searchUsageBoundary(
   while (end < line.length && regex.test(line.charAt(end))) ++end
 
   if (attributify) {
+    return {
+      content: line.slice(start, end),
+      start,
+      end,
+    }
+  }
+
+  if (classAttributes.length && isInClassAttribute(line, start, classAttributes)) {
     return {
       content: line.slice(start, end),
       start,
@@ -58,6 +67,32 @@ export function searchUsageBoundary(
       }
     }
   }
+}
+
+/**
+ * Whether the token starting at `start` is inside the value of one of `classAttributes`.
+ * Scans backward from the token only, so the cost doesn't depend on the rest of the document.
+ *
+ * Supported: quoted values (`name="…"`, single quotes or backticks), whitespace around `=`,
+ * and values wrapped in `{}` or nested quotes, like `name={"…"}` or `[name]="'…'"`.
+ */
+export function isInClassAttribute(line: string, start: number, classAttributes: string[]) {
+  let i = start - 1
+  // the closest delimiter, same as the one `searchUsageBoundary` stops at
+  while (i >= 0 && !/[="'{}><@;]/.test(line[i]))
+    --i
+  // skip what wraps the value, up to the `=`
+  while (i >= 0 && /[\s"'`{]/.test(line[i]))
+    --i
+  if (i < 0 || line[i] !== '=')
+    return false
+  --i
+  while (i >= 0 && /\s/.test(line[i]))
+    --i
+  const end = i + 1
+  while (i >= 0 && !/[\s"'`=<>]/.test(line[i]))
+    --i
+  return classAttributes.includes(line.slice(i + 1, end))
 }
 
 export function searchAttrKey(content: string, cursor: number) {
