@@ -1796,6 +1796,25 @@ unocss .scope-\[unocss\]\:block{display:block;}
 .normal-nums{font-variant-numeric:normal;}
 .view-transition-foo{view-transition-name:foo;}
 .view-transition-none{view-transition-name:none;}
+:where(.space-x-\[var\(--space\)\] > :not(:last-child)),
+:where(.space-x-\$space > :not(:last-child)){--un-space-x-reverse:0;margin-inline-start:calc(var(--space) * var(--un-space-x-reverse));margin-inline-end:calc(var(--space) * calc(1 - var(--un-space-x-reverse)));}
+:where(.space-x-2 > :not(:last-child)){--un-space-x-reverse:0;margin-inline-start:calc(calc(var(--spacing) * 2) * var(--un-space-x-reverse));margin-inline-end:calc(calc(var(--spacing) * 2) * calc(1 - var(--un-space-x-reverse)));}
+:where(.-space-x-4 > :not(:last-child)){--un-space-x-reverse:0;margin-inline-start:calc(calc(var(--spacing) * -4) * var(--un-space-x-reverse));margin-inline-end:calc(calc(var(--spacing) * -4) * calc(1 - var(--un-space-x-reverse)));}
+:where(.space-y-4 > :not(:last-child)){--un-space-y-reverse:0;margin-block-start:calc(calc(var(--spacing) * 4) * var(--un-space-y-reverse));margin-block-end:calc(calc(var(--spacing) * 4) * calc(1 - var(--un-space-y-reverse)));}
+:where(.space-x-reverse > :not(:last-child)){--un-space-x-reverse:1;}
+:where(.divide-\$variable > :not(:last-child)){border-color:var(--variable);}
+:where(.divide-current > :not(:last-child)){border-color:currentColor;}
+:where(.divide-green-500 > :not(:last-child)){border-color:color-mix(in srgb, var(--colors-green-500) var(--un-divide-opacity), transparent) /* oklch(72.3% 0.219 149.579) */;}
+:where(.divide-transparent > :not(:last-child)){border-color:transparent;}
+:where(.divide-opacity-50 > :not(:last-child)){--un-divide-opacity:50%;}
+:where(.divide-x-\$variable > :not(:last-child)){--un-divide-x-reverse:0;border-left-width:calc(var(--variable) * var(--un-divide-x-reverse));border-left-style:var(--un-border-style);border-right-width:calc(var(--variable) * calc(1 - var(--un-divide-x-reverse)));border-right-style:var(--un-border-style);}
+:where(.divide-x-4 > :not(:last-child)){--un-divide-x-reverse:0;border-left-width:calc(4px * var(--un-divide-x-reverse));border-left-style:var(--un-border-style);border-right-width:calc(4px * calc(1 - var(--un-divide-x-reverse)));border-right-style:var(--un-border-style);}
+:where(.divide-y-4 > :not(:last-child)){--un-divide-y-reverse:0;border-top-width:calc(4px * var(--un-divide-y-reverse));border-top-style:var(--un-border-style);border-bottom-width:calc(4px * calc(1 - var(--un-divide-y-reverse)));border-bottom-style:var(--un-border-style);}
+:where(.divide-x-reverse > :not(:last-child)){--un-divide-x-reverse:1;}
+:where(.divide-dashed > :not(:last-child)){border-style:dashed;}
+:where(.divide-dotted > :not(:last-child)){border-style:dotted;}
+:where(.divide-none > :not(:last-child)){border-style:none;}
+:where(.divide-ridge > :not(:last-child)){border-style:ridge;}
 .field-sizing-fixed{field-sizing:fixed;}
 .field-sizing-content{field-sizing:content;}
 .rule-\[1px_solid_\#fff\]{rule:1px solid #fff;}
@@ -1827,48 +1846,6 @@ unocss .scope-\[unocss\]\:block{display:block;}
 .rule-inset-4{rule-inset:4px;}
 .rule-inset-cap-start-\[2px\]{rule-inset-cap-start:2px;}
 .rule-overlap-column{rule-overlap:column-over-row;}
-.-space-x-4{
-:where(&>:not(:last-child)){--un-space-x-reverse:0;margin-inline-start:calc(calc(var(--spacing) * -4) * var(--un-space-x-reverse));margin-inline-end:calc(calc(var(--spacing) * -4) * calc(1 - var(--un-space-x-reverse)));}
-}
-.divide-\$variable{
-:where(&>:not(:last-child)){border-color:var(--variable);}
-}
-.divide-current{
-:where(&>:not(:last-child)){border-color:currentColor;}
-}
-.divide-dashed{
-:where(&>:not(:last-child)){border-style:dashed;}
-}
-.divide-dotted{
-:where(&>:not(:last-child)){border-style:dotted;}
-}
-.divide-green-500{
-:where(&>:not(:last-child)){border-color:color-mix(in srgb, var(--colors-green-500) var(--un-divide-opacity), transparent) /* oklch(72.3% 0.219 149.579) */;}
-}
-.divide-none{
-:where(&>:not(:last-child)){border-style:none;}
-}
-.divide-opacity-50{
-:where(&>:not(:last-child)){--un-divide-opacity:50%;}
-}
-.divide-ridge{
-:where(&>:not(:last-child)){border-style:ridge;}
-}
-.divide-transparent{
-:where(&>:not(:last-child)){border-color:transparent;}
-}
-.divide-x-\$variable{
-:where(&>:not(:last-child)){--un-divide-x-reverse:0;border-left-width:calc(var(--variable) * var(--un-divide-x-reverse));border-left-style:var(--un-border-style);border-right-width:calc(var(--variable) * calc(1 - var(--un-divide-x-reverse)));border-right-style:var(--un-border-style);}
-}
-.divide-x-4{
-:where(&>:not(:last-child)){--un-divide-x-reverse:0;border-left-width:calc(4px * var(--un-divide-x-reverse));border-left-style:var(--un-border-style);border-right-width:calc(4px * calc(1 - var(--un-divide-x-reverse)));border-right-style:var(--un-border-style);}
-}
-.divide-x-reverse{
-:where(&>:not(:last-child)){--un-divide-x-reverse:1;}
-}
-.divide-y-4{
-:where(&>:not(:last-child)){--un-divide-y-reverse:0;border-top-width:calc(4px * var(--un-divide-y-reverse));border-top-style:var(--un-border-style);border-bottom-width:calc(4px * calc(1 - var(--un-divide-y-reverse)));border-bottom-style:var(--un-border-style);}
-}
 .group-aria-\[level\=\"1\"\]\/named\:font-21{
 &:is(:where(.group\/named)[aria-level="1"] *){--un-font-weight:21;font-weight:21;}
 }
@@ -1931,21 +1908,6 @@ unocss .scope-\[unocss\]\:block{display:block;}
 }
 .previous-data-\[x\=y\]\/named\:font-17{
 :where(*[data-x=y] + &){--un-font-weight:17;font-weight:17;}
-}
-.space-x-\[var\(--space\)\]{
-:where(&>:not(:last-child)){--un-space-x-reverse:0;margin-inline-start:calc(var(--space) * var(--un-space-x-reverse));margin-inline-end:calc(var(--space) * calc(1 - var(--un-space-x-reverse)));}
-}
-.space-x-\$space{
-:where(&>:not(:last-child)){--un-space-x-reverse:0;margin-inline-start:calc(var(--space) * var(--un-space-x-reverse));margin-inline-end:calc(var(--space) * calc(1 - var(--un-space-x-reverse)));}
-}
-.space-x-2{
-:where(&>:not(:last-child)){--un-space-x-reverse:0;margin-inline-start:calc(calc(var(--spacing) * 2) * var(--un-space-x-reverse));margin-inline-end:calc(calc(var(--spacing) * 2) * calc(1 - var(--un-space-x-reverse)));}
-}
-.space-x-reverse{
-:where(&>:not(:last-child)){--un-space-x-reverse:1;}
-}
-.space-y-4{
-:where(&>:not(:last-child)){--un-space-y-reverse:0;margin-block-start:calc(calc(var(--spacing) * 4) * var(--un-space-y-reverse));margin-block-end:calc(calc(var(--spacing) * 4) * calc(1 - var(--un-space-y-reverse)));}
 }
 @layer base{
 .layer-base\:translate-0{--un-translate-x:calc(var(--spacing) * 0);--un-translate-y:calc(var(--spacing) * 0);translate:var(--un-translate-x) var(--un-translate-y);}
@@ -2109,6 +2071,7 @@ unocss .scope-\[unocss\]\:block{display:block;}
 .placeholder-red-400::placeholder{color:color-mix(in oklab, var(--colors-red-400) var(--un-placeholder-opacity), transparent) /* oklch(70.4% 0.191 22.216) */;}
 .scrollbar-thumb-red-500{--un-scrollbar-thumb:color-mix(in oklab, var(--colors-red-500) var(--un-scrollbar-thumb-opacity), transparent) /* oklch(63.7% 0.237 25.331) */;}
 .scrollbar-thumb-red-500\/50{--un-scrollbar-thumb:color-mix(in oklab, var(--colors-red-500) 50%, transparent) /* oklch(63.7% 0.237 25.331) */;}
+:where(.divide-green-500 > :not(:last-child)){border-color:color-mix(in oklab, var(--colors-green-500) var(--un-divide-opacity), transparent) /* oklch(72.3% 0.219 149.579) */;}
 .rule-col-blue-500{column-rule-color:color-mix(in oklab, var(--colors-blue-500) var(--un-column-rule-opacity), transparent) /* oklch(62.3% 0.214 259.815) */;}
 .rule-red-500{rule-color:color-mix(in oklab, var(--colors-red-500) var(--un-rule-opacity), transparent) /* oklch(63.7% 0.237 25.331) */;}
 .rule-y-teal-500{column-rule-color:color-mix(in oklab, var(--colors-teal-500) var(--un-column-rule-opacity), transparent) /* oklch(70.4% 0.14 182.503) */;}
@@ -2138,9 +2101,6 @@ unocss .scope-\[unocss\]\:block{display:block;}
 }
 @media (prefers-color-scheme: dark){@media (prefers-contrast: more){
 .\@dark\:contrast-more\:p-10{padding:calc(var(--spacing) * 10);}
-}}
-@supports (color: color-mix(in lab, red, red)){.divide-green-500{
-:where(&>:not(:last-child)){border-color:color-mix(in oklab, var(--colors-green-500) var(--un-divide-opacity), transparent) /* oklch(72.3% 0.219 149.579) */;}
 }}
 @supports (color: color-mix(in lab, red, red)){.in-\[div\]\:bg-red-400{
 :where(*:is(div)) &{background-color:color-mix(in oklab, var(--colors-red-400) var(--un-bg-opacity), transparent) /* oklch(70.4% 0.191 22.216) */;}

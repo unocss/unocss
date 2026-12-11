@@ -202,7 +202,7 @@ describe('postcss', () => {
         expect(css.match(/@property --un-border-opacity/g)).toHaveLength(1)
       })
 
-      it('nests space-y and divide under the rule', async () => {
+      it('applies space-y and divide to the children of the rule', async () => {
         const { css } = await pcssWind4().process(`.a { @apply space-y-2; }
 .b { @apply divide-y; }`, processOptions)
 
