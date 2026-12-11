@@ -823,7 +823,7 @@ describe('preset-wind4', () => {
       mergeSelectors: false,
     })
 
-    const { css } = await uno.generate(['*:p-2', '**:p-2', '*:hover:p-2', '*:peer-focus:p-2'], { preflights: false })
+    const { css } = await uno.generate(['*:p-2', '**:p-2', '*:hover:p-2', '*:peer-focus:p-2', '*:*:p-2'], { preflights: false })
 
     // the class and its child selector are one unit, as Tailwind writes them ...
     expect(css).toContain(':is(.\\*\\:p-2 > *){')
@@ -832,6 +832,8 @@ describe('preset-wind4', () => {
     expect(css).toContain(':is(.\\*\\:hover\\:p-2 > *):hover{')
     // ... and a sibling condition is bound to that child, not to the utility element
     expect(css).toContain('.peer:focus~:is(.\\*\\:peer-focus\\:p-2 > *){')
+    // the same variant may repeat, as Tailwind allows: `*:*:` is a grandchild
+    expect(css).toContain(':is(:is(.\\*\\:\\*\\:p-2 > *) > *){')
   })
 
   // https://github.com/unocss/unocss/issues/5043
