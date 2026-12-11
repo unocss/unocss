@@ -7,6 +7,45 @@ import { createNanoEvents } from './utils/events'
 import { getDynamicRuleDispatch, getShortcutDispatch } from './utils/rule-dispatch'
 import { getVariantDispatch, hasAnySeparator, matchesCompiledVariant } from './utils/variant-dispatch'
 
+const VENDOR_PSEUDO_PREFIX_RE = /^-(?:webkit|moz|ms|o|khtml)-/i
+
+/**
+ * Returns true if the CSS selector contains an unescaped vendor-prefixed pseudo-class
+ * or pseudo-element (e.g. `::-webkit-slider-thumb`, `::-moz-range-track`, `:-ms-input-placeholder`).
+ * Combining such selectors into a comma-separated selector list causes browsers that do not
+ * recognize one vendor pseudo to drop the entire rule.
+ */
+function hasVendorPrefixedPseudoSelector(selector: string): boolean {
+  if (!selector.includes(':-'))
+    return false
+
+  let quote: string | null = null
+  for (let i = 0; i < selector.length; i++) {
+    const ch = selector[i]
+    if (ch === '\\') {
+      i++
+      continue
+    }
+    if (quote) {
+      if (ch === quote)
+        quote = null
+      continue
+    }
+    if (ch === '"' || ch === '\'') {
+      quote = ch
+      continue
+    }
+    if (ch === ':') {
+      let start = i + 1
+      if (selector[start] === ':')
+        start++
+      if (VENDOR_PSEUDO_PREFIX_RE.test(selector.slice(start)))
+        return true
+    }
+  }
+  return false
+}
+
 export const symbols: ControlSymbols = {
   shortcutsNoMerge: '$$symbol-shortcut-no-merge' as unknown as ControlSymbols['shortcutsNoMerge'],
   noMerge: '$$symbol-no-merge' as unknown as ControlSymbols['noMerge'],
@@ -949,7 +988,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
           sorted[i] = [
             [[scopedSelector ?? '', meta?.sort ?? 0]],
             item[2],
-            !!(item[6] ?? meta?.noMerge),
+            !!(item[6] ?? meta?.noMerge) || (!!scopedSelector && hasVendorPrefixedPseudoSelector(scopedSelector)),
           ]
         }
 
