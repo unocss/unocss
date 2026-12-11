@@ -7,28 +7,13 @@ const containValues = ['size', 'layout', 'paint', 'style']
 
 // display table included on table.ts
 export const displays: Rule<Theme>[] = [
-  ['block', { display: 'block' }],
-  ['contents', { display: 'contents' }],
-  ['flex', { display: 'flex' }],
-  ['flex-inline', { display: 'inline-flex' }],
-  ['flow-root', { display: 'flow-root' }],
-  ['grid', { display: 'grid' }],
-  ['hidden', { display: 'none' }],
   ['inline', { display: 'inline' }],
+  ['block', { display: 'block' }],
   ['inline-block', { display: 'inline-block' }],
-  ['inline-flex', { display: 'inline-flex' }],
-  ['inline-grid', { display: 'inline-grid' }],
-  ['inline-table', { display: 'inline-table' }],
+  ['contents', { display: 'contents' }],
+  ['flow-root', { display: 'flow-root' }],
   ['list-item', { display: 'list-item' }],
-  ['table', { display: 'table' }],
-  ['table-caption', { display: 'table-caption' }],
-  ['table-cell', { display: 'table-cell' }],
-  ['table-column', { display: 'table-column' }],
-  ['table-column-group', { display: 'table-column-group' }],
-  ['table-footer-group', { display: 'table-footer-group' }],
-  ['table-header-group', { display: 'table-header-group' }],
-  ['table-row', { display: 'table-row' }],
-  ['table-row-group', { display: 'table-row-group' }],
+  ['hidden', { display: 'none' }],
   [/^display-(.+)$/, ([, c], { theme }) => ({ display: h.bracket.cssvar.global(c, theme) })],
 ]
 
@@ -257,11 +242,11 @@ export const isolations: Rule<Theme>[] = [
 
 export const objectPositions: Rule<Theme>[] = [
   // object fit
-  ['object-contain', { 'object-fit': 'contain' }],
   ['object-cover', { 'object-fit': 'cover' }],
+  ['object-contain', { 'object-fit': 'contain' }],
   ['object-fill', { 'object-fit': 'fill' }],
-  ['object-none', { 'object-fit': 'none' }],
   ['object-scale-down', { 'object-fit': 'scale-down' }],
+  ['object-none', { 'object-fit': 'none' }],
 
   // object position
   [/^object-(.+)$/, ([, d], { theme }) => {

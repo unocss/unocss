@@ -16,18 +16,18 @@ export const positions: Rule<Theme>[] = [
 
 export const justifies: StaticRule[] = [
   // contents
-  ['justify-around', { 'justify-content': 'space-around' }],
-  ['justify-between', { 'justify-content': 'space-between' }],
-  ['justify-center', { 'justify-content': 'center' }],
-  ['justify-center-safe', { 'justify-content': 'safe center' }],
-  ['justify-end', { 'justify-content': 'flex-end' }],
-  ['justify-end-safe', { 'justify-content': 'safe flex-end' }],
-  ['justify-evenly', { 'justify-content': 'space-evenly' }],
-  ['justify-left', { 'justify-content': 'left' }],
-  ['justify-normal', { 'justify-content': 'normal' }],
-  ['justify-right', { 'justify-content': 'right' }],
   ['justify-start', { 'justify-content': 'flex-start' }],
+  ['justify-end', { 'justify-content': 'flex-end' }],
+  ['justify-center', { 'justify-content': 'center' }],
+  ['justify-between', { 'justify-content': 'space-between' }],
+  ['justify-around', { 'justify-content': 'space-around' }],
+  ['justify-evenly', { 'justify-content': 'space-evenly' }],
   ['justify-stretch', { 'justify-content': 'stretch' }],
+  ['justify-left', { 'justify-content': 'left' }],
+  ['justify-right', { 'justify-content': 'right' }],
+  ['justify-center-safe', { 'justify-content': 'safe center' }],
+  ['justify-end-safe', { 'justify-content': 'safe flex-end' }],
+  ['justify-normal', { 'justify-content': 'normal' }],
   ...makeGlobalStaticRules('justify', 'justify-content'),
 
   // items
@@ -74,14 +74,14 @@ export const alignments: StaticRule[] = [
   ...makeGlobalStaticRules('content', 'align-content'),
 
   // items
-  ['items-baseline', { 'align-items': 'baseline' }],
-  ['items-baseline-last', { 'align-items': 'last baseline' }],
-  ['items-center', { 'align-items': 'center' }],
-  ['items-center-safe', { 'align-items': 'safe center' }],
-  ['items-end', { 'align-items': 'flex-end' }],
-  ['items-end-safe', { 'align-items': 'safe flex-end' }],
   ['items-start', { 'align-items': 'flex-start' }],
+  ['items-end', { 'align-items': 'flex-end' }],
+  ['items-center', { 'align-items': 'center' }],
+  ['items-baseline', { 'align-items': 'baseline' }],
   ['items-stretch', { 'align-items': 'stretch' }],
+  ['items-baseline-last', { 'align-items': 'last baseline' }],
+  ['items-center-safe', { 'align-items': 'safe center' }],
+  ['items-end-safe', { 'align-items': 'safe flex-end' }],
   ...makeGlobalStaticRules('items', 'align-items'),
 
   // selfs

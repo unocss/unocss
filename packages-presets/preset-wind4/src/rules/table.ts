@@ -3,6 +3,18 @@ import type { Theme } from '../theme'
 import { defineProperty, h, numberResolver, trackTheme } from '../utils'
 
 export const tables: Rule<Theme>[] = [
+  // displays
+  ['inline-table', { display: 'inline-table' }],
+  ['table', { display: 'table' }],
+  ['table-caption', { display: 'table-caption' }],
+  ['table-cell', { display: 'table-cell' }],
+  ['table-column', { display: 'table-column' }],
+  ['table-column-group', { display: 'table-column-group' }],
+  ['table-footer-group', { display: 'table-footer-group' }],
+  ['table-header-group', { display: 'table-header-group' }],
+  ['table-row', { display: 'table-row' }],
+  ['table-row-group', { display: 'table-row-group' }],
+
   // layouts
   ['border-collapse', { 'border-collapse': 'collapse' }],
   ['border-separate', { 'border-collapse': 'separate' }],

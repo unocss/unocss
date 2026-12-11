@@ -17,6 +17,10 @@ function autoDirection(prop: string, theme?: Theme) {
 }
 
 export const grids: Rule<Theme>[] = [
+  // displays
+  ['grid', { display: 'grid' }],
+  ['inline-grid', { display: 'inline-grid' }],
+
   // global
   [/^(?:grid-)?(row|col)-(.+)$/, ([, c, v], { theme }) => ({
     [`grid-${rowCol(c)}`]: h.bracket.number.cssvar.auto(v, theme),

@@ -3,6 +3,11 @@ import type { Theme } from '../theme'
 import { generateThemeVariable, h, numberResolver, trackTheme } from '../utils'
 
 export const flex: Rule<Theme>[] = [
+  // display
+  ['flex', { display: 'flex' }],
+  ['inline-flex', { display: 'inline-flex' }],
+  ['flex-inline', { display: 'inline-flex' }],
+
   // flex
   [/^flex-(.*)$/, ([, d], { theme }) => {
     const value = h.bracket.number(d, theme)
@@ -30,10 +35,10 @@ export const flex: Rule<Theme>[] = [
   }, { autocomplete: ['flex-basis-$spacing', 'basis-$spacing', 'flex-basis-$container', 'basis-$container'] }],
 
   // directions
-  ['flex-col', { 'flex-direction': 'column' }],
-  ['flex-col-reverse', { 'flex-direction': 'column-reverse' }],
   ['flex-row', { 'flex-direction': 'row' }],
   ['flex-row-reverse', { 'flex-direction': 'row-reverse' }],
+  ['flex-col', { 'flex-direction': 'column' }],
+  ['flex-col-reverse', { 'flex-direction': 'column-reverse' }],
 
   // wraps
   ['flex-wrap', { 'flex-wrap': 'wrap' }],
