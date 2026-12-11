@@ -1,4 +1,4 @@
-﻿import type { VariantHandler } from '@unocss/core'
+import type { VariantHandler } from '@unocss/core'
 import { createGenerator, escapeSelector, symbols } from '@unocss/core'
 import presetWind4 from '@unocss/preset-wind4'
 import { createRemToPxProcessor } from '@unocss/preset-wind4/utils'
