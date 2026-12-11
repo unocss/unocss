@@ -1,4 +1,4 @@
-import type { StringifiedUtil } from '../src/types'
+import type { StringifiedUtil, UserConfig } from '../src/types'
 import { describe, expect, it } from 'vitest'
 import { createGenerator } from '../src'
 import { LayerOrder } from '../src/ordering'
@@ -20,7 +20,7 @@ describe('layer order', () => {
   })
 
   it('interleaves the blocks only for a preset that asks for it', async () => {
-    const config = {
+    const config: UserConfig<object> = {
       rules: [['p-1', { padding: '1px' }]],
       variants: [
         { name: 'sm', match: (m: string) => (m.startsWith('sm:') ? { matcher: m.slice(3), parent: '@media (min-width: 40rem)' } : undefined) },
