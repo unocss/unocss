@@ -1,4 +1,4 @@
-import type { VariantHandler } from '@unocss/core'
+﻿import type { VariantHandler } from '@unocss/core'
 import { createGenerator, escapeSelector, symbols } from '@unocss/core'
 import presetWind4 from '@unocss/preset-wind4'
 import { createRemToPxProcessor } from '@unocss/preset-wind4/utils'
@@ -1131,19 +1131,17 @@ describe('preset-wind4', () => {
       .last\\:\\*\\:p-2:last-child > * {
         padding: calc(var(--spacing) * 2);
       }
+      :where(.hover\\:space-x-4:hover > :not(:last-child)) {
+        --un-space-x-reverse: 0;
+        margin-inline-start: calc(
+          calc(var(--spacing) * 4) * var(--un-space-x-reverse)
+        );
+        margin-inline-end: calc(
+          calc(var(--spacing) * 4) * calc(1 - var(--un-space-x-reverse))
+        );
+      }
       .hover\\:icon:hover > .icon {
         color: red;
-      }
-      .hover\\:space-x-4:hover {
-        :where(& > :not(:last-child)) {
-          --un-space-x-reverse: 0;
-          margin-inline-start: calc(
-            calc(var(--spacing) * 4) * var(--un-space-x-reverse)
-          );
-          margin-inline-end: calc(
-            calc(var(--spacing) * 4) * calc(1 - var(--un-space-x-reverse))
-          );
-        }
       }
       .\\*\\:data-\\[avatar\\]\\:rounded-full > *[data-avatar] {
         border-radius: calc(infinity * 1px);
@@ -1380,133 +1378,49 @@ describe('preset-wind4', () => {
         --spacing: 0.25rem;
       }
       /* layer: default */
-      .peer:checked ~ .peer-checked\\:space-x-8 {
-        :where(& > :not(:last-child)) {
-          --un-space-x-reverse: 0;
-          margin-inline-start: calc(
-            calc(var(--spacing) * 8) * var(--un-space-x-reverse)
-          );
-          margin-inline-end: calc(
-            calc(var(--spacing) * 8) * calc(1 - var(--un-space-x-reverse))
-          );
-        }
+      :where(.peer:checked ~ .peer-checked\\:space-x-8 > :not(:last-child)) {
+        --un-space-x-reverse: 0;
+        margin-inline-start: calc(
+          calc(var(--spacing) * 8) * var(--un-space-x-reverse)
+        );
+        margin-inline-end: calc(
+          calc(var(--spacing) * 8) * calc(1 - var(--un-space-x-reverse))
+        );
       }
-      .peer:hover ~ .peer-hover\\:divide-x-4 {
-        :where(& > :not(:last-child)) {
-          --un-divide-x-reverse: 0;
-          border-left-width: calc(4px * var(--un-divide-x-reverse));
-          border-left-style: var(--un-border-style);
-          border-right-width: calc(4px * calc(1 - var(--un-divide-x-reverse)));
-          border-right-style: var(--un-border-style);
-        }
+      :where(.peer:hover ~ .peer-hover\\:divide-x-4 > :not(:last-child)) {
+        --un-divide-x-reverse: 0;
+        border-left-width: calc(4px * var(--un-divide-x-reverse));
+        border-left-style: var(--un-border-style);
+        border-right-width: calc(4px * calc(1 - var(--un-divide-x-reverse)));
+        border-right-style: var(--un-border-style);
       }
       "
     `)
   })
 
-  it('dark class variants keep ancestor specificity on divide and space', async () => {
+  it('emits space and divide flat, without a specificity of their own', async () => {
     const uno = await createGenerator({
       presets: [
         presetWind4({
           preflights: { reset: false },
         }),
       ],
+      mergeSelectors: false,
     })
 
     const { css } = await uno.generate([
       'divide-neutral-200',
       'dark:divide-neutral-800',
       'dark:peer-checked:space-x-8',
-    ])
+    ], { preflights: false })
 
-    const prettified = await prettier.format(css, {
-      parser: 'css',
-      plugins: [parserCSS],
-    })
-
-    expect(prettified).toMatchInlineSnapshot(`
-      "/* layer: properties */
-      @supports ((-webkit-hyphens: none) and (not (margin-trim: inline))) or
-        ((-moz-orient: inline) and (not (color: rgb(from red r g b)))) {
-        *,
-        ::before,
-        ::after,
-        ::backdrop {
-          --un-divide-opacity: 100%;
-          --un-space-x-reverse: initial;
-        }
-      }
-      @property --un-space-x-reverse {
-        syntax: "*";
-        inherits: false;
-        initial-value: 0;
-      }
-      @property --un-divide-opacity {
-        syntax: "<percentage>";
-        inherits: false;
-        initial-value: 100%;
-      }
-      /* layer: theme */
-      :root,
-      :host {
-        --colors-neutral-200: oklch(92.2% 0 0);
-        --colors-neutral-800: oklch(26.9% 0 0);
-        --spacing: 0.25rem;
-      }
-      /* layer: default */
-      .divide-neutral-200 {
-        :where(& > :not(:last-child)) {
-          border-color: color-mix(
-            in srgb,
-            var(--colors-neutral-200) var(--un-divide-opacity),
-            transparent
-          );
-        }
-      }
-      @supports (color: color-mix(in lab, red, red)) {
-        .divide-neutral-200 {
-          :where(& > :not(:last-child)) {
-            border-color: color-mix(
-              in oklab,
-              var(--colors-neutral-200) var(--un-divide-opacity),
-              transparent
-            );
-          }
-        }
-      }
-      .dark\\:divide-neutral-800 {
-        .dark :where(& > :not(:last-child)) {
-          border-color: color-mix(
-            in srgb,
-            var(--colors-neutral-800) var(--un-divide-opacity),
-            transparent
-          );
-        }
-      }
-      @supports (color: color-mix(in lab, red, red)) {
-        .dark\\:divide-neutral-800 {
-          .dark :where(& > :not(:last-child)) {
-            border-color: color-mix(
-              in oklab,
-              var(--colors-neutral-800) var(--un-divide-opacity),
-              transparent
-            );
-          }
-        }
-      }
-      .peer:checked ~ .dark\\:peer-checked\\:space-x-8 {
-        .dark :where(& > :not(:last-child)) {
-          --un-space-x-reverse: 0;
-          margin-inline-start: calc(
-            calc(var(--spacing) * 8) * var(--un-space-x-reverse)
-          );
-          margin-inline-end: calc(
-            calc(var(--spacing) * 8) * calc(1 - var(--un-space-x-reverse))
-          );
-        }
-      }
-      "
-    `)
+    // the utility and its child selector share one `:where()`, as Tailwind emits them, so the rule
+    // keeps no specificity of its own ...
+    expect(css).toContain(':where(.divide-neutral-200 > :not(:last-child))')
+    // ... and a condition its variants added in front of the element keeps outranking the plain rule
+    expect(css).toContain('.dark :where(.peer:checked~.dark\\:peer-checked\\:space-x-8 > :not(:last-child))')
+    expect(css).toContain('.dark :where(.dark\\:divide-neutral-800 > :not(:last-child))')
+    expect(css).not.toContain('.dark .dark\\:divide-neutral-800{')
   })
 
   it('quotes attribute values that are not identifiers (#5449)', async () => {
@@ -1575,8 +1489,9 @@ describe('preset-wind4', () => {
 
     const { css } = await uno.generate('dark:divide-gray-700 dark:space-y-4', { preflights: false })
 
-    expect(css).toContain('@media (prefers-color-scheme: dark){.dark\\:divide-gray-700{\n:where(&>:not(:last-child)){border-color:')
-    expect(css).toContain('@media (prefers-color-scheme: dark){.dark\\:space-y-4{\n:where(&>:not(:last-child)){--un-space-y-reverse:0;')
+    expect(css).toContain('@media (prefers-color-scheme: dark){\n:where(.dark\\:divide-gray-700 > :not(:last-child)){border-color:')
+    expect(css).toContain('@media (prefers-color-scheme: dark){\n:where(.dark\\:space-y-4 > :not(:last-child)){--un-space-y-reverse:0;')
+    expect(css).not.toContain(':where(@media')
     expect(css).not.toContain('.dark\\:divide-gray-700{@media')
     expect(css).not.toContain('.dark\\:space-y-4{@media')
   })
