@@ -813,6 +813,27 @@ describe('preset-wind4', () => {
     `)
   })
 
+  it('wraps the child selector in :is() like Tailwind', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4({
+          preflights: { reset: false },
+        }),
+      ],
+      mergeSelectors: false,
+    })
+
+    const { css } = await uno.generate(['*:p-2', '**:p-2', '*:hover:p-2', '*:peer-focus:p-2'], { preflights: false })
+
+    // the class and its child selector are one unit, as Tailwind writes them ...
+    expect(css).toContain(':is(.\\*\\:p-2 > *){')
+    expect(css).toContain(':is(.\\*\\*\\:p-2 *){')
+    // ... so a variant that follows attaches to the child the unit selected ...
+    expect(css).toContain(':is(.\\*\\:hover\\:p-2 > *):hover{')
+    // ... and a sibling condition is bound to that child, not to the utility element
+    expect(css).toContain('.peer:focus~:is(.\\*\\:peer-focus\\:p-2 > *){')
+  })
+
   // https://github.com/unocss/unocss/issues/5043
   // https://github.com/unocss/unocss/issues/4726
   // https://github.com/unocss/unocss/issues/4962
@@ -900,10 +921,10 @@ describe('preset-wind4', () => {
 
     const { css } = result
     // the written order is the nesting order: leftmost variant is the outermost
-    expect(css).toContain(`.${escapeSelector('*:last:p-2')} > *:last-child{`)
-    expect(css).toContain(`.${escapeSelector('last:*:p-2')}:last-child > *{`)
-    expect(css).toContain(`.${escapeSelector('*:data-[avatar]:rounded-full')} > *[data-avatar]{`)
-    expect(css).toContain(`.${escapeSelector('data-[avatar]:*:rounded-full')}[data-avatar] > *{`)
+    expect(css).toContain(`:is(.${escapeSelector('*:last:p-2')} > *):last-child{`)
+    expect(css).toContain(`:is(.${escapeSelector('last:*:p-2')}:last-child > *){`)
+    expect(css).toContain(`:is(.${escapeSelector('*:data-[avatar]:rounded-full')} > *)[data-avatar]{`)
+    expect(css).toContain(`:is(.${escapeSelector('data-[avatar]:*:rounded-full')}[data-avatar] > *){`)
     expect(css).toContain(`.${escapeSelector('[&>*]:hover:p-2')}>*:hover{`)
     expect(css).toContain(`.${escapeSelector('hover:[&>*]:p-2')}:hover>*{`)
     // the scope placeholder survives the replacement of `&`
@@ -916,12 +937,12 @@ describe('preset-wind4', () => {
     expect(css).toContain('@media (forced-colors: active){@media (min-width: 48rem){')
     expect(css).toContain('@supports (color: color-mix(in lab, red, red)){@media (min-width: 48rem){')
     // variants of a shortcut wrap the variants of its utilities
-    expect(css).toContain(`.${escapeSelector('hover:child-pad')}:hover > *{`)
+    expect(css).toContain(`:is(.${escapeSelector('hover:child-pad')}:hover > *){`)
     expect(css).toContain(`.group:hover:focus .${escapeSelector('group-hover:fpad')}{`)
     // the `container` rule probes the handlers with an empty context
     expect(css).toContain('.group:hover .card{')
     // handlers cloned by a rule keep being the variants of the utility
-    expect(css).toContain(`.${escapeSelector('hover:copied-pad')}:hover > *{`)
+    expect(css).toContain(`:is(.${escapeSelector('hover:copied-pad')}:hover > *){`)
     // handlers replacing or appended to the ones of the utility are injected by the rule
     expect(css).toContain(`.target:focus{`)
     expect(css).toContain(`.${escapeSelector('hover:icon')}:hover > .icon{`)
@@ -981,13 +1002,13 @@ describe('preset-wind4', () => {
         --spacing: 0.25rem;
       }
       /* layer: shortcuts */
-      .hover\\:child-pad:hover > * {
+      :is(.hover\\:child-pad:hover > *) {
         padding: calc(var(--spacing) * 2);
       }
       .group:hover:focus .group-hover\\:fpad {
         padding: calc(var(--spacing) * 2);
       }
-      .hover\\:copied-pad:hover > * {
+      :is(.hover\\:copied-pad:hover > *) {
         padding: 1px;
       }
       .target:focus {
@@ -1056,19 +1077,19 @@ describe('preset-wind4', () => {
       .hover\\:\\[\\&\\>\\*\\]\\:p-2:hover > * {
         padding: calc(var(--spacing) * 2);
       }
-      .\\*\\:last\\:p-2 > *:last-child {
+      :is(.\\*\\:last\\:p-2 > *):last-child {
         padding: calc(var(--spacing) * 2);
       }
-      .last\\:\\*\\:p-2:last-child > * {
+      :is(.last\\:\\*\\:p-2:last-child > *) {
         padding: calc(var(--spacing) * 2);
       }
       .\\!outline-hidden {
         outline-style: none !important;
       }
-      .\\*\\:data-\\[avatar\\]\\:rounded-full > *[data-avatar] {
+      :is(.\\*\\:data-\\[avatar\\]\\:rounded-full > *)[data-avatar] {
         border-radius: calc(infinity * 1px);
       }
-      .data-\\[avatar\\]\\:\\*\\:rounded-full[data-avatar] > * {
+      :is(.data-\\[avatar\\]\\:\\*\\:rounded-full[data-avatar] > *) {
         border-radius: calc(infinity * 1px);
       }
       .dark .group:hover .dark\\:group-hover\\:opacity-50 {
