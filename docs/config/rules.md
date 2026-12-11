@@ -156,6 +156,17 @@ If you know exactly how a rule is generated, we recommend using **static rules**
 | `symbols.sort`             | Number to order between the utilities of the same rule, or a property name to [anchor](/config/#propertyorder) the utility to that property |
 | `symbols.body`             | Fully control the body of the generated CSS rule (see [#4889](https://github.com/unocss/unocss/pull/4889))                                  |
 
+`symbols.sort` places a utility in the [property order](/config/#propertyorder), it does not touch the variant order: a property name makes the utility sort where that property sorts, as if the rule declared it (a name the order does not know falls back to the properties the rule declares), and a number only separates the utilities one rule emits.
+
+```ts
+rules: [
+  // sorts with `display`, wherever the property order puts it
+  ['my-display', { display: 'contents' }, { sort: 'display' }],
+]
+```
+
+A rule that needs its utilities to carry a variant attaches the handlers with [`symbols.variants`](#available-symbols); those variants then take part in the [variant order](/config/#variantorder) like any other.
+
 ## Multi-selector rules
 
 Since v0.61, UnoCSS supports multi-selector via [JavaScript Generator functions](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Generator). And generates _multiple_ CSS rules from a _single_ rule.
@@ -324,7 +335,7 @@ UnoCSS respects the order of the rules you defined in the generated CSS. Latter 
 
 When using dynamic rules, it may match multiple tokens. By default, the output of those matched under a single dynamic rule is sorted by code unit, with runs of digits compared as numbers: `p-2` comes before `p-10`, and arbitrary values come after literal ones. The order never depends on the host's locale or its ICU build.
 
-A preset may also define a [`propertyOrder`](/config/#propertyorder): utilities are then placed by the properties they declare, and by the rule order only when they declare the same properties. `@unocss/preset-wind4` follows the order Tailwind CSS v4 uses, so `ring-1` lands after `shadow` and a border color after its width.
+A preset may also define a [`propertyOrder`](/config/#propertyorder): utilities are then placed by the properties they declare, then by the token as written, the way Tailwind compares candidates. The rule order only separates the entries one shortcut emits. `@unocss/preset-wind4` follows the order Tailwind CSS v4 uses, so `ring-1` lands after `shadow` and a border color after its width.
 
 It may also define a [`variantOrder`](/config/#variantorder): utilities are then placed by where their variants sit in the preset's `variants`, and by the property order only when they carry the same variants. So `[&>*]:my-0` lands after `my-4` and wins on the child, and two different variants are emitted in the order the preset registers them.
 

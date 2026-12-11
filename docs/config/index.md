@@ -112,7 +112,7 @@ Custom function to sort layers.
 - **Type:** `string[]`
 - **Default:** `[]`
 
-Order of CSS properties used to sort the generated CSS. A utility is placed by the properties it declares, not by where its rule is defined; a property missing from the list adds no position, and a utility that declares only unlisted properties is emitted last. Utilities that end up at the same position keep the [rule order](/config/rules#ordering).
+Order of CSS properties used to sort the generated CSS. A utility is placed by the properties it declares, not by where its rule is defined; a property missing from the list adds no position, and a utility that declares only unlisted properties is emitted last. Utilities that end up at the same position are separated by the token as written, as Tailwind compares candidates, and the rule order only separates the entries one shortcut emits.
 
 A rule can place itself anywhere in that order with [`symbols.sort`](/config/rules#css-object) and a property name, which is emitted as if the rule declared that property; a number only orders between the utilities of the same rule.
 

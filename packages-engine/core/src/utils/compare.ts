@@ -22,15 +22,12 @@ function readNumber(input: string, start: number) {
 /**
  * Compare two strings by UTF-16 code unit, treating a run of ASCII digits as a number.
  *
- * This is the order generated CSS is emitted in. It matches the comparator Tailwind CSS v4
- * uses for candidates, so utilities land in the same place there (`p-2` before `p-10`,
- * `p-[3px]` after literal values), and unlike `String#localeCompare` it never consults the
- * host's locale or its ICU build, which keeps the output identical across runtimes.
- *
- * The backslash of a CSS escape is skipped while comparing characters: selectors are compared in
- * their escaped form (`.w-1\/2`), and honouring the backslash as a character of its own would rank
- * `.w-1\/2` after `.w-10`, which makes the order intransitive. A run of digits is still read as
- * plain digits, so `w-1\/4` and `w-1in` compare their next character (as their candidates do).
+ * This is the order the generated CSS is emitted in. It matches the comparator Tailwind CSS v4 uses
+ * for candidates (`p-2` before `p-10`, `p-[3px]` after literal values), and unlike
+ * `String#localeCompare` it never consults the host's locale or its ICU build, so the output is the
+ * same across runtimes. The backslash of a CSS escape is skipped — selectors are compared escaped
+ * (`.w-1\/2`), and ranking the backslash as a character of its own would put `.w-1\/2` after
+ * `.w-10` and make the order intransitive.
  */
 export function compare(a: string, b: string) {
   let aIndex = 0
