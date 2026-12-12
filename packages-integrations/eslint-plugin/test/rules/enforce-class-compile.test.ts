@@ -17,6 +17,16 @@ run({
 
   valid: [
     html`
+      <template><Transition :enter-active-class="getTransition('fade')" /></template>
+    `,
+    '<template><Transition :enter-active-class="" /></template>',
+    html`
+      <template><Transition :enter-active-class="''" :leave-to-class="\`\`" /></template>
+    `,
+    '<template><Transition name="fade" classname="mr-1" enter-active-class @enter-active-class="handle(\'mr-1\')" v-on:move-class="handle(\'ml-1\')" /></template>',
+    '<template><Transition v-bind:[name]="\'mr-1\'" :enter-active-class="{ open: \'mr-1\' }[mode]" :leaveToClass="{ flex }[mode]" /></template>',
+    '<template><Transition :leave-active-class="{ \'open\': \'mr-1\' }[mode]" :enterToClass="\':uno: mr-1\'" /></template>',
+    html`
       <template>
         <div class=":uno: mr-1"></div>
       </template>
@@ -84,6 +94,78 @@ run({
     },
   ],
   invalid: [
+    {
+      code: html`
+        <template><Transition :enter-active-class="mode === 'open' && 'mr-1'" /></template>
+      `,
+      output: html`
+        <template><Transition :enter-active-class="mode === 'open' && ':uno: mr-1'" /></template>
+      `,
+      errors: [{ messageId: 'missing' }],
+    },
+    {
+      code: html`
+        <template><Transition :enter-active-class="customClass || 'mr-1'" /></template>
+      `,
+      output: html`
+        <template><Transition :enter-active-class="customClass || ':uno: mr-1'" /></template>
+      `,
+      errors: [{ messageId: 'missing' }],
+    },
+    {
+      code: html`
+        <template><Transition :enter-active-class="((open && 'mr-1') || fallback) ?? 'ml-1'" /></template>
+      `,
+      output: html`
+        <template><Transition :enter-active-class="((open && ':uno: mr-1') || fallback) ?? ':uno: ml-1'" /></template>
+      `,
+      errors: [{ messageId: 'missing' }, { messageId: 'missing' }],
+    },
+    {
+      code: html`
+        <template><Transition :enter-active-class="\`\${base} mr-1\`" /></template>
+      `,
+      output: html`
+        <template><Transition :enter-active-class="\`:uno: \${base} mr-1\`" /></template>
+      `,
+      errors: [{ messageId: 'missing' }],
+    },
+    {
+      languageOptions: { parserOptions: { parser: '@typescript-eslint/parser' } },
+      code: html`
+        <template><Transition :enter-active-class="('mr-1' as const) satisfies ('mr-1' | ':uno: mr-1')" /></template>
+      `,
+      output: html`
+        <template><Transition :enter-active-class="(':uno: mr-1' as const) satisfies ('mr-1' | ':uno: mr-1')" /></template>
+      `,
+      errors: [{ messageId: 'missing' }],
+    },
+    {
+      code: '<template><Transition appear-from-class="mr-1" appearToClass="ml-1" /></template>',
+      output: '<template><Transition appear-from-class=":uno: mr-1" appearToClass=":uno: ml-1" /></template>',
+      errors: [{ messageId: 'missing' }, { messageId: 'missing' }],
+    },
+    {
+      code: '<template><Transition :enter-active-class="\'mr-1\'" :enterToClass="mode === \'open\' ? \'mr-1\' : \'ml-1\'" /></template>',
+      output: '<template><Transition :enter-active-class="\':uno: mr-1\'" :enterToClass="mode === \'open\' ? \':uno: mr-1\' : \':uno: ml-1\'" /></template>',
+      errors: [{ messageId: 'missing' }, { messageId: 'missing' }, { messageId: 'missing' }],
+    },
+    {
+      code: html`
+        <template><TransitionGroup v-bind:move-class="\`mr-1 \${more || 'flex'} ml-1\`" /></template>
+      `,
+      output: html`
+        <template><TransitionGroup v-bind:move-class="\`:some: mr-1 \${more || 'flex'} ml-1\`" /></template>
+      `,
+      options: [{ prefix: ':some:' }],
+      errors: [{ messageId: 'missing', data: { prefix: ':some:' } }],
+    },
+    {
+      code: '<template><Transition :enterActiveClass="`mr-1`" /></template>',
+      options: [{ enableFix: false }],
+      output: null,
+      errors: [{ messageId: 'missing', data: { prefix: ':uno:' } }],
+    },
     {
       code: html`
         <template>

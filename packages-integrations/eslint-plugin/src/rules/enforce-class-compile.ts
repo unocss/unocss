@@ -1,7 +1,17 @@
 import type { TSESTree } from '@typescript-eslint/utils'
 import type { ReportFixFunction, RuleListener } from '@typescript-eslint/utils/ts-eslint'
 import type { AST } from 'vue-eslint-parser'
+import { isVueClassAttribute, isVueTransitionClassAttribute } from '../constants'
 import { createRule } from './_'
+
+const bindAttribute = 'VAttribute[directive=true][key.name.name=bind][key.argument.type=VIdentifier]'
+const classBinding = `${bindAttribute}[key.argument.name=class] > VExpressionContainer`
+
+// vue-eslint-parser can delegate template expressions to a TypeScript parser.
+type TransitionExpression = AST.VExpressionContainer['expression'] | {
+  type: 'TSAsExpression' | 'TSSatisfiesExpression'
+  expression: TransitionExpression
+}
 
 export default createRule<[{ prefix: string, enableFix: boolean }], 'missing'>({
   name: 'enforce-class-compile',
@@ -63,15 +73,60 @@ export default createRule<[{ prefix: string, enableFix: boolean }], 'missing'>({
       })
     }
 
-    const templateBodyVisitor: RuleListener = {
-      [`VAttribute[key.name=class]`](attr: AST.VAttribute) {
-        const valueNode = attr.value
-        if (!valueNode || !valueNode.value)
-          return
+    function reportTransitionString(node: AST.ESLintLiteral | AST.ESLintTemplateElement, value: string) {
+      if (value.startsWith(CLASS_COMPILE_PREFIX))
+        return
 
-        reportClassList(valueNode, valueNode.value)
+      report({
+        node,
+        fix: fixer => fixer.insertTextAfterRange([node.range[0], node.range[0] + 1], CLASS_COMPILE_PREFIX),
+      })
+    }
+
+    function checkTransitionExpression(expression: TransitionExpression): void {
+      switch (expression?.type) {
+        case 'Literal':
+          if (typeof expression.value === 'string' && expression.value)
+            reportTransitionString(expression, expression.value)
+          break
+        case 'TemplateLiteral': {
+          const [first] = expression.quasis
+          if (first.value.raw || !first.tail)
+            reportTransitionString(first, first.value.raw)
+          break
+        }
+        case 'ConditionalExpression':
+          checkTransitionExpression(expression.consequent)
+          checkTransitionExpression(expression.alternate)
+          break
+        case 'LogicalExpression':
+          if (expression.operator === '||' || expression.operator === '??')
+            checkTransitionExpression(expression.left)
+          checkTransitionExpression(expression.right)
+          break
+        case 'TSAsExpression':
+        case 'TSSatisfiesExpression':
+          checkTransitionExpression(expression.expression)
+          break
+      }
+    }
+
+    const templateBodyVisitor: RuleListener = {
+      VAttribute(attr: AST.VAttribute | AST.VDirective) {
+        if (!attr.directive) {
+          if (isVueClassAttribute(attr.key.name) && attr.value?.type === 'VLiteral' && attr.value.value)
+            reportClassList(attr.value, attr.value.value)
+          return
+        }
+
+        if (attr.key.name.name === 'bind'
+          && attr.key.argument?.type === 'VIdentifier'
+          && isVueTransitionClassAttribute(attr.key.argument.name)
+          && attr.value?.type === 'VExpressionContainer') {
+          checkTransitionExpression(attr.value.expression)
+        }
       },
-      [`VAttribute[key.argument.name=class] VExpressionContainer Literal:not(ConditionalExpression .test Literal):not(Property .value Literal)`](
+      [`${classBinding} Literal:not(ConditionalExpression .test Literal):not(Property .value Literal)`](
         literal: AST.ESLintStringLiteral,
       ) {
         if (!literal.value || typeof literal.value !== 'string')
@@ -79,7 +134,7 @@ export default createRule<[{ prefix: string, enableFix: boolean }], 'missing'>({
 
         reportClassList(literal, literal.value)
       },
-      [`VAttribute[key.argument.name=class] VExpressionContainer TemplateElement`](
+      [`${classBinding} TemplateElement`](
         templateElement: AST.ESLintTemplateElement,
       ) {
         if (!templateElement.value.raw)
@@ -87,7 +142,7 @@ export default createRule<[{ prefix: string, enableFix: boolean }], 'missing'>({
 
         reportClassList(templateElement, templateElement.value.raw)
       },
-      [`VAttribute[key.argument.name=class] VExpressionContainer Property`](
+      [`${classBinding} Property`](
         property: AST.ESLintProperty,
       ) {
         if (property.key.type !== 'Identifier')
