@@ -1,4 +1,4 @@
-import type { UserConfig } from '@unocss/core'
+import type { FilterPattern, UserConfig } from '@unocss/core'
 import type { Plugin } from 'vite'
 
 export type UnoCSSVitePlugin = Plugin[]
@@ -15,6 +15,26 @@ export interface VueScopedOptions {
    * @default 'after'
    */
   styleOrder?: 'before' | 'after'
+
+  /**
+   * Treat these files as Vue SFCs; styles will be injected to these files in `vue-scoped` mode.
+   *
+   * Defaults to inherit from Vite Vue plugin settings,
+   * or `/\.vue$/` if the Vue plugin is not found.
+   *
+   * Also, make sure that these files are included in the extraction pipeline.
+   *
+   * @see ContentOptions.pipeline
+   */
+  include?: FilterPattern
+
+  /**
+   * Do not treat these files as Vue SFCs.
+   *
+   * Defaults to inherit from Vite Vue plugin settings,
+   * or `undefined` if the Vue plugin is not found.
+   */
+  exclude?: FilterPattern
 }
 
 export interface VitePluginConfig<Theme extends object = object> extends UserConfig<Theme> {

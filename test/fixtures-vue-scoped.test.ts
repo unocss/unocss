@@ -234,6 +234,80 @@ describe('vue-scoped fixtures', () => {
     expect(css).not.contains('*[data-v-')
   })
 
+  it('applies vueScoped include and exclude patterns against the Vite root', async () => {
+    await rm(join(root, 'dist-sfc-filter'), { recursive: true, force: true })
+    await build({
+      root,
+      configFile: false,
+      logLevel: 'warn',
+      plugins: [
+        Vue(),
+        UnoCSS({
+          mode: 'vue-scoped',
+          presets: [presetWind4()],
+          vueScoped: {
+            include: ['src/**/*.vue'],
+            exclude: ['src/Child.vue'],
+          },
+        }),
+      ],
+      build: {
+        outDir: 'dist-sfc-filter',
+        emptyOutDir: true,
+        minify: false,
+      },
+    })
+
+    const css = await getGlobContent(root, 'dist-sfc-filter/**/*.css')
+    expect(css).contains('.p-4[data-v-')
+    expect(css).not.contains('.text-blue-500[data-v-')
+  })
+
+  it('inherits include from @vitejs/plugin-vue for non-.vue SFCs', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'unocss-vue-scoped-md-'))
+    try {
+      await writeFile(join(dir, 'index.html'), '<script type="module" src="/main.ts"></script>')
+      await writeFile(join(dir, 'main.ts'), `import { createApp } from 'vue'\nimport Doc from './Doc.md'\ncreateApp(Doc).mount('#app')\n`)
+      await writeFile(join(dir, 'Doc.md'), '<template><div class="text-green-500">md</div></template>')
+
+      await build({
+        root: dir,
+        configFile: false,
+        logLevel: 'warn',
+        plugins: [
+          {
+            name: 'mock-md-sfc',
+            enforce: 'pre',
+            transform(code, id) {
+              if (id.endsWith('.md'))
+                return code
+            },
+          },
+          Vue({ include: [/\.vue$/, /\.md$/] }),
+          UnoCSS({
+            configFile: false,
+            mode: 'vue-scoped',
+            presets: [presetWind4()],
+          }),
+        ],
+        build: {
+          outDir: 'dist',
+          emptyOutDir: true,
+          minify: false,
+          rollupOptions: {
+            external: ['vue'],
+          },
+        },
+      })
+
+      const css = await getGlobContent(dir, 'dist/**/*.css')
+      expect(css).contains('.text-green-500[data-v-')
+    }
+    finally {
+      await rm(dir, { recursive: true, force: true })
+    }
+  })
+
   // https://github.com/unocss/unocss/issues/5508
   it('does not emit scoped utilities for classes only used inside <style> @apply', async () => {
     const tmpRoot = await mkdtemp(join(tmpdir(), 'unocss-5508-scoped-'))

@@ -90,7 +90,7 @@ The generated `css` will be a global stylesheet injected on the `index.html`.
 
 This mode will inject generated CSS to Vue SFCs `<style scoped>` for isolation.
 
-By default, the generated CSS is injected after the SFC's own `<style>` blocks, so equally specific utilities win. Use the `vueScoped.styleOrder` option to control the order:
+By default, the generated CSS is injected after the SFC's own `<style>` blocks, so equally specific utilities win. Use the `vueScoped` option to customize the style order or which files are treated as Vue SFCs (defaults to inheriting `include` / `exclude` from `@vitejs/plugin-vue`, or `/\.vue$/` if not found):
 
 ```ts
 UnoCSS({
@@ -100,6 +100,9 @@ UnoCSS({
     // so the SFC's styles win on equal specificity.
     // `after` (default): generated CSS comes after the SFC's styles.
     styleOrder: 'before',
+    // Treat additional files (e.g. Markdown compiled to Vue SFCs) as SFCs.
+    // Make sure they are also included in `content.pipeline`.
+    include: [/\.vue$/, /\.md$/],
   },
 })
 ```
