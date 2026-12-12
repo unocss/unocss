@@ -166,7 +166,11 @@ export const backgroundStyles: Rule<Theme>[] = [
   ['bg-auto', { 'background-size': 'auto' }],
   ['bg-cover', { 'background-size': 'cover' }],
   ['bg-contain', { 'background-size': 'contain' }],
-  [/^bg-size-(.+)$/, ([, v], { theme }) => ({ 'background-size': h.bracket.cssvar(v, theme) })],
+  [/^bg-size-(.+)$/, ([, v], { theme }) => {
+    const value = ['auto', 'cover', 'contain'].includes(v) ? v : h.bracket.cssvar(v, theme)
+    if (value)
+      return { 'background-size': value }
+  }],
 
   // attachments
   ['bg-fixed', { 'background-attachment': 'fixed' }],
@@ -184,7 +188,11 @@ export const backgroundStyles: Rule<Theme>[] = [
   }] as Rule<Theme>),
 
   // positions
-  [/^bg-position-(.+)$/, ([, v], { theme }) => ({ 'background-position': h.bracket.cssvar(v, theme) })],
+  [/^bg-pos(?:ition)?-(.+)$/, ([, v], { theme }) => {
+    const value = positionMap[v] ?? h.bracket.cssvar(v, theme)
+    if (value)
+      return { 'background-position': value }
+  }],
   // skip 1 & 2 letters shortcut
   [/^bg-([-\w]{3,})$/, ([, s]) => ({ 'background-position': positionMap[s] })],
 

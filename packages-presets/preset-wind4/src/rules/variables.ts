@@ -20,6 +20,7 @@ const variablesAbbrMap: Record<string, string> = {
   'bg-clip': '-webkit-background-clip',
   'bg-image': 'background-image',
   'bg-origin': 'background-origin',
+  'bg-pos': 'background-position',
   'bg-position': 'background-position',
   'bg-repeat': 'background-repeat',
   'bg-size': 'background-size',
