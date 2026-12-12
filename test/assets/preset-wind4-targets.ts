@@ -88,6 +88,8 @@ export const presetWind4Targets: string[] = [
   'bg-cover',
   'bg-contain',
   'bg-size-[auto_100px]',
+  'bg-position-[center_top_1rem]',
+  'bg-position-(--my-bg-position)',
   'bg-blend-normal',
   'bg-blend-color-burn',
   'bg-blend-luminosity',

@@ -104,6 +104,16 @@ describe('preset-wind4', () => {
     expect(css).toContain(`.${escapeSelector(utility)}{--fx:${expected};}`)
   })
 
+  it.each([
+    ['bg-position-[center_top_1rem]', 'background-position:center top 1rem'],
+    ['bg-position-(--my-bg-position)', 'background-position:var(--my-bg-position)'],
+  ])('background position utility %s', async (utility, declaration) => {
+    const uno = await createGenerator({ presets: [presetWind4()] })
+    const { css } = await uno.generate(utility, { preflights: false })
+
+    expect(css).toContain(`.${escapeSelector(utility)}{${declaration};}`)
+  })
+
   it('targets', async () => {
     const uno = await createGenerator({
       envMode: 'dev',
