@@ -184,6 +184,7 @@ export const backgroundStyles: Rule<Theme>[] = [
   }] as Rule<Theme>),
 
   // positions
+  [/^bg-position-(.+)$/, ([, v], { theme }) => ({ 'background-position': h.bracket.cssvar(v, theme) })],
   // skip 1 & 2 letters shortcut
   [/^bg-([-\w]{3,})$/, ([, s]) => ({ 'background-position': positionMap[s] })],
 
