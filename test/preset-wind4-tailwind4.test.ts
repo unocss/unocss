@@ -140,6 +140,16 @@ describe('wind4 / Tailwind 4.3.3 capability contracts', () => {
   })
 
   describe.each([
+    '@[var(--w)]:flex',
+    '@[calc(var(--w)*2)]:flex',
+  ])('rejected variant: %s', (candidate) => {
+    it.each(['tailwind', 'wind'] as const)('%s emits no rule', async (engine) => {
+      const output = await generate(candidate)
+      expect(declarationPaths(output[engine], 'display', 'flex')).toEqual([])
+    })
+  })
+
+  describe.each([
     ...variantContracts,
     ['focus:flex', /:focus/],
     ['focus-visible:flex', /:focus-visible/],

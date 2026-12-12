@@ -64,6 +64,11 @@ export const variantContracts: [candidate: string, condition: RegExp][] = [
   ['@sm:@max-lg:flex', /^@container \(width >= 24rem\) @container \(width < 32rem\) &$/],
   ['@max-[500px]:flex', /^@container \(width < 500px\) &$/],
   ['@max-sm/sidebar:flex', /^@container sidebar \(width < 24rem\) &$/],
+  ['@[calc(10rem+1px)]:flex', /^@container \(width >= calc\(10rem \+ 1px\)\) &$/],
+  ['@max-[calc(10rem+1px)]:flex', /^@container \(width < calc\(10rem \+ 1px\)\) &$/],
+  ['@[min(20rem,50%)]:flex', /^@container \(width >= min\(20rem, 50%\)\) &$/],
+  ['@[clamp(10rem,50%,30rem)]:flex', /^@container \(width >= clamp\(10rem, 50%, 30rem\)\) &$/],
+  ['@max-[min(20rem,calc(50%+1px))]/sidebar:flex', /^@container sidebar \(width < min\(20rem, calc\(50% \+ 1px\)\)\) &$/],
 ]
 
 export const variantGaps: Record<string, string> = {
