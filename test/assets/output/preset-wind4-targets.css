@@ -987,7 +987,7 @@
 .inline-auto{inline-size:auto;}
 .inline-inherit{inline-size:inherit;}
 .inline-lg{inline-size:var(--container-lg);}
-.inline-screen{inline-size:100vh;}
+.inline-screen{inline-size:100vw;}
 .max-block-\[1px\]{max-block-size:1px;}
 .max-block-revert{max-block-size:revert;}
 .max-inline-\$var{max-inline-size:var(--var);}

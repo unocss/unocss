@@ -37,7 +37,8 @@ function getSizeValue(theme: Theme, hw: string, prop: string) {
         v = 'stretch'
         break
       case 'screen':
-        v = hw === 'w' ? '100vw' : '100vh'
+        // inline-size runs along the horizontal axis, like width
+        v = hw === 'w' || hw === 'inline' ? '100vw' : '100vh'
         break
     }
   }
