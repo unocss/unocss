@@ -135,7 +135,7 @@ catalogs:
     '@types/react': ^19.3.3
     react: ^19.3.1
   svelte:
-    '@sveltejs/kit': ^2.70.4
+    '@sveltejs/kit': ^3.1.1
     prettier-plugin-svelte: ^4.2.0
     svelte: ^5.60.2
   testing:
