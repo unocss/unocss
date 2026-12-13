@@ -468,13 +468,13 @@
 .mbs-\[-10\.2\%\]{margin-block-start:-10.2%;}
 .mbs-\$height{margin-block-start:var(--height);}
 .mbs-unset{margin-block-start:unset;}
-.\*-p-2 > *,
-.\*\:data-\[inline\]\:p-2 > *[data-inline],
-.\*\:p-2 > *,
-.\*\*-p-2 *,
-.\*\*\:aria-\[id\=avatar\]\:p-2 *[aria-id=avatar],
-.\*\*\:data-\[inline\]\:p-2 *[data-inline],
-.\*\*\:p-2 *,
+:is(.\*-p-2 > *),
+:is(.\*\:data-\[inline\]\:p-2 > *)[data-inline],
+:is(.\*\:p-2 > *),
+:is(.\*\*-p-2 *),
+:is(.\*\*\:aria-\[id\=avatar\]\:p-2 *)[aria-id=avatar],
+:is(.\*\*\:data-\[inline\]\:p-2 *)[data-inline],
+:is(.\*\*\:p-2 *),
 .has-hover\:p-2:has(:hover),
 .p-2,
 .p2,
@@ -489,16 +489,16 @@
 .p-unset{padding:unset;}
 .pa{padding:auto;}
 .hover\:\!p-1:hover{padding:calc(var(--spacing) * 1) !important;}
-.\*\:data-\[inline\]\:hover\:p-2 > *[data-inline]:hover{padding:calc(var(--spacing) * 2);}
-.\*\:hover\:p-2 > *:hover{padding:calc(var(--spacing) * 2);}
-.\*\*\:aria-\[id\=avatar\]\:hover\:p-2 *[aria-id=avatar]:hover{padding:calc(var(--spacing) * 2);}
-.\*\*\:data-\[inline\]\:hover\:p-2 *[data-inline]:hover{padding:calc(var(--spacing) * 2);}
-.\*\*\:hover\:data-\[inline\]\:p-2 *:hover[data-inline]{padding:calc(var(--spacing) * 2);}
+:is(.\*\:data-\[inline\]\:hover\:p-2 > *)[data-inline]:hover{padding:calc(var(--spacing) * 2);}
+:is(.\*\:hover\:p-2 > *):hover{padding:calc(var(--spacing) * 2);}
+:is(.\*\*\:aria-\[id\=avatar\]\:hover\:p-2 *)[aria-id=avatar]:hover{padding:calc(var(--spacing) * 2);}
+:is(.\*\*\:data-\[inline\]\:hover\:p-2 *)[data-inline]:hover{padding:calc(var(--spacing) * 2);}
+:is(.\*\*\:hover\:data-\[inline\]\:p-2 *):hover[data-inline]{padding:calc(var(--spacing) * 2);}
 .hover\:p-5:hover{padding:calc(var(--spacing) * 5);}
 .group:focus .group-focus\:p-4{padding:calc(var(--spacing) * 4);}
 .first\:p-2:first-child{padding:calc(var(--spacing) * 2);}
-.\*\:last\:p-2 > *:last-child{padding:calc(var(--spacing) * 2);}
-.last\:\*\:p-2:last-child > *{padding:calc(var(--spacing) * 2);}
+:is(.\*\:last\:p-2 > *):last-child{padding:calc(var(--spacing) * 2);}
+:is(.last\:\*\:p-2:last-child > *){padding:calc(var(--spacing) * 2);}
 .p-x,
 .px{padding-inline:calc(var(--spacing) * 4);}
 .px-1{padding-inline:calc(var(--spacing) * 1);}
@@ -670,7 +670,7 @@
 .rounded-\[4px\]{border-radius:4px;}
 .rounded-\$variable{border-radius:var(--variable);}
 .rounded-1\/2{border-radius:50%;}
-.\*\:data-\[avatar\]\:rounded-full > *[data-avatar],
+:is(.\*\:data-\[avatar\]\:rounded-full > *)[data-avatar],
 .rounded-full{border-radius:calc(infinity * 1px);}
 .rounded-md{border-radius:var(--radius-md);}
 .rounded-none{border-radius:var(--radius-none);}
