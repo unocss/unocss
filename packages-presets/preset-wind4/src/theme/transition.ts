@@ -11,7 +11,7 @@ export const ease = {
 export const property = {
   none: 'none',
   all: 'all',
-  colors: ['color', 'background-color', 'border-color', 'text-decoration-color', 'fill', 'stroke', '--un-gradient-from', '--un-gradient-via', '--un-gradient-to'].join(','),
+  colors: ['color', 'background-color', 'border-color', 'outline-color', 'text-decoration-color', 'fill', 'stroke', '--un-gradient-from', '--un-gradient-via', '--un-gradient-to'].join(','),
   opacity: 'opacity',
   shadow: 'box-shadow',
   transform: ['transform', 'translate', 'scale', 'rotate'].join(','),
