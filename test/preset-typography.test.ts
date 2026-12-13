@@ -173,11 +173,11 @@ describe('typography elements modify', () => {
 
     expect(css).toMatchInlineSnapshot(`
       "/* layer: default */
-      [hover\\:prose-p-m2=""] :is(:where(p):not(:where([class~="not-prose"],[class~="not-prose"] *))):hover{margin:0.5rem;}
       .prose-img\\:rounded :is(:where(img):not(:where([class~="not-prose"],[class~="not-prose"] *))),
       [prose-img\\:rounded=""] :is(:where(img):not(:where([class~="not-prose"],[class~="not-prose"] *))){border-radius:0.25rem;}
       .prose-headings\\:text-red :is(:where(h1,h2,h3,h4,h5,h6,th):not(:where([class~="not-prose"],[class~="not-prose"] *))),
-      [prose-headings\\:text-red=""] :is(:where(h1,h2,h3,h4,h5,h6,th):not(:where([class~="not-prose"],[class~="not-prose"] *))){--un-text-opacity:1;color:rgb(248 113 113 / var(--un-text-opacity));}"
+      [prose-headings\\:text-red=""] :is(:where(h1,h2,h3,h4,h5,h6,th):not(:where([class~="not-prose"],[class~="not-prose"] *))){--un-text-opacity:1;color:rgb(248 113 113 / var(--un-text-opacity));}
+      [hover\\:prose-p-m2=""] :is(:where(p):not(:where([class~="not-prose"],[class~="not-prose"] *))):hover{margin:0.5rem;}"
     `)
   })
 
@@ -200,11 +200,11 @@ describe('typography elements modify', () => {
 
     expect(css).toMatchInlineSnapshot(`
       "/* layer: default */
-      [hover\\:prose-p-m2=""] p:hover{margin:0.5rem;}
       .prose-img\\:rounded img,
       [prose-img\\:rounded=""] img{border-radius:0.25rem;}
       .prose-headings\\:text-red h1,.prose-headings\\:text-red h2,.prose-headings\\:text-red h3,.prose-headings\\:text-red h4,.prose-headings\\:text-red h5,.prose-headings\\:text-red h6,.prose-headings\\:text-red th,
-      [prose-headings\\:text-red=""] h1,[prose-headings\\:text-red=""] h2,[prose-headings\\:text-red=""] h3,[prose-headings\\:text-red=""] h4,[prose-headings\\:text-red=""] h5,[prose-headings\\:text-red=""] h6,[prose-headings\\:text-red=""] th{--un-text-opacity:1;color:rgb(248 113 113 / var(--un-text-opacity));}"
+      [prose-headings\\:text-red=""] h1,[prose-headings\\:text-red=""] h2,[prose-headings\\:text-red=""] h3,[prose-headings\\:text-red=""] h4,[prose-headings\\:text-red=""] h5,[prose-headings\\:text-red=""] h6,[prose-headings\\:text-red=""] th{--un-text-opacity:1;color:rgb(248 113 113 / var(--un-text-opacity));}
+      [hover\\:prose-p-m2=""] p:hover{margin:0.5rem;}"
     `)
   })
 })

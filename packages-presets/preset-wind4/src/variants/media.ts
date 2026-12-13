@@ -64,13 +64,13 @@ export const variantContrasts: Variant<Theme>[] = [
 ]
 
 export const variantMotions: Variant<Theme>[] = [
-  variantParentMatcher('motion-reduce', '@media (prefers-reduced-motion: reduce)'),
   variantParentMatcher('motion-safe', '@media (prefers-reduced-motion: no-preference)'),
+  variantParentMatcher('motion-reduce', '@media (prefers-reduced-motion: reduce)'),
 ]
 
 export const variantOrientations: Variant<Theme>[] = [
-  variantParentMatcher('landscape', '@media (orientation: landscape)'),
   variantParentMatcher('portrait', '@media (orientation: portrait)'),
+  variantParentMatcher('landscape', '@media (orientation: landscape)'),
 ]
 
 export const variantForcedColors: Variant<Theme>[] = [

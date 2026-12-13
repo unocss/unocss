@@ -5,8 +5,8 @@
 export declare function variantBreakpoints(): VariantObject<Theme>;
 export declare function variantColorsMediaOrClass(_?: PresetWind4Options): Variant<Theme>[];
 export declare function variantImportant(): VariantObject<Theme>;
-export declare function variantPseudoClassesAndElements(): VariantObject<Theme>[];
-export declare function variantPseudoClassFunctions(): VariantObject<Theme>;
+export declare function variantPseudoClassesAndElements(_?: (_: string) => boolean): VariantObject<Theme>[];
+export declare function variantPseudoClassFunctions(_?: readonly string[]): VariantObject<Theme>;
 export declare function variants(_: PresetWind4Options): Variant<Theme>[];
 export declare function variantTaggedPseudoClasses(_?: PresetWind4Options): VariantObject<Theme>[];
 // #endregion

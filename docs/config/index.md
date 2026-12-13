@@ -107,6 +107,28 @@ For example:
 
 Custom function to sort layers.
 
+### propertyOrder
+
+- **Type:** `string[]`
+- **Default:** `[]`
+
+Order of CSS properties used to sort the generated CSS. A utility is placed by the properties it declares, not by where its rule is defined; a property missing from the list adds no position, and a utility that declares only unlisted properties is emitted last. Utilities that end up at the same position are separated by the token as written, as Tailwind compares candidates, and the rule order only separates the entries one shortcut emits.
+
+A rule can place itself anywhere in that order with [`symbols.sort`](/config/rules#css-object) and a property name, which is emitted as if the rule declared that property; a number only orders between the utilities of the same rule.
+
+Empty by default: [`@unocss/preset-wind4`](/presets/wind4) sets a table that follows Tailwind CSS v4's property order, other presets keep the rule order alone. It may be set by a preset or the user config, the user config takes precedence.
+
+### variantOrder
+
+- **Type:** `boolean`
+- **Default:** `undefined`
+
+Sort utilities by the position of their variants in `variants`. Utilities without a variant come first, a stacked set comes after any of its members, and an earlier-registered variant comes before a later one — so `[&>*]:my-0` lands after `my-4` and wins the cascade. At-rule blocks follow the same positions, except those with an explicit `order` (the breakpoints keep their size order).
+
+Only a variant that changes **where** a utility applies — its selector or its at-rule — counts. `-mt-1` and `!p-1` are variants internally but keep their own selector, so they stay next to `mt-1` and `p-1`, as they do in Tailwind.
+
+Unset by default: [`@unocss/preset-wind4`](/presets/wind4) sets it to `true`; set it to `false` to keep that preset's rule order. It may be set by a preset or the user config, the user config takes precedence.
+
 ### presets
 
 - **Type:** `(PresetOrFactory<Theme> | PresetOrFactory<Theme>[])[]`

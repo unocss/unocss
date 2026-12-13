@@ -29,53 +29,60 @@ import { variantStartingStyle } from './startingstyle'
 import { variantSupports } from './supports'
 
 export function variants(options: PresetWind4Options): Variant<Theme>[] {
+  // The array order is the position the emitted order sorts by (`variantOrder: true`) and the order
+  // a token is matched in, so it follows tailwind's registration order; the variants tailwind does
+  // not have stay behind that chain.
   return [
-    variantAria,
-    variantDataAttribute,
-    variantCssLayer,
-
-    variantSelector,
-    variantInternalLayer,
-    variantNegative,
-    variantStartingStyle,
-    variantImportant(),
-    variantSupports,
-    variantNoscript,
-    variantScripting,
-    variantPrint,
-    variantCustomMedia,
-    ...variantContrasts,
-    ...variantMotions,
-    ...variantOrientations,
-    ...variantForcedColors,
-    ...variantInvertedColors,
-    ...variantPointers,
-    variantContainerQuery,
-    variantBreakpoints(),
-    ...variantCombinators,
-    ...variantSvgCombinators,
-
-    placeholderModifier,
-    ...variantPseudoClassesAndElements(),
-    variantPseudoClassFunctions(),
-    ...variantTaggedPseudoClasses(options),
-
-    variantPartClasses,
-    ...variantColorsMediaOrClass(options),
-    ...variantColorsScheme,
-    ...variantLanguageDirections,
-    variantScope,
     ...variantChildren,
+
+    variantPseudoClassFunctions(['not', 'is', 'where']),
+    ...variantTaggedPseudoClasses(options),
+    placeholderModifier,
+    ...variantPseudoClassesAndElements(key => !key.startsWith('nth')),
     variantInert,
 
-    variantVariables,
+    // claim `in-data-*` and `in-aria-*` before the generic `in-` below does
     ...variantTaggedDataAttributes,
     ...variantTaggedAriaAttributes,
 
-    variantTheme,
-
-    // variantSpaceAndDivide,
-    ...variantStickyHover,
     variantImplicitGroup,
+    variantPseudoClassFunctions(['has']),
+    variantAria,
+    variantDataAttribute,
+    ...variantPseudoClassesAndElements(key => key.startsWith('nth')),
+    variantSupports,
+
+    ...variantMotions,
+    ...variantContrasts,
+    variantContainerQuery,
+    variantBreakpoints(),
+
+    ...variantOrientations,
+    ...variantLanguageDirections,
+    ...variantColorsMediaOrClass(options),
+    ...variantColorsScheme,
+    variantStartingStyle,
+
+    variantPrint,
+    ...variantForcedColors,
+    ...variantInvertedColors,
+    ...variantPointers,
+    variantNoscript,
+
+    variantSelector,
+
+    variantCssLayer,
+    variantInternalLayer,
+    variantNegative,
+    variantImportant(),
+    ...variantCombinators,
+    ...variantSvgCombinators,
+    variantPartClasses,
+    variantScope,
+    variantVariables,
+    variantTheme,
+    ...variantStickyHover,
+    variantScripting,
+    variantCustomMedia,
   ].flat()
 }

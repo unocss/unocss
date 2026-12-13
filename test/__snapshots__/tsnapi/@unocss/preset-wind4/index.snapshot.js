@@ -9,6 +9,7 @@ export function variants(_) {}
 // #region Variables
 export var preflights /* const */
 export var presetWind4 /* const */
+export var propertyOrder /* const */
 export var rules /* const */
 export var shortcuts /* const */
 export var shorthands /* const */

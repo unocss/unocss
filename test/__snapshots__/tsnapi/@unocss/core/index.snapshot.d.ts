@@ -50,6 +50,8 @@ export interface ConfigBase<Theme extends object = object> {
   layers?: Record<string, number>;
   outputToCssLayers?: boolean | OutputCssLayersOptions;
   sortLayers?: (_: string[]) => string[];
+  propertyOrder?: string[];
+  variantOrder?: boolean;
   preprocess?: Arrayable<Preprocessor>;
   postprocess?: Arrayable<Postprocessor>;
   extendTheme?: Arrayable<ThemeExtender<Theme>>;
@@ -98,7 +100,7 @@ export interface ControlSymbolsValue {
   [SymbolParent]: string;
   [SymbolSelector]: (_: string) => string;
   [SymbolLayer]: string;
-  [SymbolSort]: number;
+  [SymbolSort]: number | string;
   [SymbolBody]: string;
 }
 export interface CSSProcessor<Theme extends object = object> {
@@ -189,7 +191,7 @@ export interface Replacement {
   end: number;
   replacement: string;
 }
-export interface ResolvedConfig<Theme extends object = object> extends Omit<RequiredByKey<UserConfig<Theme>, 'mergeSelectors' | 'theme' | 'rules' | 'variants' | 'layers' | 'extractors' | 'blocklist' | 'safelist' | 'preflights' | 'sortLayers' | 'variantApplyOrder'>, 'rules' | 'shortcuts' | 'autocomplete' | 'presets'> {
+export interface ResolvedConfig<Theme extends object = object> extends Omit<RequiredByKey<UserConfig<Theme>, 'mergeSelectors' | 'theme' | 'rules' | 'variants' | 'layers' | 'extractors' | 'blocklist' | 'safelist' | 'preflights' | 'sortLayers' | 'variantApplyOrder' | 'propertyOrder'>, 'rules' | 'shortcuts' | 'autocomplete' | 'presets'> {
   presets: Preset<Theme>[];
   shortcuts: Shortcut<Theme>[];
   variants: VariantObject<Theme>[];
@@ -227,7 +229,7 @@ export interface RuleMeta {
   layer?: string;
   noMerge?: boolean;
   noScope?: boolean;
-  sort?: number;
+  sort?: number | string;
   autocomplete?: Arrayable<AutoCompleteTemplate>;
   prefix?: string | string[];
   internal?: boolean;
@@ -513,6 +515,7 @@ export declare const regexScopePlaceholder: RegExp;
 export declare const splitWithVariantGroupRE: RegExp;
 export declare const symbols: ControlSymbols;
 export declare const validateFilterRE: RegExp;
+export declare const VARIANT_SORT_SCALE: number;
 export declare const VirtualKey: string;
 // #endregion
 
@@ -530,6 +533,8 @@ declare class UnoGeneratorInternal<Theme extends object = object> {
   }>;
   config: ResolvedConfig<Theme>;
   private tokenProcessor;
+  private propertyIndex;
+  private variantIndex;
   protected constructor(_?: UserConfig<Theme>, _?: UserConfigDefaults<Theme>);
   static create<Theme extends object = object>(_?: UserConfig<Theme>, _?: UserConfigDefaults<Theme>): Promise<UnoGeneratorInternal<Theme>>;
   setConfig(_?: UserConfig<Theme>, _?: UserConfigDefaults<Theme>): Promise<void>;
@@ -538,6 +543,13 @@ declare class UnoGeneratorInternal<Theme extends object = object> {
   makeContext(_: string, _: VariantMatchedResult<Theme>): RuleContext<Theme>;
   resetTokenProcessing(): void;
   getParentOrder(_: string): number | undefined;
+  getSortKey(_: StringifiedUtil<Theme> | undefined): SortKey | undefined;
+  getParentAncestries(_: StringifiedUtil<Theme>): ParentAncestry[];
+  getPropertyIndex(): Map<string, number> | undefined;
+  getVariantIndex(_: VariantObject<Theme>): number | undefined;
+  private variantIndicesOf;
+  private variantPositionOf;
+  private layerOrder;
   getActivatedRules(): ReadonlySet<Rule<Theme>>;
   getCachedTokens(_: string): string[];
   getCachedAliases(_: string): string[] | undefined;

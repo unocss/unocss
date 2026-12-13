@@ -26,9 +26,8 @@ describe('indexed selector merge', () => {
       ],
     })
     const tokens = Array.from({ length: 250 }, (_, index) => `merge-${index}`)
-    const expectedSelectors = tokens
-      .map(token => `.scope .${token}`)
-      .sort((a, b) => a.localeCompare(b))
+    // emitted order is `compare` order: merge-0, merge-1, merge-2, ... merge-249, not lexicographic
+    const expectedSelectors = tokens.map(token => `.scope .${token}`)
 
     for (const minify of [false, true]) {
       const { css } = await uno.generate([...tokens, 'not-merged'], { minify, preflights: false, scope: '.scope' })

@@ -201,9 +201,17 @@ export async function resolveConfig<Theme extends object = object>(
     ? config.variantApplyOrder
     : sourcesReversed.find(i => i.variantApplyOrder !== undefined)?.variantApplyOrder) ?? 'right-to-left'
 
+  const propertyOrder = (singleSource
+    ? config.propertyOrder
+    : sourcesReversed.find(i => i.propertyOrder !== undefined)?.propertyOrder) ?? []
+
   const cssVarShorthand = sourcesReversed
     .find(i => i.cssVarShorthand !== undefined)
     ?.cssVarShorthand ?? false
+
+  const variantOrder = singleSource
+    ? config.variantOrder
+    : sourcesReversed.find(i => i.variantOrder !== undefined)?.variantOrder
 
   const rules = getMerged('rules')
   const rulesSize = rules.length
@@ -295,7 +303,9 @@ export async function resolveConfig<Theme extends object = object>(
     safelist: getMerged('safelist'),
     separators,
     variantApplyOrder,
+    propertyOrder,
     cssVarShorthand,
+    variantOrder,
     details: config.details ?? (config.envMode === 'dev'),
     content,
     transformers,

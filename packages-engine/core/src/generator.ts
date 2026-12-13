@@ -1,8 +1,15 @@
+import type { SortKey } from './ordering'
+import type { ParentAncestry } from './ordering/blocks'
+import type { SortKeyCarrier, VariantIndexCarrier } from './ordering/symbols'
 import type { BlocklistMeta, BlocklistRule, BlocklistValue, ControlSymbols, ControlSymbolsEntry, CSSEntries, CSSEntriesInput, CSSEntry, CSSObject, CSSProcessorContext, CSSValueInput, ExtendedTokenInfo, ExtractorContext, GenerateOptions, GenerateResult, ParsedUtil, PreflightContext, PreparedRule, RawUtil, ResolvedConfig, Rule, RuleContext, RuleMeta, SafeListContext, Shortcut, ShortcutInlineValue, ShortcutValue, StringifiedUtil, UserConfig, UserConfigDefaults, UtilObject, Variant, VariantContext, VariantHandler, VariantHandlerContext, VariantMatchedResult, VariantObject } from './types'
 import { version } from '../package.json'
 import { resolveConfig } from './config'
 import { LAYER_DEFAULT, LAYER_PREFLIGHTS } from './constants'
+import { LayerOrder } from './ordering/blocks'
+import { compareUtils, createPropertyIndex, normalizePositions, numericSort, readSortKey, VARIANT_SORT_SCALE } from './ordering/key'
+import { isStructuralHandler, SORT_KEY, VARIANT_INDEX } from './ordering/symbols'
 import { BetterMap, CountableSet, e, entriesToCss, expandVariantGroup, isCountableSet, isRawUtil, isStaticShortcut, isString, noop, normalizeCSSEntries, normalizeCSSValues, notNull, toArray, TwoKeyMap, uniq, VirtualKey, warnOnce } from './utils'
+import { compare } from './utils/compare'
 import { createNanoEvents } from './utils/events'
 import { getDynamicRuleDispatch, getShortcutDispatch } from './utils/rule-dispatch'
 import { getVariantDispatch, hasAnySeparator, matchesCompiledVariant } from './utils/variant-dispatch'
@@ -40,8 +47,6 @@ function getAliasKey<Theme extends object>(utilities: StringifiedUtil<Theme>[]):
     key += `\0${utilities[i][2]}`
   return key
 }
-
-type ParentAncestry = (number | undefined)[]
 
 class TokenProcessor<Theme extends object> {
   private cache = new Map<string, StringifiedUtil<Theme>[] | null>()
@@ -428,6 +433,24 @@ class TokenProcessor<Theme extends object> {
     return this.parentAncestries?.get(output) ?? [[]]
   }
 
+  setSortKey(output: StringifiedUtil<Theme>, sortKey: SortKey) {
+    (output as SortKeyCarrier)[SORT_KEY] = sortKey
+  }
+
+  getSortKey(output: StringifiedUtil<Theme>) {
+    return (output as SortKeyCarrier)[SORT_KEY]
+  }
+
+  setVariantIndex(handler: VariantHandler, index: number) {
+    // a clone of a handler carries the symbol along, which is what ordering wants: the copy is the
+    // same variant applied again, so it belongs where that variant belongs
+    (handler as VariantIndexCarrier)[VARIANT_INDEX] = index
+  }
+
+  getVariantIndex(handler: VariantHandler) {
+    return (handler as VariantIndexCarrier)[VARIANT_INDEX]
+  }
+
   activateRule(rule: Rule<Theme>) {
     (this.activatedRules ??= new Set()).add(rule)
   }
@@ -530,6 +553,8 @@ class UnoGeneratorInternal<Theme extends object = object> {
 
   public config: ResolvedConfig<Theme> = undefined!
   private tokenProcessor = new TokenProcessor<Theme>()
+  private propertyIndex: { source: string[], index: Map<string, number> } | undefined
+  private variantIndex: { source: VariantObject<Theme>[], index: Map<VariantObject<Theme>, number> } | undefined
 
   protected constructor(
     public userConfig: UserConfig<Theme> = {},
@@ -640,6 +665,80 @@ class UnoGeneratorInternal<Theme extends object = object> {
 
   getParentOrder(parent: string) {
     return this.tokenProcessor.getParentOrder(parent)
+  }
+
+  /**
+   * The order key of a parsed utility, or `undefined` when the config asks for no key.
+   */
+  getSortKey(util: StringifiedUtil<Theme> | undefined) {
+    return util ? this.tokenProcessor.getSortKey(util) : undefined
+  }
+
+  /** @internal */
+  getParentAncestries(util: StringifiedUtil<Theme>) {
+    return this.tokenProcessor.getParentAncestries(util)
+  }
+
+  /** @internal */
+  getPropertyIndex() {
+    const order = this.config.propertyOrder
+    if (!order.length)
+      return undefined
+    if (this.propertyIndex?.source !== order)
+      this.propertyIndex = { source: order, index: createPropertyIndex(order) }
+    return this.propertyIndex.index
+  }
+
+  /**
+   * The position of a variant in `config.variants` — the registration order the emitted order uses:
+   * a variant registered earlier is emitted earlier, the way Tailwind's variant mask works.
+   * @internal
+   */
+  getVariantIndex(variant: VariantObject<Theme>) {
+    const list = this.config.variants
+    if (!list.length)
+      return undefined
+    if (this.variantIndex?.source !== list) {
+      const index = new Map<VariantObject<Theme>, number>()
+      for (let i = 0; i < list.length; i++)
+        index.set(list[i], i)
+      this.variantIndex = { source: list, index }
+    }
+    return this.variantIndex.index.get(variant)
+  }
+
+  /** the positions of the variants that moved this utility, the pseudo position folded in */
+  private variantIndicesOf(handlers: readonly VariantHandler[] | undefined) {
+    if (!handlers?.length)
+      return undefined
+    if (handlers.length === 1) {
+      const only = this.variantPositionOf(handlers[0])
+      return only === undefined ? undefined : [only]
+    }
+    let indices: number[] | undefined
+    for (let i = 0; i < handlers.length; i++) {
+      const index = this.variantPositionOf(handlers[i])
+      if (index !== undefined)
+        (indices ??= []).push(index)
+    }
+    return indices && normalizePositions(indices)
+  }
+
+  private variantPositionOf(handler: VariantHandler) {
+    const index = this.tokenProcessor.getVariantIndex(handler)
+    return index === undefined ? undefined : index * VARIANT_SORT_SCALE + (handler.sort ?? 0)
+  }
+
+  /** the order of one layer — the blocks, and the flat rules between them when a preset asks for it */
+  private layerOrder() {
+    return new LayerOrder<Theme>({
+      variantOrder: !!this.config.variantOrder,
+      leftToRight: this.config.variantApplyOrder === 'left-to-right',
+      getSortKey: util => this.tokenProcessor.getSortKey(util),
+      getParentOrder: parent => this.tokenProcessor.getParentOrder(parent),
+      getParentAncestries: util => this.tokenProcessor.getParentAncestries(util),
+      getPropertyIndex: () => this.getPropertyIndex(),
+    })
   }
 
   getActivatedRules(): ReadonlySet<Rule<Theme>> {
@@ -816,7 +915,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
       preflightsMap = Object.fromEntries(entries)
     }
 
-    const sortLayers = (layers: string[]) => this.config.sortLayers(layers.sort((a, b) => ((this.config.layers[a] ?? 0) - (this.config.layers[b] ?? 0)) || (a === b ? 0 : a.localeCompare(b))))
+    const sortLayers = (layers: string[]) => this.config.sortLayers(layers.sort((a, b) => ((this.config.layers[a] ?? 0) - (this.config.layers[b] ?? 0)) || compare(a, b)))
     const layers = sortLayers(Array.from(layerSet))
     const rawLayerCache: Record<string, string> = {}
     const processedLayerCache: Record<string, string> = {}
@@ -832,8 +931,6 @@ class UnoGeneratorInternal<Theme extends object = object> {
     // in `left-to-right` mode the at-rules are nested in the written order, so the blocks with more
     // conditions are placed after the ones with fewer (`@dark:contrast-more:` after `contrast-more:`)
     // to keep the cascade instead of relying on the alphabetical order of the parents
-    const leftToRight = this.config.variantApplyOrder === 'left-to-right'
-    const parentDepth = (parent: string | undefined) => parent ? parent.split(' $$ ').length : 0
     const singleLayer = layers.length === 1
     const mergeSelectors = this.config.mergeSelectors
 
@@ -842,58 +939,13 @@ class UnoGeneratorInternal<Theme extends object = object> {
         return rawLayerCache[layer]
 
       const sheetEntries = Array.from(sheet)
-      if (sheetEntries.length > 1) {
-        const ancestries = new Map<string, ParentAncestry>()
-        const conflictingOrders = new Set<number>()
-        for (let i = 0; i < sheetEntries.length; i++) {
-          const [parent, items] = sheetEntries[i]
-          for (let j = 0; j < items.length; j++) {
-            const itemAncestries = this.tokenProcessor.getParentAncestries(items[j])
-            for (let k = 0; k < itemAncestries.length; k++) {
-              const orders = itemAncestries[k]
-              const previous = ancestries.get(parent)
-              if (!previous) {
-                // Merge into a copy so cached outputs keep their original metadata.
-                ancestries.set(parent, orders.slice())
-                continue
-              }
-              for (let m = 0; m < orders.length; m++) {
-                if (orders[m] == null)
-                  continue
-                if (previous[m] != null && previous[m] !== orders[m])
-                  conflictingOrders.add(this.tokenProcessor.getParentOrder(parent) ?? 0)
-                else
-                  previous[m] = orders[m]
-              }
-            }
-          }
-        }
-
-        sheetEntries.sort((a, b) => {
-          const orderA = this.tokenProcessor.getParentOrder(a[0]) ?? 0
-          const orderDiff = orderA - (this.tokenProcessor.getParentOrder(b[0]) ?? 0)
-          if (orderDiff !== 0)
-            return orderDiff
-          // Falling back for the entire tied bucket keeps the comparator transitive.
-          const ancestryDiff = conflictingOrders.has(orderA)
-            ? 0
-            : compareParentAncestries(ancestries.get(a[0])!, ancestries.get(b[0])!)
-          if (ancestryDiff !== 0)
-            return ancestryDiff
-          if (leftToRight) {
-            const depthDiff = parentDepth(a[0]) - parentDepth(b[0])
-            if (depthDiff !== 0)
-              return depthDiff
-          }
-          const aKey = a[0] || ''
-          const bKey = b[0] || ''
-          return aKey === bKey ? 0 : aKey.localeCompare(bKey)
-        })
-      }
+      const ordering = this.layerOrder()
+      ordering.sortBlocks(sheetEntries)
+      const layerEntries = ordering.interleave(sheetEntries)
 
       const parentBlocks: string[] = []
-      for (let eIdx = 0; eIdx < sheetEntries.length; eIdx++) {
-        const [parent, items] = sheetEntries[eIdx]
+      for (let eIdx = 0; eIdx < layerEntries.length; eIdx++) {
+        const [parent, items] = layerEntries[eIdx]
         let filtered: StringifiedUtil<Theme>[]
         if (singleLayer) {
           filtered = items.slice()
@@ -910,33 +962,16 @@ class UnoGeneratorInternal<Theme extends object = object> {
           continue
 
         if (filtered.length > 1) {
-          filtered.sort((a, b) => {
-            const idxDiff = a[0] - b[0]
-            if (idxDiff !== 0)
-              return idxDiff
-            const sortDiff = (a[4]?.sort || 0) - (b[4]?.sort || 0)
-            if (sortDiff !== 0)
-              return sortDiff
-            const aCur = a[5]?.currentSelector ?? ''
-            const bCur = b[5]?.currentSelector ?? ''
-            if (aCur !== bCur) {
-              const cmp = aCur.localeCompare(bCur)
-              if (cmp !== 0)
-                return cmp
-            }
-            const aSel = a[1] || ''
-            const bSel = b[1] || ''
-            if (aSel !== bSel) {
-              const cmp = aSel.localeCompare(bSel)
-              if (cmp !== 0)
-                return cmp
-            }
-            const aBody = a[2] || ''
-            const bBody = b[2] || ''
-            if (aBody !== bBody)
-              return aBody.localeCompare(bBody)
-            return 0
-          })
+          const propertyIndex = this.getPropertyIndex()
+          const variantOrder = !!this.config.variantOrder
+          filtered.sort((a, b) => compareUtils(
+            a,
+            b,
+            this.tokenProcessor.getSortKey(a),
+            this.tokenProcessor.getSortKey(b),
+            propertyIndex,
+            variantOrder,
+          ))
         }
 
         const len = filtered.length
@@ -947,7 +982,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
           const meta = item[4]
           const scopedSelector = (selector && !meta?.noScope) ? applyScope(selector, scope) : selector
           sorted[i] = [
-            [[scopedSelector ?? '', meta?.sort ?? 0]],
+            [[scopedSelector ?? '', numericSort(meta)]],
             item[2],
             !!(item[6] ?? meta?.noMerge),
           ]
@@ -955,32 +990,25 @@ class UnoGeneratorInternal<Theme extends object = object> {
 
         let mergedRules: Set<PreparedRule> | null = null
         if (mergeSelectors && len > 1) {
-          const mergeIndex = new Map<string, [PreparedRule | undefined, PreparedRule | undefined]>()
+          // neighbours only: a group keeps the position of its earliest rule, so merging a rule over
+          // one that declares something else moves it in the cascade (`[display:none] flex hidden`
+          // would put `.hidden` before `.flex` again while Tailwind emits it after)
+          let candidate: PreparedRule | undefined
           for (let i = len - 1; i >= 0; i--) {
             const rule = sorted[i]
             const [selectorSortPair, body, noMerge] = rule
-            if (noMerge)
+            if (noMerge || !candidate || candidate[1] !== body || !!candidate[0] !== !!selectorSortPair) {
+              candidate = noMerge ? undefined : rule
               continue
+            }
 
-            const selectorIndex = selectorSortPair ? 1 : 0
-            let candidates = mergeIndex.get(body)
-            if (!candidates) {
-              candidates = [undefined, undefined]
-              mergeIndex.set(body, candidates)
+            if (selectorSortPair && candidate[0]) {
+              for (let k = 0; k < selectorSortPair.length; k++)
+                candidate[0].push(selectorSortPair[k])
             }
-            const candidate = candidates[selectorIndex]
-            if (candidate) {
-              if (selectorSortPair && candidate[0]) {
-                for (let k = 0; k < selectorSortPair.length; k++)
-                  candidate[0].push(selectorSortPair[k])
-              }
-              if (!mergedRules)
-                mergedRules = new Set()
-              mergedRules.add(rule)
-            }
-            else {
-              candidates[selectorIndex] = rule
-            }
+            if (!mergedRules)
+              mergedRules = new Set()
+            mergedRules.add(rule)
           }
         }
 
@@ -1006,9 +1034,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
               const sDiff = a[1] - b[1]
               if (sDiff !== 0)
                 return sDiff
-              const aStr = a[0] || ''
-              const bStr = b[0] || ''
-              return aStr === bStr ? 0 : aStr.localeCompare(bStr)
+              return compare(a[0] || '', b[0] || '')
             })
             const selectors: string[] = []
             const seenSel = new Set<string>()
@@ -1426,6 +1452,25 @@ class UnoGeneratorInternal<Theme extends object = object> {
       handler = { matcher: handler }
     }
     handler = Array.isArray(handler) ? handler.map(markUtilityVariant) : markUtilityVariant(handler)
+
+    // remember where the variant sits in `config.variants`, the emitted order compares it — only
+    // when a preset asks for that order, since the position is a field added to every handler, and
+    // only for a variant that moves the utility: one that rewrites the values alone (`-`, `!`) keeps
+    // the position of the plain utility, so `-space-x-1` sorts next to `space-x-1` like `-mt-4` does
+    if (this.config.variantOrder) {
+      const registryIndex = this.getVariantIndex(v)
+      if (registryIndex !== undefined) {
+        if (Array.isArray(handler)) {
+          for (let j = 0; j < handler.length; j++) {
+            if (isStructuralHandler(handler[j]))
+              this.tokenProcessor.setVariantIndex(handler[j], registryIndex)
+          }
+        }
+        else if (isStructuralHandler(handler)) {
+          this.tokenProcessor.setVariantIndex(handler, registryIndex)
+        }
+      }
+    }
 
     const [,, handlers, variants] = result
     if (Array.isArray(handler)) {
@@ -2491,6 +2536,8 @@ class UnoGeneratorInternal<Theme extends object = object> {
     const utilities = this.applyVariants(parsed)
     const parsedMeta = parsed[3]
     const detailsContext = this.config.details ? context : undefined
+    const propertyIndex = this.getPropertyIndex()
+    const plainSelector = toEscapedSelector(parsed[1])
     const result: StringifiedUtil<Theme>[] = []
     for (let i = 0; i < utilities.length; i++) {
       const util = utilities[i]
@@ -2520,6 +2567,19 @@ class UnoGeneratorInternal<Theme extends object = object> {
       const ancestries = this.tokenProcessor.getParentAncestries(util)
       if (ancestries.length > 1 || ancestries[0].length > 0)
         this.tokenProcessor.setParentAncestries(output, ancestries)
+      if (propertyIndex || this.config.variantOrder) {
+        // `-mt-1` and `!p-1` are variants too, but they only change the values: they keep their own
+        // selector, so they are emitted where the plain utility would be
+        const hasVariant = util.parent || util.selector !== plainSelector ? 1 : 0
+        const anchor = typeof ruleMeta.sort === 'string' ? ruleMeta.sort : undefined
+        this.tokenProcessor.setSortKey(output, readSortKey(
+          util.entries,
+          propertyIndex,
+          parsed[1],
+          hasVariant ? this.variantIndicesOf(parsed[4]) : undefined,
+          anchor,
+        ))
+      }
       result.push(output)
     }
     return result
@@ -2721,7 +2781,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
     expanded: (string | ShortcutInlineValue)[],
     meta: RuleMeta = { layer: this.config.shortcutsLayer },
   ): Promise<StringifiedUtil<Theme>[] | undefined> {
-    const layerMap = new BetterMap<string | undefined, TwoKeyMap<string, string | undefined, [[CSSEntries, boolean, number][], number]>>()
+    const layerMap = new BetterMap<string | undefined, TwoKeyMap<string, string | undefined, [[CSSEntries, boolean, number][], number, 0 | 1, number[] | undefined]>>()
 
     const parsed = (
       await Promise.all(uniq(expanded)
@@ -2741,6 +2801,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
       .sort((a, b) => a[0] - b[0])
 
     const [raw, , parentVariants] = parent
+    const plainSelector = toEscapedSelector(raw)
     const rawStringifiedUtil: StringifiedUtil<Theme>[] = []
     for (const item of parsed) {
       if (isRawUtil(item)) {
@@ -2760,7 +2821,11 @@ class UnoGeneratorInternal<Theme extends object = object> {
         // find existing layer and merge
         const selectorMap = layerMap.getFallback(layer ?? meta.layer, new TwoKeyMap())
         // find existing selector/mediaQuery pair and merge
-        const mapItem = selectorMap.getFallback(selector, parent, [[], item[0]])
+        const mapItem = selectorMap.getFallback(selector, parent, [[], item[0], 0, undefined])
+        if (parent || selector !== plainSelector) {
+          mapItem[2] = 1
+          mapItem[3] ??= this.variantIndicesOf(variants)
+        }
         const utilAncestries = this.tokenProcessor.getParentAncestries(util)
         if (mapItem[0].length || utilAncestries.length > 1 || utilAncestries[0].length > 0) {
           this.tokenProcessor.setParentAncestries(mapItem, [
@@ -2777,7 +2842,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
     // before `.btn:hover`. Keep the blocks of one parent in variant sort order, as for the same
     // utilities used directly, by raising a block to the index of the block before it.
     for (const selectorMap of layerMap.values()) {
-      const blocksByParent = new BetterMap<string | undefined, { block: [unknown, number], sort: number }[]>()
+      const blocksByParent = new BetterMap<string | undefined, { block: [unknown, number, 0 | 1, number[] | undefined], sort: number }[]>()
       selectorMap.map((block, _, parent) => blocksByParent.getFallback(parent, []).push({
         block,
         sort: Math.max(...block[0].map(([, , sort]) => sort)),
@@ -2792,11 +2857,32 @@ class UnoGeneratorInternal<Theme extends object = object> {
       }
     }
 
+    // the blocks of one shortcut keep the order of the utilities inside it (base, hover, then active):
+    // they share the property part of the key, and each block carries the variant depth of its selector
+    const propertyIndex = this.getPropertyIndex()
+    const wantsKey = !!propertyIndex || !!this.config.variantOrder
+    const anchor = typeof meta.sort === 'string' ? meta.sort : undefined
+    let shortcutOrder: number | number[] = []
+    let shortcutCount = 0
+    if (wantsKey) {
+      const allEntries: CSSEntries = []
+      for (const selectorMap of layerMap.values()) {
+        const blocks = selectorMap.map(item => item[0])
+        for (const block of blocks) {
+          for (let i = 0; i < block.length; i++)
+            allEntries.push(...block[i][0])
+        }
+      }
+      const [order, count] = readSortKey(allEntries, propertyIndex, raw, undefined, anchor)
+      shortcutOrder = order
+      shortcutCount = count
+    }
+
     return rawStringifiedUtil.concat(layerMap
       .flatMap((selectorMap, layer) =>
         selectorMap
           .map((item, selector, joinedParents) => {
-            const [e, index] = item
+            const [e, index, , variantsIndices] = item
             const itemAncestries = this.tokenProcessor.getParentAncestries(item)
             const stringify = (flatten: boolean, noMerge: boolean, entrySortPair: [CSSEntries, number][]): (StringifiedUtil<Theme> | undefined)[] => {
               const maxSort = Math.max(...entrySortPair.map(e => e[1]))
@@ -2807,6 +2893,8 @@ class UnoGeneratorInternal<Theme extends object = object> {
                   const output: StringifiedUtil<Theme> = [index, selector, body, joinedParents, { ...meta, noMerge, sort: maxSort, layer }, context, undefined]
                   if (itemAncestries.length > 1 || itemAncestries[0].length > 0)
                     this.tokenProcessor.setParentAncestries(output, itemAncestries)
+                  if (wantsKey)
+                    this.tokenProcessor.setSortKey(output, [shortcutOrder, shortcutCount, raw, variantsIndices ?? []])
                   return output
                 }
                 return undefined
@@ -2987,13 +3075,4 @@ export function toEscapedSelector(raw: string) {
 
 function defaultVariantHandler(input: VariantHandlerContext, next: (input: VariantHandlerContext) => VariantHandlerContext) {
   return next(input)
-}
-
-function compareParentAncestries(left: ParentAncestry, right: ParentAncestry) {
-  for (let i = 0; i < Math.max(left.length, right.length); i++) {
-    const order = (left[i] ?? 0) - (right[i] ?? 0)
-    if (order)
-      return order
-  }
-  return 0
 }
