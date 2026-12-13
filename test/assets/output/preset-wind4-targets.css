@@ -1101,6 +1101,9 @@
 .bg-\[position\:bottom_left_10\%\]{background-position:bottom left 10%;}
 .bg-\[position\:top_right_1\/3\]{background-position:top right 33.3333333333%;}
 .bg-bottom{background-position:bottom;}
+.bg-pos-\[center_top_1rem\]{background-position:center top 1rem;}
+.bg-position-\(--my-bg-position\){background-position:var(--my-bg-position);}
+.bg-position-\[center_top_1rem\]{background-position:center top 1rem;}
 .bg-right-bottom{background-position:right bottom;}
 .bg-no-repeat{background-repeat:no-repeat;}
 .bg-repeat-revert{background-repeat:revert;}
@@ -1824,10 +1827,10 @@
 .\[\&\[data-active\=\"true\"\]\]\:bg-red[data-active="true"]{background-color:color-mix(in oklab, var(--colors-red-DEFAULT) var(--un-bg-opacity), transparent) /* oklch(70.4% 0.191 22.216) */;}
 .\[\&\>\*\]\:hover\:bg-blue-400>*:hover{background-color:color-mix(in oklab, var(--colors-blue-400) var(--un-bg-opacity), transparent) /* oklch(70.7% 0.165 254.624) */;}
 }
-.\*\*-p-2 *,
-.\*\*\:p-2 *,
-.\*-p-2 > *,
-.\*\:p-2 > *{padding:calc(var(--spacing) * 2);}
+:is(.\*\*-p-2 *),
+:is(.\*\*\:p-2 *),
+:is(.\*-p-2 > *),
+:is(.\*\:p-2 > *){padding:calc(var(--spacing) * 2);}
 .is-hover\:p-4px:is(:hover){padding:4px;}
 .not-hover\:p-3:not(:hover){padding:calc(var(--spacing) * 3);}
 .not-hover\:p-4px:not(:hover){padding:4px;}
@@ -1874,8 +1877,8 @@
 .before\:translate-y-full::before{--un-translate-y:100%;translate:var(--un-translate-x) var(--un-translate-y);}
 .after\:content-\[quoted\:unocss\]::after{--un-content:"unocss";content:var(--un-content);}
 .first\:p-2:first-child{padding:calc(var(--spacing) * 2);}
-.\*\:last\:p-2 > *:last-child{padding:calc(var(--spacing) * 2);}
-.last\:\*\:p-2:last-child > *{padding:calc(var(--spacing) * 2);}
+:is(.\*\:last\:p-2 > *):last-child{padding:calc(var(--spacing) * 2);}
+:is(.last\:\*\:p-2:last-child > *){padding:calc(var(--spacing) * 2);}
 .open\:color-pink-100:is([open],:popover-open,:open){color:color-mix(in srgb, var(--colors-pink-100) var(--un-text-opacity), transparent) /* oklch(94.8% 0.028 342.258) */;}
 .open\:details-content\:h-auto:is([open],:popover-open,:open)::details-content{height:auto;}
 .placeholder-shown-color-transparent:placeholder-shown{color:transparent;}
@@ -1888,7 +1891,7 @@
 .hover\:\!p-1:hover{padding:calc(var(--spacing) * 1) !important;}
 .hover\:p-5:hover{padding:calc(var(--spacing) * 5);}
 .\!hover\:px-10:hover{padding-inline:calc(var(--spacing) * 10) !important;}
-.\*\:hover\:p-2 > *:hover{padding:calc(var(--spacing) * 2);}
+:is(.\*\:hover\:p-2 > *):hover{padding:calc(var(--spacing) * 2);}
 .hover\:file\:bg-violet-100:hover::file-selector-button{background-color:color-mix(in srgb, var(--colors-violet-100) var(--un-bg-opacity), transparent) /* oklch(94.3% 0.029 294.588) */;}
 .hover\:not-first\:checked\:bg-red\/10:hover:not(:first-child):checked{background-color:color-mix(in srgb, var(--colors-red-DEFAULT) 10%, transparent) /* oklch(70.4% 0.191 22.216) */;}
 .focus-visible\:outline-none:focus-visible{--un-outline-style:none;outline-style:none;}
@@ -1974,8 +1977,8 @@
 .aria-busy\:aria-pressed\:text-green-600[aria-busy="true"][aria-pressed="true"],
 .aria-busy\:text-green-600[aria-busy="true"]{color:color-mix(in srgb, var(--colors-green-600) var(--un-text-opacity), transparent) /* oklch(62.7% 0.194 149.214) */;}
 .aria-\[invalid\=spelling\]\:underline-red-600[aria-invalid=spelling]{text-decoration-color:color-mix(in srgb, var(--colors-red-600) var(--un-line-opacity), transparent) /* oklch(57.7% 0.245 27.325) */;-webkit-text-decoration-color:color-mix(in srgb, var(--colors-red-600) var(--un-line-opacity), transparent) /* oklch(57.7% 0.245 27.325) */;}
-.\*\*\:aria-\[id\=avatar\]\:p-2 *[aria-id=avatar]{padding:calc(var(--spacing) * 2);}
-.\*\*\:aria-\[id\=avatar\]\:hover\:p-2 *[aria-id=avatar]:hover{padding:calc(var(--spacing) * 2);}
+:is(.\*\*\:aria-\[id\=avatar\]\:p-2 *)[aria-id=avatar]{padding:calc(var(--spacing) * 2);}
+:is(.\*\*\:aria-\[id\=avatar\]\:hover\:p-2 *)[aria-id=avatar]:hover{padding:calc(var(--spacing) * 2);}
 .data-\[inline\]\:inline[data-inline]{display:inline;}
 .not-data-\[state\=collapsed\]\:flex:not([data-state=collapsed]){display:flex;}
 .data-\[foo\=x\]\:data-\[bar\=y\]\:text-green-600[data-foo=x][data-bar=y],
@@ -1983,12 +1986,12 @@
 .data-\[invalid\~\=grammar\]\:underline-green-600[data-invalid~=grammar],
 .not-data-\[invalid\~\=grammar\]\:underline-green-600:not([data-invalid~=grammar]){text-decoration-color:color-mix(in srgb, var(--colors-green-600) var(--un-line-opacity), transparent) /* oklch(62.7% 0.194 149.214) */;-webkit-text-decoration-color:color-mix(in srgb, var(--colors-green-600) var(--un-line-opacity), transparent) /* oklch(62.7% 0.194 149.214) */;}
 .data-dropdown\:ring-green[data-dropdown]{--un-ring-color:color-mix(in srgb, var(--colors-green-DEFAULT) var(--un-ring-opacity), transparent) /* oklch(79.2% 0.209 151.711) */;}
-.\*\:data-\[avatar\]\:rounded-full > *[data-avatar]{border-radius:calc(infinity * 1px);}
-.\*\*\:data-\[inline\]\:p-2 *[data-inline],
-.\*\:data-\[inline\]\:p-2 > *[data-inline]{padding:calc(var(--spacing) * 2);}
-.\*\:data-\[inline\]\:hover\:p-2 > *[data-inline]:hover{padding:calc(var(--spacing) * 2);}
-.\*\*\:data-\[inline\]\:hover\:p-2 *[data-inline]:hover{padding:calc(var(--spacing) * 2);}
-.\*\*\:hover\:data-\[inline\]\:p-2 *:hover[data-inline]{padding:calc(var(--spacing) * 2);}
+:is(.\*\:data-\[avatar\]\:rounded-full > *)[data-avatar]{border-radius:calc(infinity * 1px);}
+:is(.\*\*\:data-\[inline\]\:p-2 *)[data-inline],
+:is(.\*\:data-\[inline\]\:p-2 > *)[data-inline]{padding:calc(var(--spacing) * 2);}
+:is(.\*\:data-\[inline\]\:hover\:p-2 > *)[data-inline]:hover{padding:calc(var(--spacing) * 2);}
+:is(.\*\*\:data-\[inline\]\:hover\:p-2 *)[data-inline]:hover{padding:calc(var(--spacing) * 2);}
+:is(.\*\*\:hover\:data-\[inline\]\:p-2 *):hover[data-inline]{padding:calc(var(--spacing) * 2);}
 .aria-busy\:data-\[bar\]\:text-green-600[aria-busy="true"][data-bar]{color:color-mix(in srgb, var(--colors-green-600) var(--un-text-opacity), transparent) /* oklch(62.7% 0.194 149.214) */;}
 .nth-\[2\]\:text-yellow:nth-child(2){color:color-mix(in srgb, var(--colors-yellow-DEFAULT) var(--un-text-opacity), transparent) /* oklch(85.2% 0.199 91.936) */;}
 @supports (backdrop-filter: var(--un)){
