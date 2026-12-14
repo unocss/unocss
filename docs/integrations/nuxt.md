@@ -27,6 +27,10 @@ npm install -D unocss @unocss/nuxt
 bun add -D unocss @unocss/nuxt
 ```
 
+```bash [vlt]
+vlt install -D unocss @unocss/nuxt
+```
+
 :::
 
 Add `@unocss/nuxt` to your Nuxt config file:

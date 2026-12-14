@@ -30,6 +30,10 @@ npm install -D @unocss/preset-typography
 bun add -D @unocss/preset-typography
 ```
 
+```bash [vlt]
+vlt install -D @unocss/preset-typography
+```
+
 :::
 
 ::: tip

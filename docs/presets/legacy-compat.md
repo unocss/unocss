@@ -34,6 +34,10 @@ npm install -D @unocss/preset-legacy-compat
 bun add -D @unocss/preset-legacy-compat
 ```
 
+```bash [vlt]
+vlt install -D @unocss/preset-legacy-compat
+```
+
 :::
 
 ```ts [uno.config.ts]

@@ -67,6 +67,10 @@ npm install -D @unocss/transformer-attributify-jsx
 bun add -D @unocss/transformer-attributify-jsx
 ```
 
+```bash [vlt]
+vlt install -D @unocss/transformer-attributify-jsx
+```
+
 :::
 
 ```ts{11} [uno.config.ts]

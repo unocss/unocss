@@ -30,6 +30,10 @@ npm install -D @unocss/preset-rem-to-px
 bun add -D @unocss/preset-rem-to-px
 ```
 
+```bash [vlt]
+vlt install -D @unocss/preset-rem-to-px
+```
+
 :::
 
 ```ts [uno.config.ts]

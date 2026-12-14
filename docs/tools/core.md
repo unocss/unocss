@@ -27,6 +27,10 @@ npm install -D @unocss/core
 bun add -D @unocss/core
 ```
 
+```bash [vlt]
+vlt install -D @unocss/core
+```
+
 :::
 
 ## Usage

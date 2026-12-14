@@ -36,6 +36,10 @@ npm install -D @unocss/webpack
 bun add -D @unocss/webpack
 ```
 
+```bash [vlt]
+vlt install -D @unocss/webpack
+```
+
 :::
 
 From UnoCSS version `v0.59.0`, UnoCSS has been moved to ESM-only, you need to load your configuration via dynamic import:

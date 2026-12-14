@@ -27,6 +27,10 @@ npm install -D @unocss/extractor-mdc
 bun add -D @unocss/extractor-mdc
 ```
 
+```bash [vlt]
+vlt install -D @unocss/extractor-mdc
+```
+
 :::
 
 ```ts [uno.config.ts]

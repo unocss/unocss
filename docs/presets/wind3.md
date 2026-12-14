@@ -34,6 +34,10 @@ npm install -D @unocss/preset-wind3
 bun add -D @unocss/preset-wind3
 ```
 
+```bash [vlt]
+vlt install -D @unocss/preset-wind3
+```
+
 :::
 
 ```ts [uno.config.ts]

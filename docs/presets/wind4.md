@@ -34,6 +34,10 @@ npm install -D @unocss/preset-wind4
 bun add -D @unocss/preset-wind4
 ```
 
+```bash [vlt]
+vlt install -D @unocss/preset-wind4
+```
+
 :::
 
 ```ts twoslash [uno.config.ts]

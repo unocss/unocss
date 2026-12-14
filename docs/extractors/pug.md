@@ -27,6 +27,10 @@ npm install -D @unocss/extractor-pug
 bun add -D @unocss/extractor-pug
 ```
 
+```bash [vlt]
+vlt install -D @unocss/extractor-pug
+```
+
 :::
 
 ```ts [uno.config.ts]

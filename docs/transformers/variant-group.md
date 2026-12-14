@@ -27,6 +27,10 @@ npm install -D @unocss/transformer-variant-group
 bun add -D @unocss/transformer-variant-group
 ```
 
+```bash [vlt]
+vlt install -D @unocss/transformer-variant-group
+```
+
 :::
 
 ```ts [uno.config.ts]

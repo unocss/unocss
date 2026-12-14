@@ -27,6 +27,10 @@ npm install -D @unocss/eslint-config
 bun add -D @unocss/eslint-config
 ```
 
+```bash [vlt]
+vlt install -D @unocss/eslint-config
+```
+
 :::
 
 In [Flat Config Style](https://eslint.org/docs/latest/use/configure/configuration-files-new):
@@ -153,6 +157,10 @@ npm install -D oxlint @unocss/eslint-plugin
 
 ```bash [bun]
 bun add -D oxlint @unocss/eslint-plugin
+```
+
+```bash [vlt]
+vlt install -D oxlint @unocss/eslint-plugin
 ```
 
 :::

@@ -30,6 +30,10 @@ npm install -D @unocss/preset-mini
 bun add -D @unocss/preset-mini
 ```
 
+```bash [vlt]
+vlt install -D @unocss/preset-mini
+```
+
 :::
 
 ```ts [uno.config.ts]

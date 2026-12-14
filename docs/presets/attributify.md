@@ -30,6 +30,10 @@ npm install -D @unocss/preset-attributify
 bun add -D @unocss/preset-attributify
 ```
 
+```bash [vlt]
+vlt install -D @unocss/preset-attributify
+```
+
 :::
 
 ```ts [uno.config.ts]

@@ -29,6 +29,10 @@ npm install -D unocss @unocss/postcss @unocss/reset
 bun add -D unocss @unocss/postcss @unocss/reset
 ```
 
+```bash [vlt]
+vlt install -D unocss @unocss/postcss @unocss/reset
+```
+
 :::
 
 ### Configuration

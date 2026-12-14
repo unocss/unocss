@@ -28,6 +28,10 @@ npm install -D @unocss/transformer-directives
 bun add -D @unocss/transformer-directives
 ```
 
+```bash [vlt]
+vlt install -D @unocss/transformer-directives
+```
+
 :::
 
 ```ts [uno.config.ts]

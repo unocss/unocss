@@ -30,6 +30,10 @@ npm install -D @unocss/preset-tagify
 bun add -D @unocss/preset-tagify
 ```
 
+```bash [vlt]
+vlt install -D @unocss/preset-tagify
+```
+
 :::
 
 ```ts [uno.config.ts]

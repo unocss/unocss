@@ -30,6 +30,10 @@ npm install @unocss/reset
 bun add @unocss/reset
 ```
 
+```bash [vlt]
+vlt install @unocss/reset
+```
+
 :::
 
 ## Usage

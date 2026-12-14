@@ -28,6 +28,10 @@ npm install -D unocss rollup
 bun add -D unocss rollup
 ```
 
+```bash [vlt]
+vlt install -D unocss rollup
+```
+
 :::
 
 Replace `rollup` with `rolldown` when you use Rolldown.

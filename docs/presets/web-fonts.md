@@ -32,6 +32,10 @@ npm install -D @unocss/preset-web-fonts
 bun add -D @unocss/preset-web-fonts
 ```
 
+```bash [vlt]
+vlt install -D @unocss/preset-web-fonts
+```
+
 :::
 
 ```ts [uno.config.ts]

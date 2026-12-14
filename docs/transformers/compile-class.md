@@ -30,6 +30,10 @@ npm install -D @unocss/transformer-compile-class
 bun add -D @unocss/transformer-compile-class
 ```
 
+```bash [vlt]
+vlt install -D @unocss/transformer-compile-class
+```
+
 :::
 
 ```ts [uno.config.ts]

@@ -194,6 +194,10 @@ npm install -D unocss @unocss/svelte-scoped
 bun add -D unocss @unocss/svelte-scoped
 ```
 
+```bash [vlt]
+vlt install -D unocss @unocss/svelte-scoped
+```
+
 :::
 
 #### Add plugin
@@ -261,6 +265,10 @@ npm install -D unocss @unocss/svelte-scoped
 
 ```bash [bun]
 bun add -D unocss @unocss/svelte-scoped
+```
+
+```bash [vlt]
+vlt install -D unocss @unocss/svelte-scoped
 ```
 
 :::

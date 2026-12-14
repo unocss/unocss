@@ -33,6 +33,10 @@ npm install -D unocss @unocss/postcss
 bun add -D unocss @unocss/postcss
 ```
 
+```bash [vlt]
+vlt install -D unocss @unocss/postcss
+```
+
 :::
 
 ```ts [postcss.config.mjs]

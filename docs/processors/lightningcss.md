@@ -30,6 +30,10 @@ npm install -D @unocss/processor-lightningcss
 bun add -D @unocss/processor-lightningcss
 ```
 
+```bash [vlt]
+vlt install -D @unocss/processor-lightningcss
+```
+
 :::
 
 ## Usage

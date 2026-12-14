@@ -35,6 +35,10 @@ npm install -D unocss
 bun add -D unocss
 ```
 
+```bash [vlt]
+vlt install -D unocss
+```
+
 :::
 
 You can also install the standalone package:
@@ -55,6 +59,10 @@ npm install -D @unocss/cli
 
 ```bash [bun]
 bun add -D @unocss/cli
+```
+
+```bash [vlt]
+vlt install -D @unocss/cli
 ```
 
 :::

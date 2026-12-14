@@ -49,6 +49,10 @@ npm install -D @unocss/extractor-svelte
 bun add -D @unocss/extractor-svelte
 ```
 
+```bash [vlt]
+vlt install -D @unocss/extractor-svelte
+```
+
 :::
 
 ```ts [uno.config.ts]

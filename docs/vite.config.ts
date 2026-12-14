@@ -29,6 +29,10 @@ export default defineConfig({
     groupIconVitePlugin({
       customIcon: {
         postcss: 'vscode-icons:file-type-postcss',
+        vlt: {
+          light: 'vscode-icons:file-type-light-vlt',
+          dark: 'vscode-icons:file-type-vlt',
+        },
       },
     }),
   ],

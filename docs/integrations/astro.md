@@ -27,6 +27,10 @@ npm install -D unocss @unocss/astro
 bun add -D unocss @unocss/astro
 ```
 
+```bash [vlt]
+vlt install -D unocss @unocss/astro
+```
+
 :::
 
 ```ts [astro.config.ts]
@@ -72,6 +76,10 @@ npm install -D @unocss/reset
 bun add -D @unocss/reset
 ```
 
+```bash [vlt]
+vlt install -D @unocss/reset
+```
+
 :::
 
 And update your `astro.config.ts`:
@@ -109,6 +117,10 @@ npm install -D @unocss/astro
 
 ```bash [bun]
 bun add -D @unocss/astro
+```
+
+```bash [vlt]
+vlt install -D @unocss/astro
 ```
 
 :::

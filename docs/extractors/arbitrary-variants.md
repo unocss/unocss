@@ -34,6 +34,10 @@ npm install -D @unocss/extractor-arbitrary-variants
 bun add -D @unocss/extractor-arbitrary-variants
 ```
 
+```bash [vlt]
+vlt install -D @unocss/extractor-arbitrary-variants
+```
+
 :::
 
 ```ts [uno.config.ts]
