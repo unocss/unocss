@@ -1549,6 +1549,28 @@ describe('preset-wind4', () => {
     `)
   })
 
+  it('inline and block screen sizes follow the writing mode axes', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4({
+          preflights: { reset: false, theme: false, property: false },
+        }),
+      ],
+    })
+
+    const { css } = await uno.generate(
+      'inline-screen min-inline-screen max-inline-screen block-screen min-block-screen max-block-screen',
+      { preflights: false },
+    )
+
+    expect(css).toContain('.inline-screen{inline-size:100vw;}')
+    expect(css).toContain('.min-inline-screen{min-inline-size:100vw;}')
+    expect(css).toContain('.max-inline-screen{max-inline-size:100vw;}')
+    expect(css).toContain('.block-screen{block-size:100vh;}')
+    expect(css).toContain('.min-block-screen{min-block-size:100vh;}')
+    expect(css).toContain('.max-block-screen{max-block-size:100vh;}')
+  })
+
   it('resolves lh and numeric flex through the shared value handlers', async () => {
     const uno = await createGenerator({
       presets: [
