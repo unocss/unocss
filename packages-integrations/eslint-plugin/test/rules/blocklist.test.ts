@@ -40,6 +40,29 @@ run({
       ],
     },
     {
+      code: html`
+        <template>
+          <Transition enter-active-class="border" move-class="bg-red-500"></Transition>
+        </template>
+      `,
+      errors: [
+        {
+          messageId: 'in-blocklist',
+          data: {
+            name: 'border',
+            reason: '',
+          },
+        },
+        {
+          messageId: 'in-blocklist',
+          data: {
+            name: 'bg-red-500',
+            reason: ': Use bg-red-600 instead',
+          },
+        },
+      ],
+    },
+    {
       description: 'with message',
       code: html`
         <template>

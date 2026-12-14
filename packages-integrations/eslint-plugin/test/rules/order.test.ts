@@ -74,6 +74,26 @@ run({
         },
       ],
     },
+    {
+      code: html`
+        <template>
+          <Transition enter-active-class="mx1 m1 mr-1" leave-to-class="mr-1 m1">
+            <div />
+          </Transition>
+        </template>
+      `,
+      output: output => expect(output).toMatchInlineSnapshot(`
+        "<template>
+          <Transition enter-active-class="m1 mx1 mr-1" leave-to-class="m1 mr-1">
+            <div />
+          </Transition>
+        </template>"
+      `),
+      errors: [
+        { messageId: 'invalid-order' },
+        { messageId: 'invalid-order' },
+      ],
+    },
   ],
 })
 
@@ -329,6 +349,17 @@ run({
       output: output => expect(output).toMatchInlineSnapshot(`
        "<div className={\`m1 mx1 mr-1 \${more}\`}></div>"
       `),
+      errors: [
+        {
+          messageId: 'invalid-order',
+        },
+      ],
+    },
+    {
+      code: html`
+        <Transition enter-active-class="mx1 m1 mr-1" />
+      `,
+      output: output => expect(output).toMatchInlineSnapshot(`"<Transition enter-active-class="m1 mx1 mr-1" />"`),
       errors: [
         {
           messageId: 'invalid-order',
