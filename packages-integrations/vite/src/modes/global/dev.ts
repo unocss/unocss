@@ -1,5 +1,5 @@
 import type { GenerateResult, UnocssPluginContext } from '@unocss/core'
-import type { Plugin, Update, ViteDevServer } from 'vite'
+import type { DevEnvironment, Plugin, Update, ViteDevServer } from 'vite'
 import type { VitePluginConfig } from '../../types'
 import process from 'node:process'
 import MagicString from 'magic-string'
@@ -20,20 +20,33 @@ const HASH_LENGTH = 6
  * Vite 5 checks the `?inline` request URL against `server.fs.allow` instead and
  * answers a `\0` id with the SPA fallback, so there the id lives in the root.
  *
- * Node consumers (SSR, Vitest) resolve modules from disk: `/__uno.css` turns into
- * `file:///__uno.css`, a URL without a drive letter that `createRequire` rejects on
- * Windows (#5149), so there the id is anchored at the project root instead.
+ * Environments that evaluate modules in Node (SSR, Vitest) resolve them from disk:
+ * `/__uno.css` turns into `file:///__uno.css`, a URL without a drive letter that
+ * `createRequire` rejects on Windows (#5149), so there the id is anchored at the
+ * project root instead. The decision is made per environment, so a browser
+ * environment on the same server keeps the path id that round-trips (#5406).
  */
-function toServeId(id: string, vite5Root?: string, serverRoot?: string) {
+function toServeId(id: string, vite5Root?: string, nodeRoot?: string) {
   const { filename, query } = splitEntryId(id)
   const serveId = `/${filename}${query}`
-  if (serverRoot)
-    return `${serverRoot.replace(/\\/g, '/').replace(/\/$/, '')}${serveId}`
+  if (nodeRoot)
+    return `${nodeRoot.replace(/\\/g, '/').replace(/\/$/, '')}${serveId}`
   if (!isInlineId(serveId))
     return serveId
   return vite5Root
     ? `${vite5Root.replace(/\/$/, '')}${serveId}`
     : toViteVirtualId(serveId)
+}
+
+/**
+ * Whether an environment evaluates modules in Node instead of handing them to a browser.
+ *
+ * SSR environments (`consumer === 'server'`) run in Node, and Vitest runs `node` and
+ * `jsdom` tests through the module runner as well. Its `client` environment only skips
+ * the runner transform in browser mode, where the browser itself loads the modules.
+ */
+function isNodeEnvironment(environment: DevEnvironment) {
+  return environment.config.consumer === 'server' || environment.config.dev.moduleRunnerTransform
 }
 
 function isInlineId(id: string) {
@@ -53,9 +66,8 @@ export function GlobalModeDevPlugin(ctx: UnocssPluginContext): Plugin[] {
   // reports the hash it runs and the importers reload when the CSS moves on.
   const inlineClientHash = new Map<string, string>()
   let root = process.cwd()
-  // Vitest and SSR load modules through a Node runner, where the served id has to
-  // map to a file URL that `createRequire` accepts (#5149).
-  let nodeConsumer = false
+  // Vitest injects its own `test` config into the resolved object
+  let hasTestConfig = false
   let lastServedTime = Date.now()
   let resolved = false
   let resolvedWarnTimer: TimeoutTimer
@@ -214,9 +226,7 @@ export function GlobalModeDevPlugin(ctx: UnocssPluginContext): Plugin[] {
       },
       configResolved(config) {
         root = config.root
-        // Vitest injects its own `test` config into the resolved object, and an SSR
-        // environment is served by Node as well; the browser keeps the path id.
-        nodeConsumer = 'test' in config || config.consumer === 'server'
+        hasTestConfig = 'test' in config
       },
       buildStart() {
         // warm up for preflights
@@ -248,7 +258,11 @@ export function GlobalModeDevPlugin(ctx: UnocssPluginContext): Plugin[] {
         if (entry) {
           resolved = true
           clearWarnTimer()
-          const serveId = toServeId(entry, this.environment ? undefined : root, nodeConsumer ? root : undefined)
+          // Vite 5 has no per-environment context and no environments API: there the
+          // single environment stays on the path id unless Vitest is the one loading.
+          const environment = this.environment
+          const nodeConsumer = environment ? isNodeEnvironment(environment) : hasTestConfig
+          const serveId = toServeId(entry, environment ? undefined : root, nodeConsumer ? root : undefined)
           entries.add(serveId)
           return serveId
         }
