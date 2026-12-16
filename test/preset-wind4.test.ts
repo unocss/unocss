@@ -2167,7 +2167,7 @@ describe('tailwind v4 static values', () => {
     expect(css).toContain(`.${escapeSelector(utility)}{${declaration}}`)
   })
 })
-    
+
 describe('custom property values', () => {
   it.each([
     ['transition-[var(--props)]', 'transition-property:var(--props);'],
