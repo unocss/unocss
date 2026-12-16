@@ -2541,3 +2541,20 @@ describe('list-style-type', () => {
     expect(css).toContain(`.${escapeSelector(utility)}{${declaration}}`)
   })
 })
+
+describe('mask radial', () => {
+  it.each([
+    ['mask-circle', '--un-mask-radial-shape:circle;'],
+    ['mask-ellipse', '--un-mask-radial-shape:ellipse;'],
+    ['mask-radial-at-[25%_75%]', '--un-mask-radial-position:25% 75%;'],
+    ['mask-radial-at-(--pos)', '--un-mask-radial-position:var(--pos);'],
+  ])('supports %s', async (utility, declaration) => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+    const { css } = await uno.generate(utility, { preflights: false })
+    expect(css).toContain(`.${escapeSelector(utility)}{${declaration}}`)
+  })
+})
