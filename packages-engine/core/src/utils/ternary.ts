@@ -21,6 +21,13 @@ const BINARY_KEYWORDS = new Set([
   'satisfies',
 ])
 
+const TYPE_PREFIX_KEYWORDS = new Set([
+  'infer',
+  'keyof',
+  'readonly',
+  'unique',
+])
+
 interface ExprFrame {
   kind: 'root' | '(' | '[' | '{' | 'template' | 'attr' | 'tag-expr'
   attrQuote?: string
@@ -39,6 +46,17 @@ function isDigit(code: number): boolean {
 
 function isIdentPart(code: number): boolean {
   return isAsciiAlpha(code) || isDigit(code) || code === 95 || code === 36 // _ or $
+}
+
+function canStartTypeOperand(code: number): boolean {
+  return isIdentPart(code)
+    || code >= 128
+    || code === 40 // (
+    || code === 91 // [
+    || code === 123 // {
+    || code === 39 // '
+    || code === 34 // "
+    || code === 96 // `
 }
 
 function isWhitespace(code: number): boolean {
@@ -480,12 +498,11 @@ export function findTernaryColons(source: string): Set<number> {
       continue
     }
 
-    // Template literals
+    // Template literals (including tagged templates such as `` tag`x` ``, which attach to
+    // the preceding operand without ending an open ternary consequent)
     if (ch === '`') {
       afterTagClose = false
       frame.afterDot = false
-      if (!frame.expectOperand)
-        frame.ternaryDepth = 0
       i = scanTemplateQuasi(i + 1)
       continue
     }
@@ -708,8 +725,18 @@ export function findTernaryColons(source: string): Set<number> {
       const word = source.slice(wordStart, i)
       lastWord = word
       if (frame.expectOperand) {
-        if (!PREFIX_KEYWORDS.has(word))
+        if (TYPE_PREFIX_KEYWORDS.has(word)) {
+          let p = i
+          while (p < len && isWhitespace(source.charCodeAt(p)))
+            p++
+          if (p < len && canStartTypeOperand(source.charCodeAt(p)))
+            i = p
+          else
+            frame.expectOperand = false
+        }
+        else if (!PREFIX_KEYWORDS.has(word)) {
           frame.expectOperand = false
+        }
       }
       else if (BINARY_KEYWORDS.has(word)) {
         frame.expectOperand = true
