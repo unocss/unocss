@@ -5,7 +5,11 @@ import { defineProperty, generateThemeVariable, globalKeywords, h, makeGlobalSta
 function resolveTransitionProperty(prop: string, theme: Theme): string | undefined {
   let p: string | undefined
 
-  if (h.cssvar(prop) != null) {
+  const bracket = h.bracket(prop, theme)
+  if (bracket?.startsWith('var(')) {
+    p = bracket
+  }
+  else if (h.cssvar(prop) != null) {
     p = h.cssvar(prop)
   }
   else {

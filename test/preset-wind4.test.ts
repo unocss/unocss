@@ -2156,3 +2156,16 @@ describe('line-clamp', () => {
     expect(css).toContain(`.${escapeSelector(utility)}{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:${value};}`)
   })
 })
+
+describe('custom property values', () => {
+  it.each([
+    ['transition-[var(--props)]', 'transition-property:var(--props);'],
+    ['transition-(--props)', 'transition-property:var(--props);'],
+    ['will-change-[var(--hint)]', 'will-change:var(--hint);'],
+    ['will-change-(--hint)', 'will-change:var(--hint);'],
+  ])('supports %s', async (utility, declaration) => {
+    const uno = await createGenerator({ presets: [presetWind4()] })
+    const { css } = await uno.generate(utility, { preflights: false })
+    expect(css).toContain(declaration)
+  })
+})
