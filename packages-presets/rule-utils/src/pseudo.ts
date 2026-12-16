@@ -30,6 +30,7 @@ export const PseudoClasses: Record<string, string> = Object.fromEntries([
   'visited',
   'target',
   ['open', ':is([open],:popover-open,:open)'],
+  ['inert', ':is([inert],[inert] *)'],
 
   // forms
   'default',
