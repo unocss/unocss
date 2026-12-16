@@ -2157,6 +2157,17 @@ describe('line-clamp', () => {
   })
 })
 
+describe('tailwind v4 static values', () => {
+  it.each([
+    ['perspective-none', 'perspective:none;'],
+    ['mix-blend-plus-darker', 'mix-blend-mode:plus-darker;'],
+  ])('supports %s', async (utility, declaration) => {
+    const uno = await createGenerator({ presets: [presetWind4()] })
+    const { css } = await uno.generate(utility, { preflights: false })
+    expect(css).toContain(`.${escapeSelector(utility)}{${declaration}}`)
+  })
+})
+    
 describe('custom property values', () => {
   it.each([
     ['transition-[var(--props)]', 'transition-property:var(--props);'],
@@ -2167,5 +2178,4 @@ describe('custom property values', () => {
     const uno = await createGenerator({ presets: [presetWind4()] })
     const { css } = await uno.generate(utility, { preflights: false })
     expect(css).toContain(declaration)
-  })
 })
