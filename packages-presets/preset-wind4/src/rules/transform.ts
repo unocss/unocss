@@ -54,6 +54,9 @@ export const transforms: Rule<Theme>[] = [
       trackTheme(theme, `perspective`, s)
       v = generateThemeVariable('perspective', s)
     }
+    else if (s === 'none') {
+      v = 'none'
+    }
     else {
       v = h.bracket.cssvar.px.numberWithUnit(s, theme)
     }
