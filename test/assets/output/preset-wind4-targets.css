@@ -775,6 +775,7 @@
 .op-10{opacity:10%;}
 .opacity-\$opa{opacity:var(--opa);}
 .opacity-0{opacity:0%;}
+.inert\:opacity-25:is([inert],[inert] *){opacity:25%;}
 .disabled\:op50:disabled{opacity:50%;}
 .color-scheme-dark,
 .scheme-dark{color-scheme:dark;}
@@ -1881,9 +1882,6 @@ unocss .scope-\[unocss\]\:block{display:block;}
 }
 .in-not-data-\[state\=closed\]\:border-5{
 :where(*:not([data-state=closed])) &{border-width:5px;}
-}
-.inert\:opacity-25{
-&:is([inert],[inert] *){opacity:25%;}
 }
 .parent-aria-\[level\=\"3\"\]\/named\:font-21{
 :where(*[aria-level="3"] > &){--un-font-weight:21;font-weight:21;}
