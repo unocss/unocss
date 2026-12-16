@@ -195,4 +195,38 @@ describe('transformer-variant-group', () => {
       }
     `)
   })
+
+  it('ignores minified ternaries in script and vue bindings while expanding variant groups (#4388)', async () => {
+    const code = [
+      '<script setup lang="ts">',
+      'const result = cond ? successMsg:(errorMsg)',
+      'let time = 0',
+      'time=time?time:(new Date).getTime()',
+      '</script>',
+      '<template>',
+      '  <div title="Are you sure?" class="hover:(text-red bg-blue)" />',
+      '  <div :class="type === \'primary\' ? primary:(fallback)" />',
+      '  <div :class="[cond ? active:(fallback), \'focus:(p-2 m-2)\']" />',
+      '</template>',
+    ].join('\n')
+    const result = await transform(code)
+    expect(result.transformed).toBe([
+      '<script setup lang="ts">',
+      'const result = cond ? successMsg:(errorMsg)',
+      'let time = 0',
+      'time=time?time:(new Date).getTime()',
+      '</script>',
+      '<template>',
+      '  <div title="Are you sure?" class="hover:text-red hover:bg-blue" />',
+      '  <div :class="type === \'primary\' ? primary:(fallback)" />',
+      '  <div :class="[cond ? active:(fallback), \'focus:p-2 focus:m-2\']" />',
+      '</template>',
+    ].join('\n'))
+    expect(result.annotations?.map(a => a.className)).toEqual([
+      'hover:text-red',
+      'hover:bg-blue',
+      'focus:p-2',
+      'focus:m-2',
+    ])
+  })
 })

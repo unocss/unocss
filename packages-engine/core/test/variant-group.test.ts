@@ -183,6 +183,121 @@ describe('variant-group', () => {
     expect(expand('foo-(--bar)')).toEqual('foo---bar')
     expect(expand('hover:(foo-(--bar) text-red)')).toEqual('hover:foo---bar hover:text-red')
   })
+
+  it.each(Object.entries(expanders))('ignores minified ternary operators (#4388) (%s)', (_, expand) => {
+    const unchanged = [
+      'const result = cond ? successMsg:(errorMsg)',
+      'time=time?time:(new Date).getTime()',
+      'a?b:(c)',
+      'a?1:(2)',
+      'a?.5:(b)',
+      'a?.b?c:(d)',
+      'a?.(x) ? b:(c)',
+      'a?.[0] ? b:(c)',
+      'a?b.c:(d)',
+      'a?b.delete:(d)',
+      'a?b[0]:(d)',
+      'a?b[i]:(d)',
+      'a?!b:(c)',
+      'a?-b:(c)',
+      'a?+b:(c)',
+      'a?~b:(c)',
+      'a?b++:(c)',
+      'a?b!:(c)',
+      'a?b+c:(d)',
+      'a?b<c:(d)',
+      'a?b&&c:(d)',
+      'a?b??c:(d)',
+      'a ? new Foo:(bar)',
+      'a ? typeof x:(y)',
+      'a ? await x:(y)',
+      'a ? x instanceof Foo:(bar)',
+      'a ? x as Foo:(bar)',
+      'return a?b:(c)',
+      'a?b?c:d:(e)',
+      'a?b:(c?d:(e))',
+      'a?b:c?d:(e)',
+      'a === \'x\' ? b:(c)',
+      'a === "x" ? b:(c)',
+      'cond ? `a$' + '{x}` + bar:(baz)',
+      '/a?b/.test(x) ? c:(d)',
+      'a / b ? c:(d)',
+      'a < b && c > d ? e:(f)',
+      'cond\n  ? successMsg:(errorMsg)',
+      // Vue / JSX / mustache dynamic bindings
+      '<div :class="type === \'primary\' ? primary:(fallback)" />',
+      '<div :class=\'type === "primary" ? primary:(fallback)\' />',
+      '<div :class="cond ? \'a\' + foo:(bar)" />',
+      '<div :class="cond ? activeClass:(fallbackClass)" />',
+      '<div v-bind:class="a < b ? c:(d)" />',
+      '<div :class="a > b ? c:(d)" />',
+      '<div @click="ok ? run:(noop)" />',
+      '<div @click.prevent="ok ? run:(noop)" />',
+      '<div :[attr]="cond ? a:(b)" />',
+      '<p>Don\'t worry?</p><div :class="type === \'primary\' ? primary:(fallback)" />',
+      '<a href=https://example.com?a=1 :class="cond ? x:(y)" />',
+      '<p>Click here\n  <span\n    :class="cond ? a:(b)"\n  >x</span></p>',
+      'function f(){return\'foo`bar\'} const z = cond ? a:(b)',
+      'function f(){return\'a"b\'} const z = cond ? x:(y)',
+      'import x from\'a"b\'; const z = cond ? a:(b)',
+      'export default\'a"b\'; const z = cond ? a:(b)',
+      'const x = a as Foo<Bar | Baz> ? b:(c)',
+      'const x = a as Foo<Bar<Baz>> ? b:(c)',
+      'const x = cond ? a as Foo<Bar | Baz>:(c)',
+      'const x = cond ? a as Foo<Bar<Baz>>:(c)',
+      '<div>hello <span :class="type === \'primary\' ? primary:(fallback)" /></div>',
+      '<div>{{ cond ? yes:(no) }}</div>',
+      '<div className={cond ? active:(fallback)} />',
+    ]
+    for (const input of unchanged)
+      expect(expand(input), input).toBe(input)
+  })
+
+  it.each(Object.entries(expanders))('preserves variant-group expansion alongside ternaries and static attributes (#4388) (%s)', (_, expand) => {
+    const cases: [string, string][] = [
+      ['a?b hover:(p-1 p-2)', 'a?b hover:p-1 hover:p-2'],
+      ['<sm:hover:(p-1 p-2) a?b:(c)', '<sm:hover:p-1 <sm:hover:p-2 a?b:(c)'],
+      ['const r = /a?b/; const s = \'hover:(p-1 p-2)\'', 'const r = /a?b/; const s = \'hover:p-1 hover:p-2\''],
+      ['const s = cond ? \'hover:(text-red bg-blue)\' : \'focus:(p-2)\'', 'const s = cond ? \'hover:text-red hover:bg-blue\' : \'focus:p-2\''],
+      ['const s = `hover:(text-red) $' + '{cond ? active:(fallback)}`', 'const s = `hover:text-red $' + '{cond ? active:(fallback)}`'],
+      // Static HTML attributes with `?` must never suppress variant groups
+      ['<div title="Are you sure?" class="hover:(text-red bg-blue)" />', '<div title="Are you sure?" class="hover:text-red hover:bg-blue" />'],
+      ['<a href="https://example.com?id=1" class="hover:(text-red bg-blue)" />', '<a href="https://example.com?id=1" class="hover:text-red hover:bg-blue" />'],
+      ['<div class="foo ? hover:(p-1 p-2)" />', '<div class="foo ? hover:p-1 hover:p-2" />'],
+      ['<div class="a?b -hover:(p-1 p-2)" />', '<div class="a?b -hover:p-1 -hover:p-2" />'],
+      ['<div class="bg-[url(?v=1)] hover:(p-1 p-2)" />', '<div class="bg-[url(?v=1)] hover:p-1 hover:p-2" />'],
+      ['<!-- Is this needed? -->\n<div class="hover:(p-1 p-2)" />', '<!-- Is this needed? -->\n<div class="hover:p-1 hover:p-2" />'],
+      ['<p>Are you sure?</p><div class="hover:(p-1 p-2)" />', '<p>Are you sure?</p><div class="hover:p-1 hover:p-2" />'],
+      // Mixed Vue bindings & JSX expressions with variant groups
+      ['<div :class="[cond ? active:(fallback), \'hover:(text-red bg-blue)\']" />', '<div :class="[cond ? active:(fallback), \'hover:text-red hover:bg-blue\']" />'],
+      ['<div :class="{ \'hover:(text-red)\': isActive, active: cond ? a:(b) }" />', '<div :class="{ \'hover:text-red\': isActive, active: cond ? a:(b) }" />'],
+      ['<div :class="cond ? \'hover:(text-red)\' : (fallback)" />', '<div :class="cond ? \'hover:text-red\' : (fallback)" />'],
+      ['<div :class="`hover:(text-red) $' + '{cond ? active:(fallback)}`" />', '<div :class="`hover:text-red $' + '{cond ? active:(fallback)}`" />'],
+      ['<div className={cond ? active:(fallback)} class="a?b hover:(p-1 p-2)" />', '<div className={cond ? active:(fallback)} class="a?b hover:p-1 hover:p-2" />'],
+    ]
+    for (const [input, expected] of cases)
+      expect(expand(input), input).toBe(expected)
+  })
+
+  it('does not mark MagicString changed for standalone minified ternaries', () => {
+    const s = new MagicString('time=time?time:(new Date).getTime()')
+    const result = parseVariantGroup(s)
+    expect(s.hasChanged()).toBe(false)
+    expect(result.groupsByOffset.size).toBe(0)
+  })
+
+  it('scans large single-line minified inputs in linear time', () => {
+    const chunk = 'a==="x"?b:(c);'
+    const small = chunk.repeat(400)
+    const large = chunk.repeat(4000)
+    // Warm up JIT
+    expandVariantGroup(small)
+    const t0 = performance.now()
+    const expanded = expandVariantGroup(large)
+    const elapsed = performance.now() - t0
+    expect(expanded === large).toBe(true)
+    expect(elapsed).toBeLessThan(500)
+  })
 })
 
 describe('collapse-variant-group', () => {
