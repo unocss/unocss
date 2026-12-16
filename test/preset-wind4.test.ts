@@ -2178,4 +2178,5 @@ describe('custom property values', () => {
     const uno = await createGenerator({ presets: [presetWind4()] })
     const { css } = await uno.generate(utility, { preflights: false })
     expect(css).toContain(declaration)
+  })
 })
