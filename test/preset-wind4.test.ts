@@ -2144,3 +2144,15 @@ describe('custom separators', () => {
     expect(css).toContain('.placeholder-red-500::placeholder{')
   })
 })
+
+describe('line-clamp', () => {
+  it.each([
+    ['line-clamp-[7]', '7'],
+    ['line-clamp-(--lines)', 'var(--lines)'],
+    ['line-clamp-$lines', 'var(--lines)'],
+  ])('supports arbitrary value %s', async (utility, value) => {
+    const uno = await createGenerator({ presets: [presetWind4()] })
+    const { css } = await uno.generate(utility, { preflights: false })
+    expect(css).toContain(`.${escapeSelector(utility)}{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:${value};}`)
+  })
+})
