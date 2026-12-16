@@ -2524,3 +2524,20 @@ describe('transform arbitrary values', () => {
     expect(css).toContain(`.${escapeSelector('transform-gpu')}{transform:translateZ(0) var(--un-rotate-x) var(--un-rotate-y) var(--un-rotate-z) var(--un-skew-x) var(--un-skew-y);}`)
   })
 })
+
+describe('list-style-type', () => {
+  it.each([
+    ['list-[upper-roman]', 'list-style-type:upper-roman;'],
+    ['list-(--marker)', 'list-style-type:var(--marker);'],
+    ['list-$marker', 'list-style-type:var(--marker);'],
+    ['list-[upper-roman]-inside', 'list-style-position:inside;list-style-type:upper-roman;'],
+  ])('supports arbitrary value %s', async (utility, declaration) => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+    const { css } = await uno.generate(utility, { preflights: false })
+    expect(css).toContain(`.${escapeSelector(utility)}{${declaration}}`)
+  })
+})
