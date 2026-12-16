@@ -1,5 +1,5 @@
 import type { GenerateResult, UnocssPluginContext } from '@unocss/core'
-import type { DevEnvironment, Plugin, Update, ViteDevServer } from 'vite'
+import type { Environment, Plugin, Update, ViteDevServer } from 'vite'
 import type { VitePluginConfig } from '../../types'
 import process from 'node:process'
 import MagicString from 'magic-string'
@@ -45,7 +45,7 @@ function toServeId(id: string, vite5Root?: string, nodeRoot?: string) {
  * `jsdom` tests through the module runner as well. Its `client` environment only skips
  * the runner transform in browser mode, where the browser itself loads the modules.
  */
-function isNodeEnvironment(environment: DevEnvironment) {
+function isNodeEnvironment(environment: Environment) {
   return environment.config.consumer === 'server' || environment.config.dev.moduleRunnerTransform
 }
 
