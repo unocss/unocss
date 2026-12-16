@@ -202,7 +202,7 @@ catalogs:
   vite:
     '@vitejs/plugin-legacy': ^8.2.4
     '@vitejs/plugin-vue': ^6.1.1
-    vite: ^8.4.1
+    vite: ^8.4.2
     vite-plugin-inspect: ^12.1.0
     vite-plugin-pages: ^0.33.3
     vite-plugin-windicss: ^1.9.4
