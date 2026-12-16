@@ -68,7 +68,7 @@ export const appearance: Rule<Theme>[] = [
 function willChangeProperty(prop: string, theme?: Theme): string | undefined {
   const v = h.bracket(prop, theme)
 
-  if (v && h.properties(v)) {
+  if (v && (h.properties(v) || v.startsWith('var('))) {
     return v
   }
 
