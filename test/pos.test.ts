@@ -115,6 +115,35 @@ describe('matched-positions', async () => {
       `)
   })
 
+  it('highlights CSS directives with strict attributify without scanning unrelated strings', async () => {
+    const uno = await createGenerator({
+      presets: [presetAttributify({ strict: true }), presetWind3()],
+      transformers: [cssDirectives()],
+    })
+    const code = `<div class="grid" flex></div>
+<script>const value = "h-screen"</script>
+<style>.btn { @apply grid h-screen unknown-utility; --uno: "p-4 flex"; }</style>`
+
+    const positions = await match(uno, code, 'index.astro')
+    expect(positions.map(([start, end, name]) => [start, code.slice(start, end), name])).toEqual([
+      [code.indexOf('grid'), 'grid', 'grid'],
+      [code.indexOf('flex'), 'flex', 'flex'],
+      [code.lastIndexOf('grid'), 'grid', 'grid'],
+      [code.lastIndexOf('h-screen'), 'h-screen', 'h-screen'],
+      [code.indexOf('p-4'), 'p-4', 'p-4'],
+      [code.lastIndexOf('flex'), 'flex', 'flex'],
+    ])
+  })
+
+  it('respects disabled apply variables with strict attributify', async () => {
+    const uno = await createGenerator({
+      presets: [presetAttributify({ strict: true }), presetWind3()],
+      transformers: [cssDirectives({ applyVariable: false })],
+    })
+
+    expect(await match(uno, '.btn { --uno: p-4; }', 'style.css')).toEqual([])
+  })
+
   it('class-based', async () => {
     const uno = await createGenerator({
       presets: [
