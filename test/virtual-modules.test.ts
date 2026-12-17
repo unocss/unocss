@@ -49,12 +49,80 @@ describe('vite virtual module ids', () => {
     }
   })
 
-  it('keeps inline CSS virtual in every dev environment', async () => {
+  it('anchors the global CSS id at the project root for Node consumers', async () => {
+    const root = resolve(import.meta.dirname, 'fixtures/vite')
+    // Vitest runs `node` and `jsdom` tests through the module runner and marks the
+    // environments it transforms that way with `dev.moduleRunnerTransform`; such a
+    // runner turns the id into `file:///__uno.css`, which has no drive letter (#5149).
+    const server = await vite.createServer({
+      root,
+      configFile: false,
+      logLevel: 'error',
+      server: { middlewareMode: true, ws: false },
+      environments: { client: { dev: { moduleRunnerTransform: true } } },
+      plugins: [UnoCSS({ configFile: false, inspector: false, mode: 'global' })],
+    } as any)
+
+    try {
+      const expectedRoot = root.replace(/\\/g, '/')
+      expect((await server.pluginContainer.resolveId('uno.css'))?.id)
+        .toBe(`${expectedRoot}/__uno.css`)
+      expect((await server.pluginContainer.resolveId('uno:icons.css'))?.id)
+        .toBe(`${expectedRoot}/__uno_icons.css`)
+      // Inline requests keep their query and stay resolvable through a file path.
+      expect((await server.pluginContainer.resolveId('/__uno.css?inline'))?.id)
+        .toBe(`${expectedRoot}/__uno.css?inline`)
+
+      // Every environment the module runner serves takes the anchored id.
+      if (server.environments) {
+        for (const environment of Object.values(server.environments)) {
+          expect((await environment.pluginContainer.resolveId('uno.css'))?.id)
+            .toBe(`${expectedRoot}/__uno.css`)
+        }
+      }
+
+      // The anchored id still serves the generated CSS instead of an empty module.
+      const css = (await server.transformRequest(`${expectedRoot}/__uno.css`))?.code ?? ''
+      expect(css).toContain('__uno_hash_')
+    }
+    finally {
+      await server.close()
+    }
+  })
+
+  it('keeps the path id for a browser environment next to an SSR one', async () => {
+    const server = await createServer('global')
+
+    try {
+      // Vite 5 has a single environment, which is covered by the tests above.
+      if (!server.environments)
+        return
+      const expectedRoot = resolve(import.meta.dirname, 'fixtures/vite').replace(/\\/g, '/')
+
+      // Frameworks such as Nuxt run both environments on one dev server; the browser
+      // still has to receive `/__uno.css` for `<link>` urls to round-trip (#5406).
+      expect((await server.environments.client.pluginContainer.resolveId('uno.css'))?.id)
+        .toBe('/__uno.css')
+      expect((await server.environments.client.pluginContainer.resolveId('/__uno.css?inline'))?.id)
+        .toBe('\0/__uno.css?inline')
+
+      // The SSR environment loads modules in Node, so it takes the anchored id.
+      expect((await server.environments.ssr.pluginContainer.resolveId('uno.css'))?.id)
+        .toBe(`${expectedRoot}/__uno.css`)
+      expect((await server.environments.ssr.pluginContainer.resolveId('/__uno.css?inline'))?.id)
+        .toBe(`${expectedRoot}/__uno.css?inline`)
+    }
+    finally {
+      await server.close()
+    }
+  })
+
+  it('keeps inline CSS virtual in every browser environment', async () => {
     const server = await createServer('global')
 
     try {
       const environments = server.environments
-        ? Object.values(server.environments)
+        ? [server.environments.client]
         : [server]
       for (const environment of environments) {
         expect((await environment.pluginContainer.resolveId('/__uno.css?inline'))?.id)
