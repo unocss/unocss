@@ -32,6 +32,15 @@ interface VuePluginApi {
   }
 }
 
+// Exclude Vue SFC sub-requests (e.g. `App.vue?vue&type=script&setup=true&lang.ts`).
+// Because `filterSFC` inherits `@vitejs/plugin-vue`'s raw `include` pattern, an unanchored
+// regex like `/\.vue/` would otherwise match generated sub-modules and append `<style scoped>`
+// to non-SFC code. Uses the same pattern as `@vitejs/plugin-vue`:
+// https://github.com/vitejs/vite-plugin-vue/blob/6aed9613af3749ff58503c59fcd7802fcb52469b/packages/plugin-vue/src/index.ts#L387
+function isVueSubRequest(id: unknown): boolean {
+  return typeof id === 'string' && /[?&]vue\b/.test(id)
+}
+
 export function VueScopedPlugin(ctx: UnocssPluginContext): Plugin {
   // Set in `configResolved()`, which Vite calls before any transform.
   let filter: (id: unknown) => boolean = () => false
@@ -196,10 +205,9 @@ export function VueScopedPlugin(ctx: UnocssPluginContext): Plugin {
     },
     async configResolved(viteConfig: ResolvedConfig) {
       const { config } = await ctx.ready
-      const vueScopedConfig = (config as VitePluginConfig).vueScoped
       const vuePlugin = viteConfig.plugins.find(p => p.name === 'vite:vue')?.api as VuePluginApi | undefined
       isServe = viteConfig.command === 'serve'
-      styleOrder = vueScopedConfig?.styleOrder ?? 'after'
+      styleOrder = (config as VitePluginConfig).vueScoped?.styleOrder ?? 'after'
 
       // Preflight layers (CSS variables, reset, `@property`, ...) are global
       // by nature. Vue's scoped CSS transform would rewrite their selectors
@@ -217,12 +225,13 @@ export function VueScopedPlugin(ctx: UnocssPluginContext): Plugin {
             config.content?.pipeline?.exclude || defaultPipelineExclude,
             bases,
           )
-      filterSFC = createPipelineFilter(
-        vueScopedConfig?.include ?? vuePlugin?.include ?? vuePlugin?.options?.include ?? [/\.vue$/],
+      const matchesSFC = createPipelineFilter(
+        vuePlugin?.include ?? vuePlugin?.options?.include ?? [/\.vue$/],
         // No default exclude here because `filter` already applies `defaultPipelineExclude`.
-        vueScopedConfig?.exclude ?? vuePlugin?.exclude ?? vuePlugin?.options?.exclude ?? [],
+        vuePlugin?.exclude ?? vuePlugin?.options?.exclude ?? [],
         bases,
       )
+      filterSFC = id => !isVueSubRequest(id) && matchesSFC(id)
     },
     transformIndexHtml: {
       order: 'pre',
