@@ -20,6 +20,9 @@ export default createRule({
       {
         type: 'object',
         properties: {
+          sortByLine: {
+            type: 'boolean',
+          },
           unoFunctions: {
             type: 'array',
             items: { type: 'string' },
@@ -34,6 +37,7 @@ export default createRule({
     ],
     defaultOptions: [
       {
+        sortByLine: false,
         unoFunctions: ['clsx', 'classnames'],
         unoVariables: ['^cls', 'classNames?$'], // for example `clsButton = ''` or `buttonClassNames = {}`
       },
@@ -41,6 +45,7 @@ export default createRule({
   },
   create(context) {
     let {
+      sortByLine = false,
       unoFunctions = ['clsx', 'classnames'],
       unoVariables = ['^cls', 'classNames?$'],
     } = context.options[0] || {}
@@ -63,20 +68,49 @@ export default createRule({
       return current
     }
 
+    function isMultiline(input: string) {
+      return sortByLine && /[\r\n]/.test(input)
+    }
+
+    function sort(input: string, attribute?: string) {
+      const configPath = context.settings.unocss?.configPath
+      const sortLine = (line: string) => attribute
+        ? syncAction(configPath, 'sort-attributify', attribute, line, context.filename)
+        : syncAction(configPath, 'sort', line, context.filename).trim()
+
+      if (!isMultiline(input))
+        return sortLine(input)
+
+      const lines = input.split(/(\r\n?|\n)/)
+      for (let i = 0; i < lines.length; i += 2) {
+        const content = lines[i].trim()
+        if (!content)
+          continue
+        // Sorting fragments of a variant group or arbitrary value can change its meaning.
+        if (content.split('(').length !== content.split(')').length || content.split('[').length !== content.split(']').length)
+          return
+        const sorted = sortLine(content)
+        if (sorted == null)
+          return
+        lines[i] = lines[i].replace(content, () => sorted)
+      }
+      return lines.join('')
+    }
+
     function checkLiteral(node: TSESTree.Literal | SvelteLiteral, addSpace?: 'before' | 'after' | undefined) {
       if (typeof node.value !== 'string' || !node.value.trim())
         return
       const input = node.value
-      let sorted = syncAction(
-        context.settings.unocss?.configPath,
-        'sort',
-        input,
-        context.filename,
-      ).trim()
+      // A cooked JS string can contain an escaped newline that must not become a literal one.
+      if (isMultiline(input) && node.loc.start.line === node.loc.end.line)
+        return
+      let sorted = sort(input)
+      if (sorted == null)
+        return
 
-      if (addSpace === 'before')
+      if (addSpace === 'before' && !/^\s/.test(sorted))
         sorted = ` ${sorted}`
-      else if (addSpace === 'after')
+      else if (addSpace === 'after' && !/\s$/.test(sorted))
         sorted += ' '
 
       if (sorted !== input) {
@@ -100,13 +134,7 @@ export default createRule({
       if (typeof node.value !== 'string' || !node.value.trim())
         return
       const input = node.value
-      const sorted = syncAction(
-        context.settings.unocss?.configPath,
-        'sort-attributify',
-        name,
-        input,
-        context.filename,
-      )
+      const sorted = sort(input, name)
 
       if (sorted == null || sorted === input)
         return
@@ -147,16 +175,15 @@ export default createRule({
       if (!realRange)
         return
 
-      let sorted = syncAction(
-        context.settings.unocss?.configPath,
-        'sort',
-        input,
-        context.filename,
-      ).trim()
-      if (/^\s/.test(input))
-        sorted = ` ${sorted}`
-      if (/\s$/.test(input))
-        sorted += ' '
+      let sorted = sort(input)
+      if (sorted == null)
+        return
+      if (!isMultiline(input)) {
+        if (/^\s/.test(input))
+          sorted = ` ${sorted}`
+        if (/\s$/.test(input))
+          sorted += ' '
+      }
 
       if (sorted !== input) {
         context.report({
