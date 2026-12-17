@@ -125,6 +125,7 @@ export const listStyle: Rule<Theme>[] = [
 ]
 
 export const accents: Rule<Theme>[] = [
+  ['accent-auto', { 'accent-color': 'auto' }],
   [/^accent-(.+)$/, colorResolver('accent-color', 'accent'), { autocomplete: 'accent-$colors' }],
   [/^accent-op(?:acity)?-?(.+)$/, ([, d], { theme }) => ({ '--un-accent-opacity': h.bracket.percent(d, theme) }), { autocomplete: ['accent-(op|opacity)', 'accent-(op|opacity)-<percent>'] }],
 ]
