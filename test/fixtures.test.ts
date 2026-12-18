@@ -398,4 +398,60 @@ describe.concurrent('fixtures', () => {
       await rm(root, { recursive: true, force: true })
     }
   })
+
+  it('keeps extracting an SFC whose script mentions <style> before the real block', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'unocss-style-mention-'))
+    try {
+      await writeFile(join(root, 'index.html'), '<script type="module" src="/main.ts"></script>\n')
+      await writeFile(join(root, 'App.vue'), [
+        '<script setup lang="ts">',
+        '// the corners are drawn in the <style> block below',
+        'const cls = \'text-red\'',
+        '</script>',
+        '<template>',
+        '  <div :class="cls" class="rounded-l-full">hello</div>',
+        '</template>',
+        '<style scoped>',
+        '.box {',
+        '  @apply ml-6;',
+        '}',
+        '</style>',
+      ].join('\n'))
+      await writeFile(join(root, 'main.ts'), `import 'virtual:uno.css'\nimport App from './App.vue'\nconsole.log(App)\n`)
+
+      const result = await build({
+        root,
+        configFile: false,
+        logLevel: 'warn',
+        build: {
+          write: false,
+          minify: true,
+          rollupOptions: {
+            external: ['vue'],
+          },
+        },
+        plugins: [
+          Vue(),
+          UnoCSS({
+            configFile: false,
+            presets: [presetWind3()],
+            transformers: [transformerDirectives()],
+          }),
+        ],
+      })
+      const outputs = Array.isArray(result) ? result : [result]
+      const css = outputs
+        .flatMap(o => 'output' in o ? o.output : [])
+        .filter((a): a is Extract<typeof a, { type: 'asset' }> => a.type === 'asset' && a.fileName.endsWith('.css'))
+        .map(a => typeof a.source === 'string' ? a.source : new TextDecoder().decode(a.source))
+        .join('\n')
+
+      expect(css).toContain('.text-red')
+      expect(css).toContain('.rounded-l-full')
+      expect(css).not.toContain('.ml-6')
+    }
+    finally {
+      await rm(root, { recursive: true, force: true })
+    }
+  })
 })
