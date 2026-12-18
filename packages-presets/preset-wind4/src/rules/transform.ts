@@ -109,6 +109,11 @@ export const transforms: Rule<Theme>[] = [
   ['transform-cpu', { transform: transformCpu }],
   ['transform-gpu', { transform: transformGpu }],
   ['transform-none', { transform: 'none' }],
+  [/^transform-(.+)$/, ([, v], { theme }) => {
+    const value = h.bracket.cssvar(v, theme)
+    if (value)
+      return { transform: value }
+  }],
   ...makeGlobalStaticRules('transform'),
 
   // zoom
