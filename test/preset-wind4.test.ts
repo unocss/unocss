@@ -2180,3 +2180,29 @@ describe('custom property values', () => {
     expect(css).toContain(declaration)
   })
 })
+
+describe('tailwind v4 variants', () => {
+  it.each([
+    ['min-sm:flex', '@media (min-width: 40rem){'],
+    ['min-2xl:flex', '@media (min-width: 96rem){'],
+  ])('resolves %s like the plain breakpoint', async (variant, query) => {
+    const uno = await createGenerator({ presets: [presetWind4()] })
+    const { css } = await uno.generate(variant, { preflights: false })
+    expect(css).toContain(query)
+    expect(css).toContain(`.${escapeSelector(variant)}{display:flex;}`)
+  })
+
+  it('keeps the arbitrary min-[...] breakpoint working', async () => {
+    const uno = await createGenerator({ presets: [presetWind4()] })
+    const { css } = await uno.generate('min-[500px]:flex', { preflights: false })
+    expect(css).toContain('@media (min-width: 500px){')
+    expect(css).toContain(`.${escapeSelector('min-[500px]:flex')}{display:flex;}`)
+  })
+
+  it('negates a feature query with not-supports-', async () => {
+    const uno = await createGenerator({ presets: [presetWind4()] })
+    const { css } = await uno.generate('not-supports-[display:grid]:flex', { preflights: false })
+    expect(css).toContain('@supports not (display:grid){')
+    expect(css).toContain(`.${escapeSelector('not-supports-[display:grid]:flex')}{display:flex;}`)
+  })
+})

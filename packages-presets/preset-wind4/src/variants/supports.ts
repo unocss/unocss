@@ -5,9 +5,16 @@ import { h } from '../utils'
 
 export const variantSupports: VariantObject<Theme> = {
   name: 'supports',
-  matchHint: { prefix: 'supports-' },
+  // `not-supports-*` also starts with the `supports-` substring, so the hint
+  // has to accept both forms instead of requiring the literal prefix.
+  matchHint: { includes: 'supports-' },
   match(matcher, ctx) {
-    const variant = variantGetParameter('supports-', matcher, ctx.generator.config.separators)
+    const negated = matcher.startsWith('not-supports-')
+    const variant = variantGetParameter(
+      negated ? 'not-supports-' : 'supports-',
+      matcher,
+      ctx.generator.config.separators,
+    )
     if (variant) {
       const [match, rest] = variant
 
@@ -27,6 +34,11 @@ export const variantSupports: VariantObject<Theme> = {
         if (!(supports.startsWith('(') && supports.endsWith(')')) && !/^not\b/i.test(supports)) {
           supports = `(${supports})`
         }
+
+        // `not-supports-*` is Tailwind's negated feature query, e.g.
+        // `not-supports-[display:grid]` -> `@supports not (display:grid)`.
+        if (negated)
+          supports = `not ${supports}`
 
         return {
           matcher: rest,
