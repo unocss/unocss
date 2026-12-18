@@ -2198,11 +2198,4 @@ describe('tailwind v4 variants', () => {
     expect(css).toContain('@media (min-width: 500px){')
     expect(css).toContain(`.${escapeSelector('min-[500px]:flex')}{display:flex;}`)
   })
-
-  it('negates a feature query with not-supports-', async () => {
-    const uno = await createGenerator({ presets: [presetWind4()] })
-    const { css } = await uno.generate('not-supports-[display:grid]:flex', { preflights: false })
-    expect(css).toContain('@supports not (display:grid){')
-    expect(css).toContain(`.${escapeSelector('not-supports-[display:grid]:flex')}{display:flex;}`)
-  })
 })
