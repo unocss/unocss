@@ -5,6 +5,11 @@ import { createRule, syncAction } from './_'
 
 export const IGNORE_ATTRIBUTES = ['style', 'class', 'classname', 'value']
 
+function jsxAttributeName(attribute: TSESTree.JSXAttribute) {
+  const { name } = attribute
+  return name.type === 'JSXIdentifier' ? name.name : `${name.namespace.name}:${name.name.name}`
+}
+
 export default createRule({
   name: 'order-attributify',
   meta: {
@@ -20,7 +25,44 @@ export default createRule({
     defaultOptions: [],
   },
   create(context) {
+    function checkJsxAttributes(attributes: TSESTree.JSXAttribute[]) {
+      if (attributes.length < 2)
+        return
+
+      const names = attributes.map(jsxAttributeName)
+      const sorted = syncAction(
+        context.settings.unocss?.configPath,
+        'sort-valueless-attributify',
+        names,
+        context.filename,
+      )
+      const changes = attributes.flatMap((attribute, index) =>
+        names[index] === sorted[index] ? [] : [{ attribute, name: sorted[index] }],
+      )
+      if (changes.length) {
+        context.report({
+          node: changes[0].attribute,
+          messageId: 'invalid-order',
+          fix: fixer => changes.map(({ attribute, name }) => fixer.replaceText(attribute.name, name)),
+        })
+      }
+    }
+
     const scriptVisitor: RuleListener = {
+      JSXOpeningElement(node) {
+        let group: TSESTree.JSXAttribute[] = []
+        for (const attribute of node.attributes) {
+          // A spread or explicit value can override a valueless prop. Keep both sides separate.
+          if (attribute.type !== 'JSXAttribute' || attribute.value != null) {
+            checkJsxAttributes(group)
+            group = []
+          }
+          else if (!IGNORE_ATTRIBUTES.includes(jsxAttributeName(attribute).toLowerCase())) {
+            group.push(attribute)
+          }
+        }
+        checkJsxAttributes(group)
+      },
     }
 
     const templateBodyVisitor: RuleListener = {

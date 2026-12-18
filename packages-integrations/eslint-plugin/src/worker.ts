@@ -79,6 +79,23 @@ async function actionSort(configPath: string | undefined, classes: string, id?: 
   return await sortRules(classes, await getGenerator(configPath, id))
 }
 
+async function actionSortValuelessAttributify(configPath: string | undefined, names: string[], id?: string) {
+  const uno = await getGenerator(configPath, id)
+  const prefix = getAttributifyPrefix(uno)
+  const tokens = names.map(name => name.startsWith(prefix) ? name.slice(prefix.length) : name)
+  const sorted = await sortRules(tokens.join(' '), uno)
+  const ranks = new Map(sorted.split(' ').map((token, index) => [token, index]))
+  const matches = await Promise.all(tokens.map(token => uno.parseToken(token)))
+  const utilities = names.flatMap((name, index) =>
+    matches[index] == null ? [] : [{ name, rank: ranks.get(tokens[index]) ?? index }],
+  )
+  utilities.sort((a, b) => a.rank - b.rank)
+
+  // Only replace utility slots. Unknown valueless props keep their original position.
+  let next = 0
+  return names.map((name, index) => matches[index] == null ? name : utilities[next++].name)
+}
+
 async function actionSortAttributify(configPath: string | undefined, name: string, classes: string, id?: string): Promise<string | undefined> {
   const uno = await getGenerator(configPath, id)
 
@@ -101,10 +118,13 @@ async function actionSortAttributify(configPath: string | undefined, name: strin
     .join(' ')
 }
 
-async function actionAttributifyPrefix(configPath: string | undefined, id?: string): Promise<string> {
-  const uno = await getGenerator(configPath, id)
+function getAttributifyPrefix(uno: UnoGenerator): string {
   const preset = uno.config.presets.find(p => p.name === '@unocss/preset-attributify')
   return preset?.options?.prefix ?? 'un-'
+}
+
+async function actionAttributifyPrefix(configPath: string | undefined, id?: string): Promise<string> {
+  return getAttributifyPrefix(await getGenerator(configPath, id))
 }
 
 async function actionBlocklist(configPath: string | undefined, classes: string, id?: string): Promise<[string, BlocklistMeta | undefined][]> {
@@ -157,6 +177,9 @@ export async function runAsync(configPath: string | undefined, action: string, .
     case 'sort':
       // @ts-expect-error cast
       return actionSort(configPath, ...args)
+    case 'sort-valueless-attributify':
+      // @ts-expect-error cast
+      return actionSortValuelessAttributify(configPath, ...args)
     case 'sort-attributify':
       // @ts-expect-error cast
       return actionSortAttributify(configPath, ...args)
