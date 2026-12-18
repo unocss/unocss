@@ -234,6 +234,85 @@ describe('vue-scoped fixtures', () => {
     expect(css).not.contains('*[data-v-')
   })
 
+  it('inherits include from @vitejs/plugin-vue for non-.vue SFCs', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'unocss-vue-scoped-md-'))
+    try {
+      await writeFile(join(dir, 'index.html'), '<script type="module" src="/main.ts"></script>')
+      await writeFile(join(dir, 'main.ts'), `import { createApp } from 'vue'\nimport Doc from './Doc.md'\ncreateApp(Doc).mount('#app')\n`)
+      await writeFile(join(dir, 'Doc.md'), '<template><div class="text-green-500">md</div></template>')
+
+      await build({
+        root: dir,
+        configFile: false,
+        logLevel: 'warn',
+        plugins: [
+          Vue({ include: [/\.vue$/, /\.md$/] }),
+          UnoCSS({
+            configFile: false,
+            mode: 'vue-scoped',
+            presets: [presetWind4()],
+          }),
+        ],
+        build: {
+          outDir: 'dist',
+          emptyOutDir: true,
+          minify: false,
+          rollupOptions: {
+            external: ['vue'],
+          },
+        },
+      })
+
+      const css = await getGlobContent(dir, 'dist/**/*.css')
+      expect(css).contains('.text-green-500[data-v-')
+    }
+    finally {
+      await rm(dir, { recursive: true, force: true })
+    }
+  })
+
+  it('ignores Vue sub-requests when @vitejs/plugin-vue uses an unanchored include regex', async () => {
+    const dir = await mkdtemp(join(tmpdir(), 'unocss-vue-scoped-subrequest-'))
+    try {
+      await writeFile(join(dir, 'index.html'), '<script type="module" src="/main.ts"></script>')
+      await writeFile(join(dir, 'main.ts'), `import { createApp } from 'vue'\nimport App from './App.vue'\ncreateApp(App).mount('#app')\n`)
+      await writeFile(join(dir, 'App.vue'), [
+        '<script setup lang="ts">',
+        'const label: string = \'hello\'',
+        '</script>',
+        '<template><div class="text-purple-500">{{ label }}</div></template>',
+      ].join('\n'))
+
+      await build({
+        root: dir,
+        configFile: false,
+        logLevel: 'warn',
+        plugins: [
+          Vue({ include: /\.vue/ }),
+          UnoCSS({
+            configFile: false,
+            mode: 'vue-scoped',
+            presets: [presetWind4()],
+          }),
+        ],
+        build: {
+          outDir: 'dist',
+          emptyOutDir: true,
+          minify: false,
+          rollupOptions: {
+            external: ['vue'],
+          },
+        },
+      })
+
+      const css = await getGlobContent(dir, 'dist/**/*.css')
+      expect(css).contains('.text-purple-500[data-v-')
+    }
+    finally {
+      await rm(dir, { recursive: true, force: true })
+    }
+  })
+
   // https://github.com/unocss/unocss/issues/5508
   it('does not emit scoped utilities for classes only used inside <style> @apply', async () => {
     const tmpRoot = await mkdtemp(join(tmpdir(), 'unocss-5508-scoped-'))

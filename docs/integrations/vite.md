@@ -104,6 +104,23 @@ UnoCSS({
 })
 ```
 
+Which files are treated as Vue SFCs automatically inherits `include` and `exclude` from `@vitejs/plugin-vue` (falling back to `/\.vue$/` if the Vue plugin is not found). For custom extensions (such as Markdown compiled to Vue SFCs), configure `@vitejs/plugin-vue` and ensure those extensions are also covered by `content.pipeline`:
+
+```ts
+export default defineConfig({
+  plugins: [
+    Vue({
+      include: [/\.vue$/, /\.md$/],
+    }),
+    UnoCSS({
+      mode: 'vue-scoped',
+      // `.md` is included in the default `content.pipeline`;
+      // add custom extensions to `content.pipeline.include` if needed.
+    }),
+  ],
+})
+```
+
 ### `svelte-scoped`
 
 `svelte-scoped` mode has been moved to its own package, see [@unocss/svelte-scoped/vite](/integrations/svelte-scoped).
