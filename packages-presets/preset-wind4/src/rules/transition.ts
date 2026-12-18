@@ -88,9 +88,6 @@ export const transitions: Rule<Theme>[] = [
         trackTheme(theme, 'ease', d)
         v = generateThemeVariable('ease', d)
       }
-      else if (d === 'initial') {
-        v = 'initial'
-      }
       else {
         v = h.bracket.cssvar(d, theme)
       }
@@ -121,7 +118,6 @@ export const transitions: Rule<Theme>[] = [
 
   // none
   ['transition-none', { transition: 'none' }],
-  ['duration-initial', { '--un-duration': 'initial', 'transition-duration': 'initial' }],
   ...makeGlobalStaticRules('transition'),
 
   // behavior
