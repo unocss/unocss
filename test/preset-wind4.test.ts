@@ -2180,3 +2180,11 @@ describe('custom property values', () => {
     expect(css).toContain(declaration)
   })
 })
+
+describe('tailwind v4 static utilities', () => {
+  it('supports accent-auto', async () => {
+    const uno = await createGenerator({ presets: [presetWind4()] })
+    const { css } = await uno.generate('accent-auto', { preflights: false })
+    expect(css).toContain(`.${escapeSelector('accent-auto')}{accent-color:auto;}`)
+  })
+})
