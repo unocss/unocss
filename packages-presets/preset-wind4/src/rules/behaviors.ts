@@ -99,8 +99,8 @@ const listStyles: Record<string, string> = {
 
 export const listStyle: Rule<Theme>[] = [
   // base
-  [/^list-(.+?)(?:-(outside|inside))?$/, ([, alias, position]) => {
-    const style = listStyles[alias]
+  [/^list-(.+?)(?:-(outside|inside))?$/, ([, alias, position], { theme }) => {
+    const style = listStyles[alias] ?? h.bracket.cssvar(alias, theme)
     if (style) {
       if (position) {
         return {
