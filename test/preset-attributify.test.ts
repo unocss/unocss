@@ -1,6 +1,7 @@
 import { createGenerator, toEscapedSelector as e } from '@unocss/core'
 import { autocompleteExtractorAttributify, extractorAttributify, presetAttributify, variantAttributify } from '@unocss/preset-attributify'
 import presetWind3 from '@unocss/preset-wind3'
+import presetWind4 from '@unocss/preset-wind4'
 import { describe, expect, it } from 'vitest'
 
 describe('attributify', async () => {
@@ -271,5 +272,42 @@ describe('attributify', async () => {
 
     const extracted = await extractorAttributify().extract!({ code } as any)
     expect(Array.from(extracted ?? [])).toContain('[c~="red"]')
+  })
+
+  it('keeps whitespace inside CSS function values together', async () => {
+    const code = [
+      '<div gap="var(--x, 14px)"></div>',
+      '<div gap="rgb(1 2 3 / 50%)"></div>',
+      '<div gap="calc(var(--x, 1px) + 2px)"></div>',
+    ].join('\n')
+
+    const extracted = await extractorAttributify().extract!({ code } as any)
+    expect(Array.from(extracted ?? [])).toEqual([
+      '[gap~="var(--x, 14px)"]',
+      '[gap~="rgb(1 2 3 / 50%)"]',
+      '[gap~="calc(var(--x, 1px) + 2px)"]',
+    ])
+
+    const wind4 = await createGenerator({
+      presets: [
+        presetAttributify(),
+        presetWind4({ reset: false }),
+      ],
+    })
+
+    const { css } = await wind4.generate('<div gap="var(--x, 14px)"></div><div h-2px></div>', { preflights: false })
+    expect(css).toContain('gap:var(--x, 14px);')
+    expect(css).not.toContain('gap:var(--x,;')
+    expect(css).toContain('h-2px')
+  })
+
+  it('drops unbalanced CSS function values', async () => {
+    const code = [
+      '<div gap="var(--x, 14px"></div>',
+      '<div gap="var(--x, 14px))"></div>',
+    ].join('\n')
+
+    const extracted = await extractorAttributify().extract!({ code } as any)
+    expect(Array.from(extracted ?? [])).toEqual([])
   })
 })
