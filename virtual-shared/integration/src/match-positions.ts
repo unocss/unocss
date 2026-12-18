@@ -1,5 +1,5 @@
 import type { ExtractorContext, HighlightAnnotation, UnoGenerator } from '@unocss/core'
-import { escapeRegExp, isAttributifySelector, splitWithVariantGroupRE } from '@unocss/core'
+import { escapeRegExp, extractorSplit, isAttributifySelector, splitWithVariantGroupRE } from '@unocss/core'
 import MagicString from 'magic-string'
 import { arbitraryPropertyRE, quotedArbitraryValuesRE } from './constants'
 
@@ -222,6 +222,28 @@ export async function getMatchedPositionsFromCode(
 
   const { pug, code: pugCode } = await isPug(uno, s.toString(), id)
   const result = await uno.generate(pug ? pugCode : s.toString(), { preflights: false })
+
+  // Strict attributify disables the split extractor, but @apply still accepts plain utilities.
+  const directives = uno.config.transformers?.find(t => t.name === '@unocss/transformer-directives')
+  if (directives && !uno.config.extractors.some(e => e.name === extractorSplit.name)) {
+    for (const directive of code.matchAll(/(@apply(?=\s)|--(?:uno(?:-apply)?|at-apply)\s*:)([^;}]+)/g)) {
+      if (directives.codeFilter?.(directive[1], id) === false)
+        continue
+      for (const token of directive[2].matchAll(/[^\s'"]+/g)) {
+        const className = token[0]
+        if (result.matched.has(className) || result.matched.has(`[${className}=""]`))
+          continue
+        if ((await uno.parseToken(className))?.length) {
+          annotations.push({
+            offset: directive.index + directive[1].length + token.index,
+            length: className.length,
+            className,
+          })
+        }
+      }
+    }
+  }
+
   return getMatchedPositions(code, [...result.matched], annotations, {
     isPug: pug,
     ...options,
