@@ -18,6 +18,14 @@ run({
   },
 
   valid: [
+    {
+      code: '<template><div class="mx1 mr-1\n  m1"></div></template>',
+      options: [{ sortByLine: true }],
+    },
+    {
+      code: '<template><div class="hover:(mx1\n  m1 mr-1)"></div></template>',
+      options: [{ sortByLine: true }],
+    },
     html`
       <template>
         <div class="m1 mx1 mr-1"></div>
@@ -40,6 +48,17 @@ run({
     `,
   ],
   invalid: [
+    {
+      code: '<template><div class="\n  mr-1 mx1\n\n  pr1 pl1\n"></div></template>',
+      options: [{ sortByLine: true }],
+      output: '<template><div class="\n  mx1 mr-1\n\n  pl1 pr1\n"></div></template>',
+      errors: [{ messageId: 'invalid-order' }],
+    },
+    {
+      code: '<template><div class="mx1\n  m1"></div></template>',
+      output: '<template><div class="m1 mx1"></div></template>',
+      errors: [{ messageId: 'invalid-order' }],
+    },
     {
       code: html`
         <template>
@@ -201,6 +220,10 @@ run({
     },
   },
   valid: [
+    {
+      code: '<template><div p="y-2 x-4\n  unknown-value"></div></template>',
+      options: [{ sortByLine: true }],
+    },
     html`
       <template>
         <div un-before="m1 mx1 mr-1" text="center lg" title="mx1 m1 mr-1"></div>
@@ -213,6 +236,12 @@ run({
     `,
   ],
   invalid: [
+    {
+      code: '<template><div p="y-2 x-4\n  y-1 x-2"></div></template>',
+      options: [{ sortByLine: true }],
+      output: '<template><div p="x-4 y-2\n  x-2 y-1"></div></template>',
+      errors: [{ messageId: 'invalid-order' }],
+    },
     {
       code: html`
         <template>
@@ -266,6 +295,10 @@ run({
     },
   },
   valid: [
+    {
+      code: '<div className={"mx1 m1\\npr1 pl1"}></div>',
+      options: [{ sortByLine: true }],
+    },
     html`
       <div className="m1 mx1 mr-1"></div>
     `,
@@ -283,6 +316,12 @@ run({
     `,
   ],
   invalid: [
+    {
+      code: `<div className={\`\n  mx1 m1\n  \${more}\n  pr1 pl1\n\`}></div>`,
+      options: [{ sortByLine: true }],
+      output: `<div className={\`\n  m1 mx1\n  \${more}\n  pl1 pr1\n\`}></div>`,
+      errors: [{ messageId: 'invalid-order' }, { messageId: 'invalid-order' }],
+    },
     {
       code: html`
         <div className="mx1 m1 mr-1"></div>
