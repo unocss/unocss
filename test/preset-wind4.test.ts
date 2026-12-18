@@ -2180,3 +2180,14 @@ describe('custom property values', () => {
     expect(css).toContain(declaration)
   })
 })
+
+describe('tailwind v4 static utilities', () => {
+  it.each([
+    ['duration-initial', '--un-duration:initial;transition-duration:initial;'],
+    ['ease-initial', '--un-ease:initial;transition-timing-function:initial;'],
+  ])('supports %s', async (utility, declaration) => {
+    const uno = await createGenerator({ presets: [presetWind4()] })
+    const { css } = await uno.generate(utility, { preflights: false })
+    expect(css).toContain(`.${escapeSelector(utility)}{${declaration}}`)
+  })
+})
