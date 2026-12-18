@@ -170,13 +170,19 @@ export const masks: Rule<Theme>[] = [
   [/^mask-(linear|radial|conic)-(from|to)?-?(.*)$/, handleImage],
   [/^mask-([trblxy])-(from|to)-(.*)$/, handleImage],
   ['mask-none', { 'mask-image': 'none' }],
+  ['mask-circle', { '--un-mask-radial-shape': 'circle' }],
+  ['mask-ellipse', { '--un-mask-radial-shape': 'ellipse' }],
   ['mask-radial-circle', { '--un-mask-radial-shape': 'circle' }],
   ['mask-radial-ellipse', { '--un-mask-radial-shape': 'ellipse' }],
   ['mask-radial-closest-side', { '--un-mask-radial-size': 'closest-side' }],
   ['mask-radial-closest-corner', { '--un-mask-radial-size': 'closest-corner' }],
   ['mask-radial-farthest-side', { '--un-mask-radial-size': 'farthest-side' }],
   ['mask-radial-farthest-corner', { '--un-mask-radial-size': 'farthest-corner' }],
-  [/^mask-radial-at-([-\w]{3,})$/, ([, s]) => ({ '--un-mask-radial-position': positionMap[s] }), {
+  [/^mask-radial-at-(.+)$/, ([, s], { theme }) => {
+    const v = h.bracket.cssvar(s, theme) ?? (s.length > 2 ? positionMap[s] : undefined)
+    if (v)
+      return { '--un-mask-radial-position': v }
+  }, {
     autocomplete: [`mask-radial-at-(${Object.keys(positionMap).filter(p => p.length > 2).join('|')})`],
   }],
 
