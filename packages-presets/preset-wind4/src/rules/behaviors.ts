@@ -206,6 +206,7 @@ export const listStyle: Rule<Theme>[] = [
 ]
 
 export const accents: Rule<Theme>[] = [
+  ['accent-auto', { 'accent-color': 'auto' }],
   [
     /^accent-(.+)$/,
     colorResolver('accent-color', 'accent'),

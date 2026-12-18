@@ -592,6 +592,7 @@
 .list-image-\[url\(https\:\/\/test\.unocss\.png\)\]{list-style-image:url(https://test.unocss.png);}
 .list-image-none{list-style-image:none;}
 .list-inherit{list-style-type:inherit;}
+.accent-auto{accent-color:auto;}
 .accent-red{accent-color:color-mix(in srgb, var(--colors-red-DEFAULT) var(--un-accent-opacity), transparent) /* oklch(70.4% 0.191 22.216) */;}
 .accent-op-90{--un-accent-opacity:90%;}
 .caret-red{caret-color:color-mix(in srgb, var(--colors-red-DEFAULT) var(--un-caret-opacity), transparent) /* oklch(70.4% 0.191 22.216) */;}
