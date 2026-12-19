@@ -9,6 +9,7 @@ import { defineRpcFunction } from 'devframe/rpc'
 import { stripExtractIgnored } from '#integration/utils'
 import { analyzer } from './analyzer'
 import { createDocsEngine } from './docs'
+import { getInspectorSettings } from './settings'
 
 export const INSPECTOR_RPC_SCOPE = 'unocss'
 
@@ -187,6 +188,13 @@ export function createRpcFunctions(ctx: UnocssPluginContext) {
     }),
   })
 
+  const getSettings = defineRpcFunction({
+    name: 'get-settings',
+    type: 'query',
+    snapshot: true,
+    setup: () => ({ handler: () => getInspectorSettings(ctx) }),
+  })
+
   const searchDocs = defineRpcFunction({
     name: 'search-docs',
     type: 'query',
@@ -220,6 +228,7 @@ export function createRpcFunctions(ctx: UnocssPluginContext) {
     getAutocompleteSuggestions,
     getGeneratedCss,
     getOverview,
+    getSettings,
     searchDocs,
     getDocsItem,
   ] as const
