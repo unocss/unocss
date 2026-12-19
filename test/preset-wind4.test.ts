@@ -1571,6 +1571,21 @@ describe('preset-wind4', () => {
     expect(css).toContain('.max-block-screen{max-block-size:100vh;}')
   })
 
+  it('transition-colors and transition animate outline-color like Tailwind', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4({
+          preflights: { reset: false, theme: false, property: false },
+        }),
+      ],
+    })
+
+    const { css } = await uno.generate('transition transition-colors', { preflights: false })
+
+    expect(css).toContain('border-color,outline-color,text-decoration-color')
+    expect(css.match(/outline-color/g)).toHaveLength(2)
+  })
+
   it('resolves lh and numeric flex through the shared value handlers', async () => {
     const uno = await createGenerator({
       presets: [
