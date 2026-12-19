@@ -69,10 +69,14 @@ export const transitions: Rule<Theme>[] = [
   // timings
   [
     /^(?:transition-)?duration-(.+)$/,
-    ([, d], { theme }) => ({
-      '--un-duration': h.bracket.cssvar.time(d, theme),
-      'transition-duration': h.bracket.cssvar.time(d, theme),
-    }),
+    ([, d], { theme }) => {
+      if (d === 'initial')
+        return { '--un-duration': 'initial', 'transition-duration': 'initial' }
+      return {
+        '--un-duration': h.bracket.cssvar.time(d, theme),
+        'transition-duration': h.bracket.cssvar.time(d, theme),
+      }
+    },
   ],
 
   [
@@ -121,7 +125,6 @@ export const transitions: Rule<Theme>[] = [
 
   // none
   ['transition-none', { transition: 'none' }],
-  ['duration-initial', { '--un-duration': 'initial', 'transition-duration': 'initial' }],
   ...makeGlobalStaticRules('transition'),
 
   // behavior
