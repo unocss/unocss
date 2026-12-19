@@ -32,9 +32,9 @@ function negateMathFunction(value: string) {
   }
 }
 
-const negateFunctionBodyRE = /\b(hue-rotate)\s*(\(.*)/
+const negateFunctionBodyRE = /^(hue-rotate|rotate[XYZ]|skew[XY])\s*(\(.*)/
 function negateFunctionBody(value: string) {
-  const match = value.match(negateFunctionBodyRE)
+  const match = value.trimStart().match(negateFunctionBodyRE)
   if (match) {
     const [fnBody, rest] = getStringComponent(match[2], '(', ')', ' ') ?? []
     if (fnBody) {

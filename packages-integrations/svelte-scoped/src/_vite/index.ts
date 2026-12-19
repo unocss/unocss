@@ -27,7 +27,7 @@ export function UnocssSvelteScopedVite(options: UnocssSvelteScopedViteOptions = 
   const plugins: Plugin[] = [
     ...GlobalStylesDevPlugin(context, options.injectReset),
     GlobalStylesBuildPlugin(context, options.injectReset),
-    GlobalStylesWarnOutdatedPlugin(),
+    GlobalStylesWarnOutdatedPlugin(context),
     ConfigHMRPlugin(context),
   ]
 

@@ -4,6 +4,7 @@
 // #region Interfaces
 export interface TransformerVariantGroupOptions {
   separators?: (':' | '-')[];
+  cssVarShorthand?: boolean;
 }
 // #endregion
 

@@ -16,12 +16,17 @@ export class ContextManager {
   defaultUnocssConfig
   workspaceRoots
   roots
+  includePatterns
+  excludePatterns
+  fileFilter
   events
   constructor(_, _, _) {}
   log(_) {}
   warn(_) {}
   isTarget(_) {}
   get contexts() {}
+  setFilter(_, _) {}
+  updateFileFilter() {}
   async setRoots(_) {}
   async reload() {}
   async unloadContext(_) {}

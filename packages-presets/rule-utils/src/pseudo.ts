@@ -76,6 +76,7 @@ export const PseudoClasses: Record<string, string> = Object.fromEntries([
   ['first', ':first-child'],
   'last-of-type',
   ['last', ':last-child'],
+  ['only', ':only-child'],
   'only-child',
   'only-of-type',
 

@@ -100,6 +100,8 @@ export function splitShorthand(body: string, type: string) {
  */
 export function parseColor(body: string, theme: Theme) {
   let split
+  // `(color:--foo)` is the Tailwind v4 shorthand of `[color:--foo]`, keep the hint with its variable
+  body = body.replace(/^\(color:(--[^()]+)\)/i, '[color:$1]')
   // Group by brackets so a `[color:...]` type hint is not split on its own colon.
   const [front, ...rest] = getStringComponents(body, ['/', ':'], 3, '[', ']') ?? []
 
@@ -322,7 +324,7 @@ export function colorResolver(property: string, varName: string) {
 
 export function colorableShadows(shadows: string | string[], colorVar: string, alpha?: string) {
   const colored = []
-  shadows = toArray(shadows)
+  shadows = toArray(shadows).flatMap(shadow => getStringComponents(shadow, ',', Infinity)?.map(part => part.trim()) ?? [shadow])
   for (let i = 0; i < shadows.length; i++) {
     // shadow values are between 3 to 6 terms including color
     const components = getStringComponents(shadows[i], ' ', 6)
@@ -348,10 +350,8 @@ export function colorableShadows(shadows: string | string[], colorVar: string, a
       if (color)
         colorVarValue = colorToString(color)
     }
-    else if (lastComp && lastComp.startsWith('var(')) {
-      const color = components.pop()
-      if (color)
-        colorVarValue = color
+    else if (lastComp && (lastComp.startsWith('var(') || /^[a-z]+$/i.test(lastComp))) {
+      colorVarValue = components.pop()!
     }
 
     colored.push(`${isInset ? 'inset ' : ''}${components.join(' ')} var(${colorVar}, ${alpha ? `oklab(from ${colorVarValue} l a b / ${alpha})` : colorVarValue})`)

@@ -21,7 +21,7 @@ export function GlobalStylesDevPlugin(ctx: UnocssPluginContext, injectReset?: Un
   const lastServedHashes = new Map<string, string>()
   let lastServedTime = Date.now()
 
-  async function generateCSS(layer: string) {
+  async function renderLayer(layer: string) {
     if (layer !== LAYER_MARK_ALL) {
       // We are only responsible for global styles.
       return
@@ -38,7 +38,7 @@ export function GlobalStylesDevPlugin(ctx: UnocssPluginContext, injectReset?: Un
 
   return buildGlobalModeDevPlugin(
     ctx,
-    generateCSS,
+    renderLayer,
     lastServedHashes,
     () => lastServedTime,
     entries,
@@ -93,9 +93,10 @@ export function GlobalStylesBuildPlugin(ctx: UnocssPluginContext, injectReset?: 
   }
 }
 
-export function GlobalStylesWarnOutdatedPlugin(): Plugin {
+export function GlobalStylesWarnOutdatedPlugin(ctx: UnocssPluginContext): Plugin {
   let isSvelteKit: boolean
   let viteConfig: ResolvedConfig
+  let origTransformIndexHtml: Plugin['transformIndexHtml']
 
   function replaceHtmlPlaceholder(this: { warn: (msg: string) => void }, html: string) {
     // Check for outdated setup: the placeholder in index.html/app.html is no longer used. Replace it with an empty string to make it disappear.
@@ -114,12 +115,35 @@ export function GlobalStylesWarnOutdatedPlugin(): Plugin {
     }
   }
 
-  return {
+  const plugin: Plugin = {
     name: 'unocss:svelte-scoped:global-styles:outdated',
 
-    async configResolved(_viteConfig) {
-      viteConfig = _viteConfig
-      isSvelteKit = viteConfig.plugins.some(p => p.name.includes('sveltekit'))
+    configResolved: {
+      // Runs before SvelteKit's own `configResolved`, which warns about any plugin that defines `transformIndexHtml`
+      order: 'pre',
+      async handler(_viteConfig) {
+        origTransformIndexHtml = plugin.transformIndexHtml
+
+        viteConfig = _viteConfig
+        isSvelteKit = viteConfig.plugins.some(p => p.name.includes('sveltekit'))
+        // SvelteKit never runs `transformIndexHtml`, so drop it, and restore it for a config without SvelteKit
+        // in case this plugin instance is reused. This has to happen before the `await`,
+        // since Vite runs all `configResolved` hooks in parallel.
+        if (isSvelteKit)
+          delete plugin.transformIndexHtml
+        else
+          plugin.transformIndexHtml = origTransformIndexHtml
+        await ctx.ready
+      },
+    },
+
+    async transformIndexHtml(html) {
+      const replaced = replaceHtmlPlaceholder.call(this, html)
+      if (replaced) {
+        return replaced.code
+      }
+
+      return html
     },
 
     async transform(code, id) {
@@ -135,14 +159,7 @@ export function GlobalStylesWarnOutdatedPlugin(): Plugin {
         return replaced.code
       }
     },
-
-    async transformIndexHtml(html) {
-      const replaced = replaceHtmlPlaceholder.call(this, html)
-      if (replaced) {
-        return replaced.code
-      }
-
-      return html
-    },
   }
+
+  return plugin
 }

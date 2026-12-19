@@ -64,17 +64,13 @@ export const variantContracts: [candidate: string, condition: RegExp][] = [
   ['@sm:@max-lg:flex', /^@container \(width >= 24rem\) @container \(width < 32rem\) &$/],
   ['@max-[500px]:flex', /^@container \(width < 500px\) &$/],
   ['@max-sm/sidebar:flex', /^@container sidebar \(width < 24rem\) &$/],
+  ['@[calc(10rem+1px)]:flex', /^@container \(width >= calc\(10rem \+ 1px\)\) &$/],
+  ['@max-[calc(10rem+1px)]:flex', /^@container \(width < calc\(10rem \+ 1px\)\) &$/],
+  ['@[min(20rem,50%)]:flex', /^@container \(width >= min\(20rem, 50%\)\) &$/],
+  ['@[clamp(10rem,50%,30rem)]:flex', /^@container \(width >= clamp\(10rem, 50%, 30rem\)\) &$/],
+  ['@max-[min(20rem,calc(50%+1px))]/sidebar:flex', /^@container sidebar \(width < min\(20rem, calc\(50% \+ 1px\)\)\) &$/],
 ]
 
 export const variantGaps: Record<string, string> = {
-  'only:flex': 'Syntax difference: Wind4 uses only-child, not Tailwind only',
   'max-[900px]:flex': 'Boundary gap: Wind4 max-width includes 900px; Tailwind width < 900px excludes it',
-}
-
-export const utilityGaps: Record<string, string> = {
-  'font-features-["smcp"]': 'Missing font-features utility; arbitrary CSS properties remain available',
-  'scroll-ms-[13px]': 'Syntax difference: Wind4 uses scroll-mis, not Tailwind scroll-ms',
-  'scroll-me-[13px]': 'Syntax difference: Wind4 uses scroll-mie, not Tailwind scroll-me',
-  'scroll-ps-[13px]': 'Syntax difference: Wind4 uses scroll-pis, not Tailwind scroll-ps',
-  'scroll-pe-[13px]': 'Syntax difference: Wind4 uses scroll-pie, not Tailwind scroll-pe',
 }

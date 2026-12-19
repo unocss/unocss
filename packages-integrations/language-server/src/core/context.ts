@@ -1,6 +1,6 @@
 import type { UnocssPluginContext, UserConfig, UserConfigDefaults } from '@unocss/core'
 import type { Connection } from 'vscode-languageserver'
-import { existsSync, realpathSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import { readdir } from 'node:fs/promises'
 import path from 'node:path'
 import { createNanoEvents, notNull } from '@unocss/core'
@@ -9,6 +9,7 @@ import { sourceObjectFields, sourcePluginFactory } from 'unconfig/presets'
 import { createContext } from '#integration/context'
 import { resolveNuxtOptions } from '#integration/nuxt-options'
 import { isCssId } from '#integration/utils'
+import { createDocumentFilter, toCanonicalPath } from '../utils/filter'
 import { isSubdir } from '../utils/position'
 
 const frameworkConfigRE = /^(?:vite|svelte|astro|iles|nuxt|unocss|uno)\.config/
@@ -16,17 +17,6 @@ const unoConfigRE = /\buno(?:css)?\.config\./
 const excludeFileRE = /[\\/](?:node_modules|dist|\.temp|\.cache)[\\/]/
 
 type UnoContext = UnocssPluginContext<UserConfig<any>> | null | undefined
-
-function toCanonicalPath(file: string): string {
-  const resolved = path.resolve(file)
-  try {
-    return realpathSync(resolved)
-  }
-  catch {
-    const parent = path.dirname(resolved)
-    return parent === resolved ? resolved : path.join(toCanonicalPath(parent), path.basename(resolved))
-  }
-}
 
 export class ContextManager {
   public ready: Promise<void>
@@ -44,6 +34,9 @@ export class ContextManager {
 
   private readonly workspaceRoots: string[]
   private roots: string[]
+  private includePatterns: string | string[] | undefined
+  private excludePatterns: string | string[] | undefined
+  private fileFilter: (id: string) => boolean = () => true
 
   public events = createNanoEvents<{
     reload: () => void
@@ -74,16 +67,29 @@ export class ContextManager {
   isTarget(id: string) {
     const file = toCanonicalPath(id)
     return Array.from(this.contextsMap.keys()).some(cwd => isSubdir(cwd, file))
+      && this.fileFilter(file)
   }
 
   get contexts() {
     return Array.from(new Set(this.contextsMap.values())).filter(notNull)
   }
 
+  setFilter(include?: string | string[], exclude?: string | string[]) {
+    this.includePatterns = include
+    this.excludePatterns = exclude
+    this.updateFileFilter()
+    this.fileContextCache.clear()
+  }
+
+  private updateFileFilter() {
+    this.fileFilter = createDocumentFilter(this.includePatterns, this.excludePatterns, this.roots)
+  }
+
   async setRoots(roots: string[]) {
     const nextRoots = Array.from(new Set(roots.length ? roots.map(toCanonicalPath) : this.workspaceRoots))
     const currentRoots = Array.from(this.contextsMap.keys())
     this.roots = nextRoots
+    this.updateFileFilter()
 
     if (
       currentRoots.length === nextRoots.length
@@ -326,6 +332,8 @@ export class ContextManager {
       return undefined
 
     const file = toCanonicalPath(id)
+    if (!this.fileFilter(file))
+      return undefined
 
     // Return cached result
     if (this.fileContextCache.has(file))

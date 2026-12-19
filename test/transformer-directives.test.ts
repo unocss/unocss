@@ -1624,11 +1624,9 @@ describe('wind4', () => {
           inherits: false;
           initial-value: 0;
         }
-        .foo {
-          :where(& > :not(:last-child)) {
-            --un-space-y-reverse: 1;
-            border-style: dotted;
-          }
+        :where(.foo > :not(:last-child)) {
+          --un-space-y-reverse: 1;
+          border-style: dotted;
         }
         "
       `)

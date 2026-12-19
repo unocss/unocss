@@ -1,5 +1,6 @@
-import { createGenerator, sortRules } from '@unocss/core'
+import { createGenerator, expandVariantGroup, sortRules } from '@unocss/core'
 import presetWind3 from '@unocss/preset-wind3'
+import presetWind4 from '@unocss/preset-wind4'
 import { describe, expect, it } from 'vitest'
 
 describe('sort rules', async () => {
@@ -54,5 +55,31 @@ describe('sort rules', async () => {
     // into broken classes (issue: #4791).
     expect(await sort('[&_p]:(text-(16px #9f4021) lh-18px mt-15px) [&_img]:(w-full h-auto)'))
       .toMatchInlineSnapshot(`"[&_p]:(mt-15px text-16px text-#9f4021 lh-18px) [&_img]:(h-auto w-full)"`)
+  })
+})
+
+describe('sort rules with presetWind4', async () => {
+  const uno = await createGenerator({
+    presets: [
+      presetWind4(),
+    ],
+  })
+
+  // The sorted output replaces the source class list, so it must produce the same CSS
+  // once variant groups are expanded the way transformerVariantGroup does with presetWind4.
+  async function css(tokens: string) {
+    const expanded = expandVariantGroup(tokens, undefined, undefined, { cssVarShorthand: true })
+    return (await uno.generate(expanded, { preflights: false })).css
+  }
+
+  it.each([
+    ['bg-(--primary)', 'bg-(--primary)'],
+    ['bg-(--primary) p-4', 'p-4 bg-(--primary)'],
+    ['bg-(red-500) bg-(--primary)', 'bg-(--primary) bg-(red-500)'],
+    ['hover:(bg-(--primary) p-4) m-2', 'm-2 hover:(p-4 bg-(--primary))'],
+  ])('keeps css variable shorthand in %s', async (input, sorted) => {
+    const output = await sortRules(input, uno)
+    expect(output).toBe(sorted)
+    expect(await css(output)).toBe(await css(input))
   })
 })

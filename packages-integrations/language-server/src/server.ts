@@ -214,6 +214,7 @@ connection.onInitialized(async () => {
   catch {}
 
   if (contextManager) {
+    contextManager.setFilter(settings.include, settings.exclude)
     await contextManager.ready
     await applyConfiguredRoots()
   }
@@ -242,6 +243,7 @@ connection.onDidChangeConfiguration(async (change) => {
   if (unocssSettings) {
     mergeSettings(unocssSettings)
     resetAutoCompleteCache()
+    contextManager?.setFilter(settings.include, settings.exclude)
     await applyConfiguredRoots()
     await updateConfigWatchers()
   }
@@ -266,6 +268,9 @@ connection.onRequest('unocss/getMatchedCount', async (params: { uri: string }) =
     return { count: 0 }
 
   const id = uriToFsPath(params.uri)
+  if (!contextManager.isTarget(id))
+    return { count: 0 }
+
   const code = doc.getText()
   const ctx = await contextManager.resolveClosestContext(code, id)
   if (!ctx)

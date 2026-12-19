@@ -1,4 +1,5 @@
 import type { UserConfigDefaults } from '@unocss/core'
+import type { FSWatcher } from 'chokidar'
 import type { Buffer } from 'node:buffer'
 import type { ResolvedUnpluginOptions, UnpluginOptions } from 'unplugin'
 import type { WebpackPluginOptions } from '.'
@@ -42,7 +43,15 @@ export function unplugin<Theme extends object>(configOrPath?: WebpackPluginOptio
     })
 
     // TODO: detect webpack's watch mode and enable watcher
-    tasks.push(setupContentExtractor(ctx, typeof configOrPath === 'object' && configOrPath?.watch))
+    const contentWatchers = new Set<FSWatcher>()
+    let isClosed = false
+    tasks.push(setupContentExtractor(ctx, typeof configOrPath === 'object' && configOrPath?.watch, (watcher) => {
+      if (isClosed) {
+        watcher.close()
+        return
+      }
+      contentWatchers.add(watcher)
+    }))
 
     const entries = new Set<string>()
     const hashes = new Map<string, string>()
@@ -106,6 +115,12 @@ export function unplugin<Theme extends object>(configOrPath?: WebpackPluginOptio
       // (`virtualModulePrefix`, default `__uno`).
       load: virtualCssLoad,
       webpack(compiler) {
+        compiler.hooks.watchClose.tap(PLUGIN_NAME, () => {
+          isClosed = true
+          for (const watcher of contentWatchers)
+            watcher.close()
+          contentWatchers.clear()
+        })
         compiler.hooks.beforeCompile.tapPromise(PLUGIN_NAME, async () => {
           await ctx.ready
           await applyVirtualCssFilter()

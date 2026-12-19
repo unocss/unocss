@@ -15,7 +15,7 @@ export function GlobalModeDevPlugin(ctx: UnocssPluginContext): Plugin[] {
   const lastServedHashes = new Map<string, string>()
   let lastServedTime = Date.now()
 
-  async function generateCSS(layer: string) {
+  async function renderLayer(layer: string) {
     await flushTasks()
     let result: GenerateResult
     let tokensSize = tokens.size
@@ -34,12 +34,12 @@ export function GlobalModeDevPlugin(ctx: UnocssPluginContext): Plugin[] {
     const hash = getHash(css || '', HASH_LENGTH)
     lastServedHashes.set(layer, hash)
     lastServedTime = Date.now()
-    return { hash, css }
+    return { hash: getHash(css || '', HASH_LENGTH), css }
   }
 
   return buildGlobalModeDevPlugin(
     ctx,
-    generateCSS,
+    renderLayer,
     lastServedHashes,
     () => lastServedTime,
     entries,

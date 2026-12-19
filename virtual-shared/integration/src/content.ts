@@ -1,4 +1,5 @@
 import type { UnocssPluginContext } from '@unocss/core'
+import type { FSWatcher } from 'chokidar'
 import fs from 'node:fs/promises'
 import { resolve } from 'node:path'
 import process from 'node:process'
@@ -34,6 +35,7 @@ export async function resolveFilesystemGlobs(globs: string[], bases: string[]): 
 export async function setupContentExtractor(
   ctx: UnocssPluginContext,
   shouldWatch = false,
+  onWatcher?: (watcher: FSWatcher) => void,
 ) {
   const { content } = await ctx.getConfig()
   const { extract, tasks, root, filter } = ctx
@@ -75,6 +77,8 @@ export async function setupContentExtractor(
         cwd: root,
         ignoreInitial: true,
       })
+
+      onWatcher?.(watcher)
 
       watcher.on('all', (type, file) => {
         if (type === 'add' || type === 'change') {

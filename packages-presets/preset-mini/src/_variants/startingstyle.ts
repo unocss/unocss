@@ -2,7 +2,7 @@ import type { Variant } from '@unocss/core'
 
 export const variantStartingStyle: Variant = {
   name: 'starting',
-  matchHint: { prefix: 'starting:', requiresSeparator: true },
+  matchHint: { prefix: 'starting:' },
   match(matcher) {
     if (!matcher.startsWith('starting:'))
       return
