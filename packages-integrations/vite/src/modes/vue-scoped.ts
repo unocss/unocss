@@ -7,7 +7,7 @@ import { createPipelineFilter } from '#integration/context'
 import { defaultPipelineExclude } from '#integration/defaults'
 import { getHash } from '#integration/hash'
 import { stripExtractIgnored } from '#integration/utils'
-import { fromViteVirtualId, toViteClientPath, toViteVirtualId } from '../virtual'
+import { fromViteVirtualId, toViteClientPath, toViteVirtualId } from '#integration/vite/virtual'
 
 const GLOBAL_LAYER_ORDER_ID = 'virtual:unocss-vue-scoped-layers.css'
 const GLOBAL_LAYER_ORDER_RESOLVED_ID = toViteVirtualId(GLOBAL_LAYER_ORDER_ID)

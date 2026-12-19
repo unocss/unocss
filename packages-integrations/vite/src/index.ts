@@ -4,6 +4,7 @@ import type { UnoCSSVitePlugin, VitePluginConfig } from './types'
 import process from 'node:process'
 import UnocssInspector from '@unocss/inspector'
 import { createContext } from '#integration/context'
+import { SvelteKitCompatPlugin } from '#integration/vite/sveltekit'
 import { ConfigHMRPlugin } from './config-hmr'
 import { createDevtoolsPlugin } from './devtool'
 import { ChunkModeBuildPlugin } from './modes/chunk-build'
@@ -11,15 +12,14 @@ import { GlobalModeBuildPlugin, GlobalModeDevPlugin, GlobalModePlugin } from './
 import { PerModuleModePlugin } from './modes/per-module'
 import { ShadowDomModuleModePlugin } from './modes/shadow-dom'
 import { VueScopedPlugin } from './modes/vue-scoped'
-import { SvelteKitCompatPlugin } from './sveltekit'
 import { createTransformerPlugins } from './transformers'
 
+export * from '#integration/vite/virtual'
 export * from './modes/chunk-build'
 export * from './modes/global'
 export * from './modes/per-module'
 export * from './modes/vue-scoped'
 export * from './types'
-export * from './virtual'
 
 export function defineConfig<Theme extends object>(config: VitePluginConfig<Theme>) {
   return config
