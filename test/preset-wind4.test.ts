@@ -2437,3 +2437,25 @@ describe('tailwind v4 static utilities', () => {
     expect(css).toContain(`.${escapeSelector(utility)}{${declaration}}`)
   })
 })
+
+describe('tailwind v4 not-aria variants', () => {
+  it('negates the plain aria variant', async () => {
+    const uno = await createGenerator({ presets: [presetWind4()] })
+
+    const checked = await uno.generate('not-aria-checked:flex', { preflights: false })
+    expect(checked.css).toContain(`.${escapeSelector('not-aria-checked:flex')}:not([aria-checked="true"]){display:flex;}`)
+
+    const sort = await uno.generate('not-aria-[sort=ascending]:flex', { preflights: false })
+    expect(sort.css).toContain(`.${escapeSelector('not-aria-[sort=ascending]:flex')}:not([aria-sort=ascending]){display:flex;}`)
+  })
+
+  it('negates tagged aria variants', async () => {
+    const uno = await createGenerator({ presets: [presetWind4()] })
+
+    const { css } = await uno.generate(['group-not-aria-checked:flex', 'peer-not-aria-checked:flex', 'group-not-aria-checked/foo:flex'], { preflights: false })
+
+    expect(css).toContain('&:is(:where(.group):not([aria-checked="true"]) *){display:flex;}')
+    expect(css).toContain('&:is(:where(.peer):not([aria-checked="true"]) ~ *){display:flex;}')
+    expect(css).toContain('&:is(:where(.group\\/foo):not([aria-checked="true"]) *){display:flex;}')
+  })
+})
