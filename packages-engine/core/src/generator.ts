@@ -3016,7 +3016,7 @@ function wrapWithParent(parent: string, css: string, nl = '') {
   return `${parents.join('{')}{${nl}${css}${nl}${'}'.repeat(parents.length)}`
 }
 
-const attributifyRe = /^\[(.+?)(~?=)"(.*)"\]$/
+const attributifyRe = /^\[(.+?)((?:~|\*)?=)"(.*)"\]$/
 
 export function toEscapedSelector(raw: string) {
   if (raw.charCodeAt(0) === 91 && attributifyRe.test(raw))
