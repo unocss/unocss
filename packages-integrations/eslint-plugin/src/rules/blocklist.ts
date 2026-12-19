@@ -1,6 +1,6 @@
 import type { TSESTree } from '@typescript-eslint/utils'
 import type { RuleListener } from '@typescript-eslint/utils/ts-eslint'
-import { isClassField } from '../constants'
+import { isJsxClassField, isVueClassField } from '../constants'
 import { createRule, syncAction } from './_'
 import { IGNORE_ATTRIBUTES } from './order-attributify'
 
@@ -44,7 +44,7 @@ export default createRule({
 
     const scriptVisitor: RuleListener = {
       JSXAttribute(node) {
-        if (typeof node.name.name === 'string' && isClassField(node.name.name) && node.value) {
+        if (typeof node.name.name === 'string' && isJsxClassField(node.name.name) && node.value) {
           if (node.value.type === 'Literal')
             checkLiteral(node.value)
         }
@@ -59,7 +59,7 @@ export default createRule({
 
     const templateBodyVisitor: RuleListener = {
       VAttribute(node: any) {
-        if (typeof node.key.name === 'string' && isClassField(node.key.name) && node.value?.type === 'VLiteral')
+        if (typeof node.key.name === 'string' && isVueClassField(node.key.name) && node.value?.type === 'VLiteral')
           checkLiteral(node.value)
       },
       // Attributify

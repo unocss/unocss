@@ -38,6 +38,11 @@ run({
         <div title="mx1 m1 mr-1"></div>
       </template>
     `,
+    html`
+      <template>
+        <MyComponent class-name="mx1 m1 mr-1" className="mx1 m1 mr-1" />
+      </template>
+    `,
   ],
   invalid: [
     {
@@ -361,6 +366,20 @@ run({
       `,
       output: output => expect(output).toMatchInlineSnapshot(`"<Transition enter-active-class="m1 mx1 mr-1" />"`),
       errors: [
+        {
+          messageId: 'invalid-order',
+        },
+      ],
+    },
+    {
+      code: html`
+        <Transition enterActiveClass="mx1 m1 mr-1" leaveToClass="pr1 pl1" />
+      `,
+      output: output => expect(output).toMatchInlineSnapshot(`"<Transition enterActiveClass="m1 mx1 mr-1" leaveToClass="pl1 pr1" />"`),
+      errors: [
+        {
+          messageId: 'invalid-order',
+        },
         {
           messageId: 'invalid-order',
         },
