@@ -69,10 +69,14 @@ export const transitions: Rule<Theme>[] = [
   // timings
   [
     /^(?:transition-)?duration-(.+)$/,
-    ([, d], { theme }) => ({
-      '--un-duration': h.bracket.cssvar.time(d, theme),
-      'transition-duration': h.bracket.cssvar.time(d, theme),
-    }),
+    ([, d], { theme }) => {
+      if (d === 'initial')
+        return { '--un-duration': 'initial', 'transition-duration': 'initial' }
+      return {
+        '--un-duration': h.bracket.cssvar.time(d, theme),
+        'transition-duration': h.bracket.cssvar.time(d, theme),
+      }
+    },
   ],
 
   [
@@ -87,6 +91,9 @@ export const transitions: Rule<Theme>[] = [
       if (theme.ease?.[d]) {
         trackTheme(theme, 'ease', d)
         v = generateThemeVariable('ease', d)
+      }
+      else if (d === 'initial') {
+        v = 'initial'
       }
       else {
         v = h.bracket.cssvar(d, theme)
