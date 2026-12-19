@@ -264,10 +264,9 @@ export default async function init(inlineConfig: RuntimeOptions = {}): Promise<v
     }
   }
 
-  async function extract(str: string) {
-    const extracted = await uno.applyExtractors(str)
+  async function addTokens(newTokens: Iterable<string>) {
     let changed = false
-    for (const token of extracted) {
+    for (const token of newTokens) {
       if (tokens.has(token) || unmatchedTokens.has(token))
         continue
       tokens.add(token)
@@ -275,6 +274,10 @@ export default async function init(inlineConfig: RuntimeOptions = {}): Promise<v
     }
     if (changed)
       await scheduleUpdate()
+  }
+
+  async function extract(str: string) {
+    await addTokens(await uno.applyExtractors(str))
   }
 
   async function extractAll(target = rootElement()) {
@@ -360,11 +363,10 @@ export default async function init(inlineConfig: RuntimeOptions = {}): Promise<v
     version: uno.version,
     uno,
     async extract(userTokens) {
-      if (!isString(userTokens)) {
-        userTokens.forEach(t => tokens.add(t))
-        userTokens = ''
-      }
-      await extract(userTokens)
+      if (isString(userTokens))
+        await extract(userTokens)
+      else
+        await addTokens(userTokens)
     },
     extractAll,
     inspect(callback) {
