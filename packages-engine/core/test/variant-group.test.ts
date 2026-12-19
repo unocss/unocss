@@ -260,6 +260,8 @@ describe('variant-group', () => {
       '<div>hello <span :class="type === \'primary\' ? primary:(fallback)" /></div>',
       '<div>{{ cond ? yes:(no) }}</div>',
       '<div className={cond ? active:(fallback)} />',
+      '<div class="{ok ? active:(fallback)}"></div>',
+      '<div class=\'{ok ? active:(fallback)}\'></div>',
     ]
     for (const input of unchanged)
       expect(expand(input), input).toBe(input)
@@ -287,6 +289,16 @@ describe('variant-group', () => {
       ['<div :class="cond ? \'hover:(text-red)\' : (fallback)" />', '<div :class="cond ? \'hover:text-red\' : (fallback)" />'],
       ['<div :class="`hover:(text-red) $' + '{cond ? active:(fallback)}`" />', '<div :class="`hover:text-red $' + '{cond ? active:(fallback)}`" />'],
       ['<div className={cond ? active:(fallback)} class="a?b hover:(p-1 p-2)" />', '<div className={cond ? active:(fallback)} class="a?b hover:p-1 hover:p-2" />'],
+      // Quoted Svelte `{...}` interpolations alongside static variant groups
+      ['<div class="{ok ? active:(fallback)} hover:(p-1 m-1)"></div>', '<div class="{ok ? active:(fallback)} hover:p-1 hover:m-1"></div>'],
+      ['<div class="hover:(p-1 m-1) {ok ? active:(fallback)}"></div>', '<div class="hover:p-1 hover:m-1 {ok ? active:(fallback)}"></div>'],
+      ['<div class="a?b {ok ? active:(fallback)} {other ? x:(y)} hover:(p-1 m-1)"></div>', '<div class="a?b {ok ? active:(fallback)} {other ? x:(y)} hover:p-1 hover:m-1"></div>'],
+      ['<div class="{ok ? \'active:(p-1 m-1)\' : (fallback)} hover:(p-1 m-1)"></div>', '<div class="{ok ? \'active:p-1 active:m-1\' : (fallback)} hover:p-1 hover:m-1"></div>'],
+      ['<div class="{ok ? ({ a: 1 }).b:(fallback)} hover:(p-1 m-1)"></div>', '<div class="{ok ? ({ a: 1 }).b:(fallback)} hover:p-1 hover:m-1"></div>'],
+      ['<div class="{ok ? `a$' + '{x}`.b:(fallback)} hover:(p-1 m-1)"></div>', '<div class="{ok ? `a$' + '{x}`.b:(fallback)} hover:p-1 hover:m-1"></div>'],
+      ['<div class="{ok ? (\'a}b\').c:(fallback)} hover:(p-1 m-1)"></div>', '<div class="{ok ? (\'a}b\').c:(fallback)} hover:p-1 hover:m-1"></div>'],
+      ['<div class="{ok ? active:(fallback)}" data-x="hover:(p-1 m-1)"></div>', '<div class="{ok ? active:(fallback)}" data-x="hover:p-1 hover:m-1"></div>'],
+      ['<div data-x="{" class="hover:(p-1 m-1)"></div>', '<div data-x="{" class="hover:p-1 hover:m-1"></div>'],
     ]
     for (const [input, expected] of cases)
       expect(expand(input), input).toBe(expected)
@@ -310,6 +322,13 @@ describe('variant-group', () => {
     const elapsed = performance.now() - t0
     expect(expanded === large).toBe(true)
     expect(elapsed).toBeLessThan(500)
+
+    const manyInterps = `<div class="${'{}'.repeat(20000)} {ok ? a:(b)}">`
+    const t1 = performance.now()
+    const manyExpanded = expandVariantGroup(manyInterps)
+    const manyElapsed = performance.now() - t1
+    expect(manyExpanded === manyInterps).toBe(true)
+    expect(manyElapsed).toBeLessThan(500)
   })
 })
 

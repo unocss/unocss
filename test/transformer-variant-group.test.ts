@@ -207,6 +207,7 @@ describe('transformer-variant-group', () => {
       '  <div title="Are you sure?" class="hover:(text-red bg-blue)" />',
       '  <div :class="type === \'primary\' ? primary:(fallback)" />',
       '  <div :class="[cond ? active:(fallback), \'focus:(p-2 m-2)\']" />',
+      '  <div class="{ok ? active:(fallback)} hover:(p-1 m-1)"></div>',
       '</template>',
     ].join('\n')
     const result = await transform(code)
@@ -220,6 +221,7 @@ describe('transformer-variant-group', () => {
       '  <div title="Are you sure?" class="hover:text-red hover:bg-blue" />',
       '  <div :class="type === \'primary\' ? primary:(fallback)" />',
       '  <div :class="[cond ? active:(fallback), \'focus:p-2 focus:m-2\']" />',
+      '  <div class="{ok ? active:(fallback)} hover:p-1 hover:m-1"></div>',
       '</template>',
     ].join('\n'))
     expect(result.annotations?.map(a => a.className)).toEqual([
@@ -227,6 +229,8 @@ describe('transformer-variant-group', () => {
       'hover:bg-blue',
       'focus:p-2',
       'focus:m-2',
+      'hover:p-1',
+      'hover:m-1',
     ])
   })
 })

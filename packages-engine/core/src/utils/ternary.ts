@@ -29,7 +29,7 @@ const TYPE_PREFIX_KEYWORDS = new Set([
 ])
 
 interface ExprFrame {
-  kind: 'root' | '(' | '[' | '{' | 'template' | 'attr' | 'tag-expr'
+  kind: 'root' | '(' | '[' | '{' | 'template' | 'attr' | 'attr-interp' | 'tag-expr'
   attrQuote?: string
   ternaryDepth: number
   expectOperand: boolean
@@ -294,6 +294,36 @@ export function findTernaryColons(source: string): Set<number> {
     return len
   }
 
+  const scanStaticAttr = (from: number, quote: string): number => {
+    const quoteCode = quote.charCodeAt(0)
+    let pos = from
+    while (pos < len) {
+      const code = source.charCodeAt(pos)
+      if (code === 123) { // {
+        stack.push({
+          kind: 'attr-interp',
+          attrQuote: quote,
+          ternaryDepth: 0,
+          expectOperand: true,
+          afterDot: false,
+        })
+        attrQuotes.push(quote)
+        inTag = false
+        afterTagClose = false
+        return pos + 1
+      }
+      if (code === quoteCode) {
+        inTag = true
+        afterTagClose = false
+        return pos + 1
+      }
+      pos++
+    }
+    inTag = true
+    afterTagClose = false
+    return len
+  }
+
   while (i < len) {
     if (inTag) {
       const code = source.charCodeAt(i)
@@ -365,9 +395,8 @@ export function findTernaryColons(source: string): Set<number> {
                 i++
               }
               else {
-                // Static HTML attribute: skip value completely
-                const end = source.indexOf(valCh, i + 1)
-                i = end >= 0 ? end + 1 : len
+                // Static HTML attribute: skip literal text, scanning any `{...}` interpolations (e.g. Svelte)
+                i = scanStaticAttr(i + 1, valCh)
               }
             }
             else if (valCh !== '{') {
@@ -390,11 +419,11 @@ export function findTernaryColons(source: string): Set<number> {
     const ch = source[i]
     const attrQuote = currentAttrQuote()
 
-    // Closing quote of an enclosing dynamic template attribute (e.g. `:class="..."`)
+    // Closing quote of an enclosing dynamic template attribute (e.g. `:class="..."`) or attr interpolation
     if (attrQuote && ch === attrQuote) {
       while (stack.length > 1) {
         const popped = stack.pop()!
-        if (popped.kind === 'attr')
+        if (popped.kind === 'attr' || popped.kind === 'attr-interp')
           break
       }
       attrQuotes.pop()
@@ -533,6 +562,12 @@ export function findTernaryColons(source: string): Set<number> {
         stack.pop()
         inTag = true
         i++
+        continue
+      }
+      if (ch === '}' && frame.kind === 'attr-interp') {
+        stack.pop()
+        const quote = attrQuotes.pop()!
+        i = scanStaticAttr(i + 1, quote)
         continue
       }
       const expected = matchingOpener(ch)
