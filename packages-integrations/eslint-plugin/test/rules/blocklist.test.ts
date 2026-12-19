@@ -16,6 +16,7 @@ run({
   },
 
   valid: [
+    '<template><Transition class enter-active-class name="border" className="border" :leave-to-class="\'border\'" /></template>',
     html`
       <template>
         <div class="m1 mx1 mr-1"></div>
@@ -23,6 +24,13 @@ run({
     `,
   ],
   invalid: [
+    {
+      code: '<template><TransitionGroup move-class="border" leaveActiveClass="bg-red-500" /></template>',
+      errors: [
+        { messageId: 'in-blocklist', data: { name: 'border', reason: '' } },
+        { messageId: 'in-blocklist', data: { name: 'bg-red-500', reason: ': Use bg-red-600 instead' } },
+      ],
+    },
     {
       code: html`
         <template>
@@ -89,6 +97,26 @@ run({
           },
         },
       ],
+    },
+  ],
+})
+
+run({
+  name: 'blocklist-jsx',
+  rule,
+  languageOptions: {
+    parserOptions: { ecmaFeatures: { jsx: true } },
+  },
+  settings: {
+    unocss: {
+      configPath: fileURLToPath(new URL('./fixtures/uno.config.ts', import.meta.url)),
+    },
+  },
+  valid: ['<Transition name="border" enterFromClass />'],
+  invalid: [
+    {
+      code: '<Transition enterFromClass="border" enter-to-class="border" />',
+      errors: [{ messageId: 'in-blocklist' }, { messageId: 'in-blocklist' }],
     },
   ],
 })

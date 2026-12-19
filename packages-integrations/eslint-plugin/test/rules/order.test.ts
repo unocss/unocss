@@ -5,6 +5,12 @@ import { expect } from 'vitest'
 import * as vueParser from 'vue-eslint-parser'
 import rule from '../../src/rules/order'
 
+const transitionWithAttributify = {
+  code: '<template><Transition enter-active-class="mr-1 ml-1" text="lg center" name="fade" /></template>',
+  output: '<template><Transition enter-active-class="ml-1 mr-1" text="center lg" name="fade" /></template>',
+  errors: 2,
+}
+
 run({
   name: 'order',
   rule,
@@ -18,6 +24,7 @@ run({
   },
 
   valid: [
+    '<template><Transition name="mr-1 ml-1" classname="mr-1 ml-1" :enter-active-class="\'mr-1 ml-1\'" /></template>',
     html`
       <template>
         <div class="m1 mx1 mr-1"></div>
@@ -40,6 +47,26 @@ run({
     `,
   ],
   invalid: [
+    ...[
+      'enterFromClass',
+      'enterActiveClass',
+      'enterToClass',
+      'appearFromClass',
+      'appearActiveClass',
+      'appearToClass',
+      'leaveFromClass',
+      'leaveActiveClass',
+      'leaveToClass',
+      'moveClass',
+    ].flatMap((camelCase) => {
+      const tag = camelCase === 'moveClass' ? 'TransitionGroup' : 'Transition'
+      const kebabCase = camelCase.replace(/[A-Z]/g, letter => `-${letter.toLowerCase()}`)
+      return [kebabCase, camelCase].map(name => ({
+        code: `<template><${tag} ${name}="mr-1 ml-1" /></template>`,
+        output: `<template><${tag} ${name}="ml-1 mr-1" /></template>`,
+        errors: [{ messageId: 'invalid-order' as const }],
+      }))
+    }),
     {
       code: html`
         <template>
@@ -101,6 +128,7 @@ run({
     `,
   ],
   invalid: [
+    transitionWithAttributify,
     {
       code: html`
         <template>
@@ -155,6 +183,7 @@ run({
     `,
   ],
   invalid: [
+    transitionWithAttributify,
     {
       code: html`
         <template>
@@ -213,6 +242,7 @@ run({
     `,
   ],
   invalid: [
+    transitionWithAttributify,
     {
       code: html`
         <template>
@@ -283,6 +313,15 @@ run({
     `,
   ],
   invalid: [
+    {
+      code: html`
+        <Transition enter-from-class="mr-1 ml-1" enterActiveClass={"mr-1 ml-1"} enterToClass={\`mr-1 ml-1 \${more}\`} />
+      `,
+      output: html`
+        <Transition enter-from-class="ml-1 mr-1" enterActiveClass={"ml-1 mr-1"} enterToClass={\`ml-1 mr-1 \${more}\`} />
+      `,
+      errors: [{ messageId: 'invalid-order' }, { messageId: 'invalid-order' }, { messageId: 'invalid-order' }],
+    },
     {
       code: html`
         <div className="mx1 m1 mr-1"></div>
