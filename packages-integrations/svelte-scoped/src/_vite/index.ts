@@ -2,6 +2,7 @@ import type { Plugin } from 'vite'
 import type { UnocssSvelteScopedViteOptions } from './types'
 import presetUno from '@unocss/preset-uno'
 import { createContext } from '#integration/context'
+import { SvelteKitCompatPlugin } from '#integration/vite/sveltekit'
 import { ConfigHMRPlugin } from './config-hmr'
 import { createCssTransformerPlugins } from './createCssTransformerPlugins'
 import {
@@ -27,7 +28,7 @@ export function UnocssSvelteScopedVite(options: UnocssSvelteScopedViteOptions = 
   const plugins: Plugin[] = [
     ...GlobalStylesDevPlugin(context, options.injectReset),
     GlobalStylesBuildPlugin(context, options.injectReset),
-    GlobalStylesWarnOutdatedPlugin(context),
+    GlobalStylesWarnOutdatedPlugin(),
     ConfigHMRPlugin(context),
   ]
 
@@ -36,6 +37,8 @@ export function UnocssSvelteScopedVite(options: UnocssSvelteScopedViteOptions = 
 
   if (options.cssFileTransformers)
     plugins.push(...createCssTransformerPlugins(context, options.cssFileTransformers))
+
+  plugins.push(SvelteKitCompatPlugin(plugins))
 
   return plugins
 }

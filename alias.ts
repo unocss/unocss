@@ -53,6 +53,7 @@ export const aliasVirtual: Record<string, string> = {
   '#integration/transformers': r('./virtual-shared/integration/src/transformers.ts'),
   '#integration/utils': r('./virtual-shared/integration/src/utils.ts'),
   '#integration/vite/global/dev': r('./virtual-shared/integration/src/vite/global/dev.ts'),
+  '#integration/vite/sveltekit': r('./virtual-shared/integration/src/vite/sveltekit.ts'),
   '#integration/vite/types': r('./virtual-shared/integration/src/vite/types.ts'),
   '#integration/vite/virtual': r('./virtual-shared/integration/src/vite/virtual.ts'),
 }

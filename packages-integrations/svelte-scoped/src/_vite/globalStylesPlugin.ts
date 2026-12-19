@@ -1,5 +1,5 @@
 import type { UnocssPluginContext } from '@unocss/core'
-import type { Plugin, ResolvedConfig } from 'vite'
+import type { Plugin } from 'vite'
 import type { BaseVitePluginConfig } from '#integration/vite/types'
 import type { UnocssSvelteScopedViteOptions } from './types'
 import MagicString from 'magic-string'
@@ -93,10 +93,8 @@ export function GlobalStylesBuildPlugin(ctx: UnocssPluginContext, injectReset?: 
   }
 }
 
-export function GlobalStylesWarnOutdatedPlugin(ctx: UnocssPluginContext): Plugin {
+export function GlobalStylesWarnOutdatedPlugin(): Plugin {
   let isSvelteKit: boolean
-  let viteConfig: ResolvedConfig
-  let origTransformIndexHtml: Plugin['transformIndexHtml']
 
   function replaceHtmlPlaceholder(this: { warn: (msg: string) => void }, html: string) {
     // Check for outdated setup: the placeholder in index.html/app.html is no longer used. Replace it with an empty string to make it disappear.
@@ -118,23 +116,8 @@ export function GlobalStylesWarnOutdatedPlugin(ctx: UnocssPluginContext): Plugin
   const plugin: Plugin = {
     name: 'unocss:svelte-scoped:global-styles:outdated',
 
-    configResolved: {
-      // Runs before SvelteKit's own `configResolved`, which warns about any plugin that defines `transformIndexHtml`
-      order: 'pre',
-      async handler(_viteConfig) {
-        origTransformIndexHtml = plugin.transformIndexHtml
-
-        viteConfig = _viteConfig
-        isSvelteKit = viteConfig.plugins.some(p => p.name.includes('sveltekit'))
-        // SvelteKit never runs `transformIndexHtml`, so drop it, and restore it for a config without SvelteKit
-        // in case this plugin instance is reused. This has to happen before the `await`,
-        // since Vite runs all `configResolved` hooks in parallel.
-        if (isSvelteKit)
-          delete plugin.transformIndexHtml
-        else
-          plugin.transformIndexHtml = origTransformIndexHtml
-        await ctx.ready
-      },
+    configResolved(viteConfig) {
+      isSvelteKit = viteConfig.plugins.some(p => p.name.includes('sveltekit'))
     },
 
     async transformIndexHtml(html) {

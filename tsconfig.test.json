@@ -309,6 +309,9 @@
       "#integration/vite/global/dev": [
         "./virtual-shared/integration/src/vite/global/dev.ts"
       ],
+      "#integration/vite/sveltekit": [
+        "./virtual-shared/integration/src/vite/sveltekit.ts"
+      ],
       "#integration/vite/types": [
         "./virtual-shared/integration/src/vite/types.ts"
       ],
