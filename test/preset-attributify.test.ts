@@ -282,8 +282,8 @@ describe('attributify', async () => {
 
     expect(values).toHaveLength(4)
     expect(values).toEqual(expect.arrayContaining([
-      '[gap~="var(--x, 14px)"]',
-      '[grid-cols~="[repeat(2, minmax(0, 1fr))]"]',
+      '[gap="var(--x, 14px)"]',
+      '[grid-cols="[repeat(2, minmax(0, 1fr))]"]',
       '[p~="y-2"]',
       '[p~="x-4"]',
     ]))
@@ -301,6 +301,34 @@ describe('attributify', async () => {
 
     expect(css).toContain('gap:var(--x, 14px)')
     expect(css).not.toContain('gap:var(--x,;')
+  })
+
+  it('#5535: uses an exact attribute selector so the rule matches the element', async () => {
+    const uno4 = await createGenerator({
+      presets: [
+        presetAttributify(),
+        presetWind4({ reset: false }),
+      ],
+    })
+
+    const { css } = await uno4.generate('<div gap="var(--x, 14px)"></div>', { preflights: false })
+
+    expect(css).toContain('[gap="var\\(--x\\,\\ 14px\\)"]{gap:var(--x, 14px);}')
+    expect(css).not.toContain('[gap~=')
+  })
+
+  it('#5535: uses a substring selector when another utility shares the attribute', async () => {
+    const uno4 = await createGenerator({
+      presets: [
+        presetAttributify(),
+        presetWind4({ reset: false }),
+      ],
+    })
+
+    const { css } = await uno4.generate('<div gap="var(--x, 14px) 4"></div>', { preflights: false })
+
+    expect(css).toContain('[gap*="var\\(--x\\,\\ 14px\\)"]{gap:var(--x, 14px);}')
+    expect(css).toContain('[gap~="\\34 "]{gap:calc(var(--spacing) * 4);}')
   })
 
   it('#5535: drops attribute values with unbalanced brackets', async () => {

@@ -110,9 +110,18 @@ export function extractorAttributify(options?: AttributifyOptions): Extractor {
             if (options?.prefixedOnly && options.prefix && !name.startsWith(options.prefix))
               return []
 
-            return splitValue(content)
+            const values = splitValue(content)
               .filter(v => Boolean(v) && v !== ':')
-              .map(v => `[${name}~="${v}"]`)
+
+            return values.map((v) => {
+              // A value with spaces is one utility (`var(--x, 14px)`), not a word of the
+              // attribute list, so `~=` can never match it. Match the whole attribute when
+              // it holds only this utility, and fall back to a substring match when other
+              // utilities share the attribute.
+              if (/\s/.test(v))
+                return `[${name}${values.length === 1 ? '=' : '*='}"${v}"]`
+              return `[${name}~="${v}"]`
+            })
           }
         })
     },

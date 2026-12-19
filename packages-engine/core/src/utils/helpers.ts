@@ -1,6 +1,6 @@
 import type { MatchHint, ParsedUtil, RawUtil, StringifiedUtil, Variant, VariantObject } from '../types'
 
-export const attributifyRE = /^\[(.+?)~?="(.*)"\]$/
+export const attributifyRE = /^\[(.+?)(?:~|\*)?="(.*)"\]$/
 export const cssIdRE = /\.(css|postcss|sass|scss|less|stylus|styl)($|\?)/
 // eslint-disable-next-line regexp/no-obscure-range
 export const validateFilterRE = /[\w\u00A0-\uFFFF%-?]/
