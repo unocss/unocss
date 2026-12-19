@@ -2198,4 +2198,29 @@ describe('tailwind v4 variants', () => {
     expect(css).toContain('@media (min-width: 500px){')
     expect(css).toContain(`.${escapeSelector('min-[500px]:flex')}{display:flex;}`)
   })
+
+  it('prefers an explicit min-<name> breakpoint over stripping min-', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4({
+          preflights: { reset: false, theme: false },
+        }),
+      ],
+      theme: {
+        breakpoint: {
+          'sm': '40rem',
+          'min-sm': '48rem',
+        },
+      },
+    })
+    const { css } = await uno.generate('min-sm:flex', { preflights: false })
+    expect(css).toContain('@media (min-width: 48rem){')
+    expect(css).toContain(`.${escapeSelector('min-sm:flex')}{display:flex;}`)
+  })
+
+  it('does not alias a min- variant that is not a plain breakpoint', async () => {
+    const uno = await createGenerator({ presets: [presetWind4()] })
+    const { css } = await uno.generate('min-max-sm:flex', { preflights: false })
+    expect(css).not.toContain('@media')
+  })
 })
