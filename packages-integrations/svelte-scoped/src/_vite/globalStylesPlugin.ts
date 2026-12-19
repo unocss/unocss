@@ -37,6 +37,7 @@ export function GlobalStylesDevPlugin(ctx: UnocssPluginContext, injectReset?: Un
   }
 
   return buildGlobalModeDevPlugin(
+    'unocss:svelte-scoped:global-styles:dev',
     ctx,
     renderLayer,
     lastServedHashes,
@@ -56,7 +57,7 @@ export function GlobalStylesBuildPlugin(ctx: UnocssPluginContext, injectReset?: 
   let generatedGlobalCss = false
 
   return {
-    name: 'unocss:svelte-scoped:global-styles',
+    name: 'unocss:svelte-scoped:global-styles:build',
     apply: 'build',
 
     async resolveId(id, importer) {

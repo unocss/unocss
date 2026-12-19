@@ -52,6 +52,7 @@ function isInlineId(id: string) {
 type TimeoutTimer = ReturnType<typeof setTimeout> | undefined
 
 export function buildGlobalModeDevPlugin(
+  pluginName: string,
   ctx: UnocssPluginContext,
   renderLayer: (layer: string) => Promise<{ hash: string, css: string | undefined } | undefined>,
   lastServedHashes: Map<string, string>,
@@ -190,7 +191,7 @@ export function buildGlobalModeDevPlugin(
 
   return [
     {
-      name: 'unocss:global',
+      name: pluginName,
       apply: 'serve',
       enforce: 'pre',
       async configureServer(_server) {

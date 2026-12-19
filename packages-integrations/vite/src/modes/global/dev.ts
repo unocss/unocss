@@ -38,6 +38,7 @@ export function GlobalModeDevPlugin(ctx: UnocssPluginContext): Plugin[] {
   }
 
   return buildGlobalModeDevPlugin(
+    'unocss:global',
     ctx,
     renderLayer,
     lastServedHashes,
