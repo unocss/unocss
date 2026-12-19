@@ -91,7 +91,7 @@ export default createRule<[{ prefix: string, enableFix: boolean }], 'missing'>({
           break
         case 'TemplateLiteral': {
           const [first] = expression.quasis
-          if (first.value.raw || !first.tail)
+          if (first.tail && first.value.raw)
             reportTransitionString(first, first.value.raw)
           break
         }
