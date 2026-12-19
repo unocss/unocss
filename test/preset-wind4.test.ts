@@ -2180,3 +2180,31 @@ describe('custom property values', () => {
     expect(css).toContain(declaration)
   })
 })
+
+describe('tailwind v4 variants', () => {
+  it('negates a feature query with not-supports-', async () => {
+    const uno = await createGenerator({ presets: [presetWind4()] })
+    const { css } = await uno.generate('not-supports-[display:grid]:flex', { preflights: false })
+    expect(css).toContain('@supports not (display:grid){')
+    expect(css).toContain(`.${escapeSelector('not-supports-[display:grid]:flex')}{display:flex;}`)
+  })
+
+  it('keeps the plain supports- feature query working', async () => {
+    const uno = await createGenerator({ presets: [presetWind4()] })
+    const { css } = await uno.generate('supports-[display:grid]:flex', { preflights: false })
+    expect(css).toContain('@supports (display:grid){')
+    expect(css).toContain(`.${escapeSelector('supports-[display:grid]:flex')}{display:flex;}`)
+  })
+
+  it('wraps a compound feature query in parentheses when negated', async () => {
+    const uno = await createGenerator({ presets: [presetWind4()] })
+    const { css } = await uno.generate('not-supports-[(display:grid)_and_(display:flex)]:flex', { preflights: false })
+    expect(css).toContain('@supports not ((display:grid) and (display:flex)){')
+  })
+
+  it('wraps an already negated feature query in parentheses', async () => {
+    const uno = await createGenerator({ presets: [presetWind4()] })
+    const { css } = await uno.generate('not-supports-[not(display:grid)]:flex', { preflights: false })
+    expect(css).toContain('@supports not (not (display:grid)){')
+  })
+})

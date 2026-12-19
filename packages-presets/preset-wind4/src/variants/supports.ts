@@ -3,11 +3,42 @@ import type { Theme } from '../theme'
 import { variantGetParameter } from '@unocss/rule-utils'
 import { h } from '../utils'
 
+/**
+ * Tells whether a feature query is a single parenthesized group, so that
+ * prefixing it with `not` needs no extra parentheses. Conditions with a
+ * top-level combinator and conditions that are already negated do.
+ */
+function isSingleCondition(condition: string): boolean {
+  if (/^not\b/i.test(condition))
+    return false
+  if (!condition.startsWith('(') || !condition.endsWith(')'))
+    return false
+  let depth = 0
+  for (let i = 0; i < condition.length; i++) {
+    if (condition[i] === '(') {
+      depth++
+    }
+    else if (condition[i] === ')') {
+      depth--
+      if (depth === 0)
+        return i === condition.length - 1
+    }
+  }
+  return false
+}
+
 export const variantSupports: VariantObject<Theme> = {
   name: 'supports',
-  matchHint: { prefix: 'supports-' },
+  // `not-supports-*` also starts with the `supports-` substring, so the hint
+  // has to accept both forms instead of requiring the literal prefix.
+  matchHint: { includes: 'supports-' },
   match(matcher, ctx) {
-    const variant = variantGetParameter('supports-', matcher, ctx.generator.config.separators)
+    const negated = matcher.startsWith('not-supports-')
+    const variant = variantGetParameter(
+      negated ? 'not-supports-' : 'supports-',
+      matcher,
+      ctx.generator.config.separators,
+    )
     if (variant) {
       const [match, rest] = variant
 
@@ -27,6 +58,13 @@ export const variantSupports: VariantObject<Theme> = {
         if (!(supports.startsWith('(') && supports.endsWith(')')) && !/^not\b/i.test(supports)) {
           supports = `(${supports})`
         }
+
+        // `not-supports-*` is Tailwind's negated feature query, e.g.
+        // `not-supports-[display:grid]` -> `@supports not (display:grid)`.
+        // `not` only binds the next term, so a compound or already negated
+        // condition has to be wrapped in its own pair of parentheses.
+        if (negated)
+          supports = `not ${isSingleCondition(supports) ? supports : `(${supports})`}`
 
         return {
           matcher: rest,
