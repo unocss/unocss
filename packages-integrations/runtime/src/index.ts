@@ -90,7 +90,7 @@ export interface RuntimeContext {
    *
    * @returns {Promise<void>}
    */
-  extract: (tokens: string | string[]) => Promise<void>
+  extract: (tokens: string | Iterable<string>) => Promise<void>
 
   /**
    * Rerun extractor on the whole <body>, regardless of paused status or inspection limitation.
