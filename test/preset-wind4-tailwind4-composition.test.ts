@@ -193,6 +193,21 @@ describe('wind4 / Tailwind composition contracts', () => {
     }
   })
 
+  it.each([
+    ['grayscale-150', 'grayscale', 'grayscale(150%)'],
+    ['invert-150', 'invert', 'invert(150%)'],
+    ['sepia-150', 'sepia', 'sepia(150%)'],
+  ])('filter bare percentage above 100: %s', async (candidate, component, value) => {
+    for (const backdrop of ['', 'backdrop-']) {
+      const token = `${backdrop}${candidate}`
+      const { wind, tailwind } = await generate(token)
+      for (const [root, prefix] of [[tailwind, 'tw'], [wind, 'un']] as const) {
+        const output = declarations(root, token)
+        expect(output[`--${prefix}-${backdrop}${component}`]).toBe(value)
+      }
+    }
+  })
+
   it('backdrop opacity component', async () => {
     const { wind, tailwind } = await generate('backdrop-opacity-[0.5]')
     for (const [root, prefix] of [
