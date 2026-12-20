@@ -4,8 +4,8 @@ import { toArray } from '@unocss/core'
 import { parse, walk } from 'css-tree'
 import MagicString from 'magic-string'
 import { dirname, resolve } from 'pathe'
-import { glob } from 'tinyglobby'
 import { IGNORE_COMMENT, SKIP_COMMENT_RE } from '#integration/constants'
+import { resolveFilesystemGlobs } from '#integration/content'
 import { defaultFilesystemGlobs } from '#integration/defaults'
 import { getDirectiveLayers } from '#integration/layers'
 import { getContext, transformAll } from './context'
@@ -36,7 +36,6 @@ export default function unocssCssLoader(this: LoaderContext, source: string): vo
 
     // Extraction is based on content.filesystem, same as `@unocss/postcss`
     const globs = toArray(resolvedConfig.content?.filesystem ?? defaultFilesystemGlobs)
-    const includesNodeModules = globs.some(i => i.includes('node_modules'))
 
     // context dependency tracks nested changes, so only need to watch roots
     for (const dir of watchRoots(root, globs))
@@ -45,12 +44,8 @@ export default function unocssCssLoader(this: LoaderContext, source: string): vo
     // dot directories like `.next` are excluded by default
     // If user changes `distDir` without leading dot, needs to be excluded by hand
     // `content: { filesystem: ['**/*.{html,tsx}', '!out/**'] }`.
-    const files = await glob(globs, {
-      cwd: root,
-      absolute: true,
-      ignore: includesNodeModules ? undefined : ['**/node_modules/**'],
-      expandDirectories: false,
-    })
+    // node_modules is only scanned by globs that name it.
+    const files = await resolveFilesystemGlobs(globs, [root])
 
     // remove old entries from cache
     const present = new Set(files)

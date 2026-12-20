@@ -1,7 +1,7 @@
 import { defineConfig, presetMini } from 'unocss'
 
 export default defineConfig({
-  content: { filesystem: ['**/*.html'] },
+  content: { filesystem: ['**/*.html', 'node_modules/ui/**/*.html'] },
   presets: [
     presetMini({ preflight: false }),
     {

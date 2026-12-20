@@ -186,6 +186,23 @@ describe('next css loader', () => {
     await expect(runCssLoader('@unocss;')).rejects.toThrow('EMFILE')
   })
 
+  it('only scans node_modules through globs that name it', async () => {
+    const modules = resolve(root, 'node_modules')
+    await fs.mkdir(resolve(modules, 'ui'), { recursive: true })
+    await fs.mkdir(resolve(modules, 'other'), { recursive: true })
+    try {
+      await fs.writeFile(resolve(modules, 'ui/index.html'), '<div class="text-green"></div>')
+      await fs.writeFile(resolve(modules, 'other/index.html'), '<div class="text-yellow"></div>')
+
+      const css = await runCssLoader('@unocss;')
+      expect(css).toContain('.text-green{')
+      expect(css).not.toContain('.text-yellow{')
+    }
+    finally {
+      await fs.rm(modules, { recursive: true, force: true })
+    }
+  })
+
   it('bounds concurrent filesystem access', async () => {
     const generated = resolve(root, 'generated')
     const count = 300
