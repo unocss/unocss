@@ -33,6 +33,16 @@ function negateMathFunction(value: string) {
 }
 
 const negateFunctionBodyRE = /^(hue-rotate|rotate[XYZ]|skew[XY])\s*(\(.*)/
+const gradientPositionRE = /^(from )?(-?[\d.]+deg) (in .+)$/
+
+function negateGradientPosition(value: string) {
+  const match = value.match(gradientPositionRE)
+  if (match) {
+    const [, from = '', angle, interpolation] = match
+    return `${from}calc(${angle} * -1) ${interpolation}`
+  }
+}
+
 function negateFunctionBody(value: string) {
   const match = value.trimStart().match(negateFunctionBodyRE)
   if (match) {
@@ -78,6 +88,7 @@ export const variantNegative: Variant<Theme> = {
 
           const nextValue = negateMathFunction(value)
             ?? negateFunctionBody(value)
+            ?? negateGradientPosition(value)
             ?? (anchoredNumberRE.test(value)
               ? value.replace(numberRE, i => i.startsWith('-') ? i.slice(1) : `-${i}`)
               : undefined)
