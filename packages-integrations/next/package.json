@@ -26,14 +26,8 @@
       "import": "./dist/index.mjs",
       "require": "./dist/index.cjs"
     },
-    "./loader-css": {
-      "import": "./dist/loader-css.mjs",
-      "require": "./dist/loader-css.cjs"
-    },
-    "./loader-source": {
-      "import": "./dist/loader-source.mjs",
-      "require": "./dist/loader-source.cjs"
-    },
+    "./loader-css": "./dist/loader-css.mjs",
+    "./loader-source": "./dist/loader-source.mjs",
     "./package.json": "./package.json"
   },
   "main": "./dist/index.cjs",
