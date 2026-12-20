@@ -1,19 +1,22 @@
 import { execFile } from 'node:child_process'
-import { readFile, rm } from 'node:fs/promises'
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
+import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import process from 'node:process'
 import { promisify } from 'node:util'
-import presetUno from '@unocss/preset-uno'
+import presetWind3 from '@unocss/preset-wind3'
+import transformerDirectives from '@unocss/transformer-directives'
+import UnoCSS from '@unocss/vite'
+import Vue from '@vitejs/plugin-vue'
 import { glob } from 'tinyglobby'
-import { build, createBuilder } from 'vite'
 import * as vite from 'vite'
 import { describe, expect, it } from 'vitest'
-import UnoCSS from '../packages-integrations/vite/src/index'
 
 const execFileAsync = promisify(execFile)
 const isWindows = process.platform === 'win32'
 const isRolldownVite = 'rolldownVersion' in vite
+const { build, createBuilder } = vite
 
 async function getGlobContent(cwd: string, pattern: string) {
   return await glob([pattern], { cwd, absolute: true, expandDirectories: false })
@@ -86,6 +89,12 @@ describe.concurrent('fixtures', () => {
     expect(aCss).not.contains('.c-red')
     expect(bCss).contains('.c-red')
     expect(bCss).not.contains('.text-red')
+
+    // `import 'uno.css'` (needed in dev) resolves on build without emitting an extra stylesheet, #3986
+    expect(aHtml.match(/rel="stylesheet"/g)).toHaveLength(1)
+    // classes from the html are injected into <head>, not after </html>
+    expect(aHtml).toMatch(/<head>[\s\S]*<style>[\s\S]*\.font-bold[\s\S]*<\/style>[\s\S]*<\/head>/)
+    expect(aHtml.trimEnd()).toMatch(/<\/html>$/)
   })
 
   // this test relies on old Astro version which requires old Vite version
@@ -221,6 +230,19 @@ describe.concurrent('fixtures', () => {
     }
   })
 
+  // https://github.com/unocss/unocss/issues/4884
+  it('vite client virtual:uno.css?inline', async () => {
+    const root = resolve(import.meta.dirname, 'fixtures/vite-inline')
+    await rm(join(root, 'dist'), { recursive: true, force: true })
+    await build({
+      root,
+      logLevel: 'warn',
+    })
+
+    const js = await getGlobContent(root, 'dist/**/*.js')
+    expect(js).contains('.text-red')
+  })
+
   // https://github.com/unocss/unocss/issues/5323
   it.skipIf(isWindows)('vite environments with shared config build', async () => {
     const root = resolve(import.meta.dirname, 'fixtures/vite-environments')
@@ -232,6 +254,41 @@ describe.concurrent('fixtures', () => {
 
     const css = await getGlobContent(root, 'dist-client/**/*.css')
     expect(css).contains('.text-red')
+  })
+
+  it('does not warn about the same UnoCSS entry in parallel Vite environments', async () => {
+    const root = resolve(import.meta.dirname, 'fixtures/vite-environments')
+    const input = resolve(root, 'src/main.ts')
+    const warnings: string[] = []
+    const logger = vite.createLogger('warn')
+    logger.warn = (message) => {
+      warnings.push(message)
+    }
+
+    const builder = await createBuilder({
+      root,
+      configFile: false,
+      customLogger: logger,
+      environments: {
+        client: { build: { write: false, outDir: 'dist-parallel-client', rollupOptions: { input } } },
+        ssr: { build: { write: false, outDir: 'dist-parallel-ssr', rollupOptions: { input } } },
+      },
+      plugins: [UnoCSS({ configFile: false, presets: [presetWind3()] })],
+    })
+    const [client] = await Promise.all([
+      builder.build(builder.environments.client),
+      builder.build(builder.environments.ssr),
+    ])
+
+    expect(warnings.join('\n')).not.toContain('is being imported multiple times in different files')
+    expect(client).toMatchObject({
+      output: expect.arrayContaining([
+        expect.objectContaining({
+          fileName: expect.stringMatching(/\.css$/),
+          source: expect.stringContaining('.text-red'),
+        }),
+      ]),
+    })
   })
 
   // https://github.com/unocss/unocss/issues/5329
@@ -274,7 +331,7 @@ describe.concurrent('fixtures', () => {
       plugins: [
         UnoCSS({
           configFile: false,
-          presets: [presetUno()],
+          presets: [presetWind3()],
         }),
       ],
     })
@@ -282,5 +339,63 @@ describe.concurrent('fixtures', () => {
 
     const css = await getGlobContent(root, 'dist-client/**/*.css')
     expect(css).contains('.text-red')
+  })
+
+  // https://github.com/unocss/unocss/issues/5508
+  it('does not emit global utilities for classes only used inside Vue SFC <style> @apply', async () => {
+    const root = await mkdtemp(join(tmpdir(), 'unocss-5508-'))
+    try {
+      await writeFile(join(root, 'index.html'), '<script type="module" src="/main.ts"></script>\n')
+      await writeFile(join(root, 'ext.css'), '.ext { color: blue; }\n')
+      await writeFile(join(root, 'App.vue'), [
+        '<style scoped src="./ext.css" />',
+        '<template>',
+        '  <div class="box text-red">hello</div>',
+        '</template>',
+        '<style scoped>',
+        '.box {',
+        '  @apply important:mt-4 ml-6;',
+        '}',
+        '</style>',
+      ].join('\n'))
+      await writeFile(join(root, 'main.ts'), `import 'virtual:uno.css'\nimport App from './App.vue'\nconsole.log(App)\n`)
+
+      for (const enforce of [undefined, 'pre'] as const) {
+        const result = await build({
+          root,
+          configFile: false,
+          logLevel: 'warn',
+          build: {
+            write: false,
+            minify: true,
+            rollupOptions: {
+              external: ['vue'],
+            },
+          },
+          plugins: [
+            Vue(),
+            UnoCSS({
+              configFile: false,
+              presets: [presetWind3()],
+              transformers: [transformerDirectives({ enforce })],
+            }),
+          ],
+        })
+        const outputs = Array.isArray(result) ? result : [result]
+        const css = outputs
+          .flatMap(o => 'output' in o ? o.output : [])
+          .filter((a): a is Extract<typeof a, { type: 'asset' }> => a.type === 'asset' && a.fileName.endsWith('.css'))
+          .map(a => typeof a.source === 'string' ? a.source : new TextDecoder().decode(a.source))
+          .join('\n')
+
+        expect(css).toContain('.text-red')
+        expect(css).toMatch(/\.box\[data-v-[\w-]+\]\{margin-left:1\.5rem;margin-top:1rem!important\}/)
+        expect(css).not.toContain('.important\\:mt-4')
+        expect(css).not.toContain('.ml-6')
+      }
+    }
+    finally {
+      await rm(root, { recursive: true, force: true })
+    }
   })
 })

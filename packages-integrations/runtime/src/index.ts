@@ -44,6 +44,10 @@ export interface RuntimeOptions {
    */
   cloakAttribute?: string
   /**
+   * Content Security Policy nonce for generated style elements
+   */
+  nonce?: string
+  /**
    * Callback to modify config
    */
   configResolved?: (config: UserConfig, defaults: UserConfigDefaults) => void
@@ -177,6 +181,10 @@ export default async function init(inlineConfig: RuntimeOptions = {}): Promise<v
 
   let paused = true
   const tokens = new Set<string>()
+  // Tokens that generated no CSS, so extracting them again doesn't trigger an update
+  const unmatchedTokens = new Set<string>()
+  // A new config may add rules for them, so give them another chance
+  uno.events.on('config', () => unmatchedTokens.clear())
   let inspector: RuntimeInspectorCallback | undefined
 
   let _timer: number | undefined
@@ -210,6 +218,8 @@ export default async function init(inlineConfig: RuntimeOptions = {}): Promise<v
 
     if (!styleElement) {
       styleElement = defaultDocument.createElement('style')
+      if (runtimeOptions.nonce != null)
+        styleElement.nonce = runtimeOptions.nonce
       styleElement.setAttribute('data-unocss-runtime-layer', layer)
       styleElements.set(layer, styleElement)
 
@@ -234,12 +244,18 @@ export default async function init(inlineConfig: RuntimeOptions = {}): Promise<v
     const result = await uno.generate(currentToken)
 
     result.layers.reduce((previous: string | undefined, current) => {
-      getStyleElement(current, previous).innerHTML = result.getLayer(current) ?? ''
+      const el = getStyleElement(current, previous)
+      const css = result.getLayer(current) ?? ''
+      if (el.textContent !== css)
+        el.textContent = css
       return current
     }, undefined)
 
     const clearTokens = currentToken.filter(i => !result.matched.has(i))
-    clearTokens.forEach(t => tokens.delete(t))
+    clearTokens.forEach((t) => {
+      tokens.delete(t)
+      unmatchedTokens.add(t)
+    })
 
     return {
       ...result,
@@ -249,9 +265,15 @@ export default async function init(inlineConfig: RuntimeOptions = {}): Promise<v
   }
 
   async function extract(str: string) {
-    const tokenSize = tokens.size
-    await uno.applyExtractors(str, undefined, tokens)
-    if (tokenSize !== tokens.size)
+    const extracted = await uno.applyExtractors(str)
+    let changed = false
+    for (const token of extracted) {
+      if (tokens.has(token) || unmatchedTokens.has(token))
+        continue
+      tokens.add(token)
+      changed = true
+    }
+    if (changed)
       await scheduleUpdate()
   }
 

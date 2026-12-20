@@ -88,6 +88,9 @@ export const presetWind4Targets: string[] = [
   'bg-cover',
   'bg-contain',
   'bg-size-[auto_100px]',
+  'bg-position-[center_top_1rem]',
+  'bg-position-(--my-bg-position)',
+  'bg-pos-[center_top_1rem]',
   'bg-blend-normal',
   'bg-blend-color-burn',
   'bg-blend-luminosity',
@@ -499,6 +502,10 @@ export const presetWind4Targets: string[] = [
   '**:hover:data-[inline]:p-2',
   '**:aria-[id=avatar]:p-2',
   '**:aria-[id=avatar]:hover:p-2',
+  '*:last:p-2',
+  'last:*:p-2',
+  '*:data-[avatar]:rounded-full',
+  '[&>*]:hover:bg-blue-400',
 
   // variants experimental
   '@hover-text-red',

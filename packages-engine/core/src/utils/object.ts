@@ -4,19 +4,49 @@ import { isString } from './basic'
 export function normalizeCSSEntries(obj: string | CSSEntriesInput | CSSObjectInput): string | CSSEntries {
   if (isString(obj))
     return obj
-  return (!Array.isArray(obj) ? Object.entries(obj) : obj).filter(i => i[1] != null) as CSSEntries
+  if (Array.isArray(obj)) {
+    const len = obj.length
+    let hasNull = false
+    for (let i = 0; i < len; i++) {
+      if (obj[i][1] == null) {
+        hasNull = true
+        break
+      }
+    }
+    if (!hasNull)
+      return obj as CSSEntries
+    const out: CSSEntries = []
+    for (let i = 0; i < len; i++) {
+      if (obj[i][1] != null)
+        out.push(obj[i] as [string, string | number])
+    }
+    return out
+  }
+  const out: CSSEntries = []
+  for (const key in obj) {
+    if (Object.hasOwn(obj, key)) {
+      const value = (obj as Record<string, any>)[key]
+      if (value != null)
+        out.push([key, value])
+    }
+  }
+  return out
 }
 
 export function normalizeCSSValues(obj: CSSValueInput | string | (CSSValueInput | string)[]): (string | CSSEntries)[] {
   if (Array.isArray(obj)) {
-    if (obj.some(i => !Array.isArray(i) || Array.isArray(i[0])))
-      return (obj as (string | CSSValue)[]).map(i => normalizeCSSEntries(i))
-    else
-      return [obj as CSSEntries]
+    for (let i = 0; i < obj.length; i++) {
+      const item = obj[i]
+      if (!Array.isArray(item) || Array.isArray(item[0])) {
+        const out = Array.from({ length: obj.length }) as (string | CSSEntries)[]
+        for (let j = 0; j < obj.length; j++)
+          out[j] = normalizeCSSEntries(obj[j] as string | CSSValue)
+        return out
+      }
+    }
+    return [obj as CSSEntries]
   }
-  else {
-    return [normalizeCSSEntries(obj)]
-  }
+  return [normalizeCSSEntries(obj)]
 }
 
 export function clearIdenticalEntries(entry: CSSEntries): CSSEntries {
@@ -37,24 +67,61 @@ export const VirtualKey = '__virtual_key__'
 export function entriesToCss(arr?: CSSEntries) {
   if (arr == null)
     return ''
-  return clearIdenticalEntries(arr)
-    .map(([key, value]) => {
-      if (value == null || typeof value === 'function')
-        return undefined
-      if (key === VirtualKey)
-        return value
-      if (breaksOutOfDeclaration(String(value)))
-        return undefined
-      return `${key}:${value};`
-    })
-    .filter(Boolean)
-    .join('')
+  const len = arr.length
+  if (len === 0)
+    return ''
+  if (len === 1) {
+    const entry = arr[0]
+    const key = entry[0]
+    const value = entry[1]
+    if (value == null || typeof value === 'function' || (key.charCodeAt(0) === 36 && key.charCodeAt(1) === 36))
+      return ''
+    if (key === VirtualKey)
+      return value ? String(value) : ''
+    const strVal = typeof value === 'string' ? value : String(value)
+    if (breaksOutOfDeclaration(strVal))
+      return ''
+    return `${key}:${strVal};`
+  }
+
+  let css = ''
+  for (let idx = 0; idx < len; idx++) {
+    const entry = arr[idx]
+    const key = entry[0]
+    const value = entry[1]
+    if (value == null || typeof value === 'function' || (key.charCodeAt(0) === 36 && key.charCodeAt(1) === 36))
+      continue
+
+    // remove identical entries
+    let duplicate = false
+    for (let i = idx - 1; i >= 0; i--) {
+      if (arr[i][0] === key && arr[i][1] === value) {
+        duplicate = true
+        break
+      }
+    }
+    if (duplicate)
+      continue
+
+    if (key === VirtualKey) {
+      if (value)
+        css += value
+      continue
+    }
+    const strVal = typeof value === 'string' ? value : String(value)
+    if (breaksOutOfDeclaration(strVal))
+      continue
+    css += `${key}:${strVal};`
+  }
+  return css
 }
 
 // A `{` or `}` outside a quoted string lets a value close its own rule and open
 // a new one, injecting arbitrary CSS from untrusted content (theme values,
 // arbitrary bracket values, ...). https://github.com/unocss/unocss/issues/5300
 function breaksOutOfDeclaration(value: string) {
+  if (!value.includes('{') && !value.includes('}'))
+    return false
   let quote: string | undefined
   for (let i = 0; i < value.length; i++) {
     const c = value[i]

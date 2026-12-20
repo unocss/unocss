@@ -1,4 +1,5 @@
 import type { UserConfigDefaults } from '@unocss/core'
+import type { FSWatcher } from 'chokidar'
 import type { Buffer } from 'node:buffer'
 import type { ResolvedUnpluginOptions, UnpluginOptions } from 'unplugin'
 import type { WebpackPluginOptions } from '.'
@@ -42,22 +43,30 @@ export function unplugin<Theme extends object>(configOrPath?: WebpackPluginOptio
     })
 
     // TODO: detect webpack's watch mode and enable watcher
-    tasks.push(setupContentExtractor(ctx, typeof configOrPath === 'object' && configOrPath?.watch))
+    const contentWatchers = new Set<FSWatcher>()
+    let isClosed = false
+    tasks.push(setupContentExtractor(ctx, typeof configOrPath === 'object' && configOrPath?.watch, (watcher) => {
+      if (isClosed) {
+        watcher.close()
+        return
+      }
+      contentWatchers.add(watcher)
+    }))
 
     const entries = new Set<string>()
     const hashes = new Map<string, string>()
 
     let RESOLVED_ID_RE: RegExp
-    // Default matches `virtualModulePrefix || '__uno'` in getVMPRegexes.
-    // Mutated after config resolves so custom prefixes still hit `load`.
-    const virtualCssInclude: Array<string | RegExp> = [
-      /[/\\]__uno(?:_.*?)?\.css(\?.*)?$/,
-    ]
+    const virtualCssLoad = {
+      filter: { id: /[/\\]__uno(?:_.*?)?\.css(\?.*)?$/ },
+      async handler(id: string) {
+        const layer = await getLayer(ctx, id)
+        if (!layer)
+          return
 
-    async function applyVirtualCssFilter() {
-      const regexes = await ctx.getVMPRegexes()
-      RESOLVED_ID_RE = regexes.RESOLVED_ID_RE
-      virtualCssInclude[0] = regexes.RESOLVED_ID_WITH_QUERY_RE
+        const hash = hashes.get(id)
+        return (hash ? getHashPlaceholder(hash) : '') + getLayerPlaceholder(layer)
+      },
     }
 
     const plugin = {
@@ -104,22 +113,14 @@ export function unplugin<Theme extends object>(configOrPath?: WebpackPluginOptio
       // #5164: unfiltered load hook registers unplugin's global load loader on all modules,
       // corrupting binary assets (unjs/unplugin#524). Only match virtual CSS module ids
       // (`virtualModulePrefix`, default `__uno`).
-      load: {
-        filter: {
-          id: {
-            include: virtualCssInclude,
-          },
-        },
-        async handler(id) {
-          const layer = await getLayer(ctx, id)
-          if (!layer)
-            return
-
-          const hash = hashes.get(id)
-          return (hash ? getHashPlaceholder(hash) : '') + getLayerPlaceholder(layer)
-        },
-      },
+      load: virtualCssLoad,
       webpack(compiler) {
+        compiler.hooks.watchClose.tap(PLUGIN_NAME, () => {
+          isClosed = true
+          for (const watcher of contentWatchers)
+            watcher.close()
+          contentWatchers.clear()
+        })
         compiler.hooks.beforeCompile.tapPromise(PLUGIN_NAME, async () => {
           await ctx.ready
           await applyVirtualCssFilter()
@@ -215,6 +216,17 @@ export function unplugin<Theme extends object>(configOrPath?: WebpackPluginOptio
         return this.webpack
       },
     } as UnpluginOptions as Required<ResolvedUnpluginOptions>
+
+    async function applyVirtualCssFilter() {
+      const regexes = await ctx.getVMPRegexes()
+      RESOLVED_ID_RE = regexes.RESOLVED_ID_RE
+      // unplugin caches filters by hook identity. Replace the hook after config
+      // resolves so a custom prefix invalidates the cached default filter.
+      plugin.load = {
+        ...virtualCssLoad,
+        filter: { id: regexes.RESOLVED_ID_WITH_QUERY_RE },
+      }
+    }
 
     let lastTokenSize = tokens.size
     async function updateModules() {

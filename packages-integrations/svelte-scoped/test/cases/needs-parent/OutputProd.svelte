@@ -4,8 +4,8 @@
 
 <button class="usp-n69tx1" on:click={onclick} type="button">
   <span class="usp-g9gauz" />
-  <slot /></button
->
+  <slot />
+</button>
 
 <style>
   :global(.usp-g9gauz) {

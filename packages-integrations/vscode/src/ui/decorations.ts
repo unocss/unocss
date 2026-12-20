@@ -79,7 +79,7 @@ export function registerDecorations(
 
   context.subscriptions.push(
     config.watchChanged(
-      ['underline', 'colorPreview', 'remToPxPreview', 'remToPxRatio'],
+      ['underline', 'colorPreview', 'remToPxPreview', 'remToPxRatio', 'include', 'exclude'],
       () => {
         updateDecorations(window.activeTextEditor)
       },

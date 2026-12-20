@@ -40,11 +40,12 @@ export const contains: Rule<Theme>[] = [
       }
     }
 
-    return containValues.includes(d)
+    const key = d === 'inline-size' ? 'size' : d
+    return containValues.includes(key)
       ? [
           {
-            '--un-contain-size': d,
-            'contain': containValues.map(i => `var(--un-contain-${i})`).join(' '),
+            [`--un-contain-${key}`]: d,
+            contain: containValues.map(i => `var(--un-contain-${i}, )`).join(' '),
           },
           ...containValues.map(i => defineProperty(`--un-contain-${i}`)),
         ]
@@ -294,6 +295,7 @@ export const mixBlendModes: Rule<Theme>[] = [
   ['mix-blend-saturation', { 'mix-blend-mode': 'saturation' }],
   ['mix-blend-color', { 'mix-blend-mode': 'color' }],
   ['mix-blend-luminosity', { 'mix-blend-mode': 'luminosity' }],
+  ['mix-blend-plus-darker', { 'mix-blend-mode': 'plus-darker' }],
   ['mix-blend-plus-lighter', { 'mix-blend-mode': 'plus-lighter' }],
   ['mix-blend-normal', { 'mix-blend-mode': 'normal' }],
   ...makeGlobalStaticRules('mix-blend', 'mix-blend-mode'),

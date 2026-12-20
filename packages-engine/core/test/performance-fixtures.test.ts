@@ -1,9 +1,18 @@
 import { createGenerator } from '@unocss/core'
 import { describe, expect, it } from 'vitest'
 import {
+  cssSerializationProfile,
+  cssSerializationTokens,
   customRuleProfile,
   customRuleToken,
   defaultProfile,
+  markupExtractionSource,
+  mixedAsyncProfile,
+  mixedAsyncTokens,
+  presetScaleProfile,
+  presetScaleTokens,
+  shortcutProfile,
+  shortcutTokens,
   variantProfile,
   variantToken,
   workloads,
@@ -76,5 +85,33 @@ describe('performance fixtures', () => {
     const customRuleResult = await customRuleGenerator.generate([customRuleToken], { preflights: false, safelist: false })
     expect([...customRuleResult.matched]).toEqual([customRuleToken])
     expect(customRuleResult.css).toBe('/* layer: default */\n.value-1{--value:1;}')
+  })
+
+  it('generates expected output for preset-scale, serialization, shortcut, and mixed-async fixtures', async () => {
+    const presetUno = await createGenerator(presetScaleProfile)
+    const presetResult = await presetUno.generate(presetScaleTokens, { preflights: false, safelist: false })
+    // 300 static + 300 dynamic + 300 chained variants + (2 static shortcuts + 33 dynamic shortcuts) = 935 unique matched tokens
+    expect(presetResult.matched.size).toBe(935)
+    expect(presetResult.css).toContain('.btn{')
+
+    const cssUno = await createGenerator(cssSerializationProfile)
+    const cssResult = await cssUno.generate(cssSerializationTokens, { preflights: false, safelist: false })
+    expect(cssResult.matched.size).toBe(cssSerializationTokens.length)
+    expect(cssResult.layers).toEqual(['base', 'default', 'utilities'])
+    expect(cssResult.css).toContain('@media (min-width: 768px)')
+
+    const shortcutUno = await createGenerator(shortcutProfile)
+    const shortcutResult = await shortcutUno.generate(shortcutTokens, { preflights: false, safelist: false })
+    expect(shortcutResult.matched.size).toBe(403)
+    expect(shortcutResult.css).toContain('.btn-primary,')
+
+    const mixedUno = await createGenerator(mixedAsyncProfile)
+    const mixedResult = await mixedUno.generate(mixedAsyncTokens, { preflights: false, safelist: false })
+    expect(mixedResult.matched.size).toBe(200)
+    expect(mixedResult.css).toContain('.async-150{--async:150;}')
+
+    const extracted = await presetUno.applyExtractors(markupExtractionSource)
+    expect(extracted.has('w-[342px]')).toBe(true)
+    expect(extracted.has('hover:matched-1')).toBe(true)
   })
 })

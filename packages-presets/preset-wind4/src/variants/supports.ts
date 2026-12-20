@@ -5,6 +5,7 @@ import { h } from '../utils'
 
 export const variantSupports: VariantObject<Theme> = {
   name: 'supports',
+  matchHint: { prefix: 'supports-' },
   match(matcher, ctx) {
     const variant = variantGetParameter('supports-', matcher, ctx.generator.config.separators)
     if (variant) {

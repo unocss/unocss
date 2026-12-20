@@ -24,6 +24,7 @@ export interface RuntimeOptions {
   defaults?: UserConfigDefaults;
   autoPrefix?: boolean;
   cloakAttribute?: string;
+  nonce?: string;
   configResolved?: (_: UserConfig, _: UserConfigDefaults) => void;
   inject?: (_: HTMLStyleElement) => void;
   ready?: (_: RuntimeContext) => false | any;

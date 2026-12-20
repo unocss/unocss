@@ -4,6 +4,7 @@ import { h, variantGetParameter } from '../utils'
 
 export const variantSupports: VariantObject = {
   name: 'supports',
+  matchHint: { prefix: 'supports-' },
   match(matcher, ctx: VariantContext<Theme>) {
     const variant = variantGetParameter('supports-', matcher, ctx.generator.config.separators)
     if (variant) {

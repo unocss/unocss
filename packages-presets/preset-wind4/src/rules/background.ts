@@ -1,6 +1,6 @@
 import type { CSSObject, Rule, RuleContext } from '@unocss/core'
 import type { Theme } from '../theme'
-import { defineProperty, detectThemeValue, generateThemeVariable, globalKeywords, h, makeGlobalStaticRules, parseColor, positionMap, SpecialColorKey, themeTracking } from '../utils'
+import { defineProperty, detectThemeValue, generateThemeVariable, globalKeywords, h, makeGlobalStaticRules, parseColor, positionMap, SpecialColorKey, trackTheme } from '../utils'
 
 const properties = {
   'gradient-position': defineProperty('--un-gradient-position'),
@@ -59,7 +59,7 @@ function bgGradientColorResolver() {
         }
 
         if (keys) {
-          themeTracking(`colors`, keys)
+          trackTheme(theme, `colors`, keys)
         }
         if (theme) {
           detectThemeValue(color, theme)
@@ -119,7 +119,9 @@ export const backgroundStyles: Rule<Theme>[] = [
     let v
 
     if (h.number(d) != null) {
-      v = `from ${h.number(d)}deg ${resolveModifier(s)};`
+      if (m === 'radial')
+        return
+      v = `${m === 'conic' ? 'from ' : ''}${h.number(d)}deg ${resolveModifier(s)}`
     }
     else {
       v = h.bracket(d, theme)
@@ -164,7 +166,11 @@ export const backgroundStyles: Rule<Theme>[] = [
   ['bg-auto', { 'background-size': 'auto' }],
   ['bg-cover', { 'background-size': 'cover' }],
   ['bg-contain', { 'background-size': 'contain' }],
-  [/^bg-size-(.+)$/, ([, v], { theme }) => ({ 'background-size': h.bracket.cssvar(v, theme) })],
+  [/^bg-size-(.+)$/, ([, v], { theme }) => {
+    const value = ['auto', 'cover', 'contain'].includes(v) ? v : h.bracket.cssvar(v, theme)
+    if (value)
+      return { 'background-size': value }
+  }],
 
   // attachments
   ['bg-fixed', { 'background-attachment': 'fixed' }],
@@ -182,6 +188,11 @@ export const backgroundStyles: Rule<Theme>[] = [
   }] as Rule<Theme>),
 
   // positions
+  [/^bg-pos(?:ition)?-(.+)$/, ([, v], { theme }) => {
+    const value = positionMap[v] ?? h.bracket.cssvar(v, theme)
+    if (value)
+      return { 'background-position': value }
+  }],
   // skip 1 & 2 letters shortcut
   [/^bg-([-\w]{3,})$/, ([, s]) => ({ 'background-position': positionMap[s] })],
 

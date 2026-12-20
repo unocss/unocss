@@ -1,4 +1,4 @@
-import type { ParsedUtil, RawUtil, StringifiedUtil, Variant, VariantObject } from '../types'
+import type { MatchHint, ParsedUtil, RawUtil, StringifiedUtil, Variant, VariantObject } from '../types'
 
 export const attributifyRE = /^\[(.+?)~?="(.*)"\]$/
 export const cssIdRE = /\.(css|postcss|sass|scss|less|stylus|styl)($|\?)/
@@ -10,13 +10,31 @@ export function isAttributifySelector(selector: string) {
 }
 
 export function isValidSelector(selector = ''): selector is string {
+  const len = selector.length
+  if (len === 0)
+    return false
+  const c = selector.charCodeAt(0)
+  if (
+    (c >= 97 && c <= 122) // a-z
+    || (c >= 65 && c <= 90) // A-Z
+    || (c >= 48 && c <= 57) // 0-9
+    || c === 95 // _
+    || (c >= 37 && c <= 63) // %-?
+    || c >= 160 // \u00A0-\uFFFF
+  ) {
+    return true
+  }
   return validateFilterRE.test(selector)
 }
 
 export function normalizeVariant(variant: Variant<any>): VariantObject<any> {
-  return typeof variant === 'function'
-    ? { match: variant }
-    : variant
+  if (typeof variant === 'function') {
+    const matchHint = (variant as { matchHint?: MatchHint }).matchHint
+    return matchHint
+      ? { match: variant, matchHint }
+      : { match: variant }
+  }
+  return variant
 }
 
 export function isRawUtil(util: ParsedUtil | RawUtil | StringifiedUtil): util is RawUtil {

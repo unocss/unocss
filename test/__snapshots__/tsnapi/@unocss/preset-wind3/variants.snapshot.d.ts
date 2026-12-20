@@ -3,7 +3,7 @@
  */
 // #region Functions
 export declare function variantColorMix<Theme extends object>(): VariantObject<Theme>;
-export declare function variants(_: PresetWind3Options): Variant<Theme$1>[];
+export declare function variants(_: PresetWind3Options): Variant<Theme>[];
 // #endregion
 
 // #region Variables

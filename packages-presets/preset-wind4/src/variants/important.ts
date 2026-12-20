@@ -5,6 +5,7 @@ export function variantImportant(): VariantObject<Theme> {
   let re: RegExp
   return {
     name: 'important',
+    matchHint: { includesAny: ['!', 'important'] },
     match(matcher, ctx) {
       if (!re)
         re = new RegExp(`^(important(?:${ctx.generator.config.separators.join('|')})|!)`)
@@ -21,7 +22,7 @@ export function variantImportant(): VariantObject<Theme> {
           matcher: base,
           body: (body) => {
             body.forEach((v) => {
-              if (v[1] != null)
+              if (typeof v[0] !== 'symbol' && v[1] != null)
                 v[1] += ' !important'
             })
             return body

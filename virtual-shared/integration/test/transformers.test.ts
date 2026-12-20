@@ -1,7 +1,7 @@
 import type { SourceCodeTransformer } from '@unocss/core'
 import { describe, expect, it, vi } from 'vitest'
-import { createContext } from '../src/context'
-import { applyTransformers } from '../src/transformers'
+import { createContext } from '#integration/context'
+import { applyTransformers } from '#integration/transformers'
 
 describe('applyTransformers', () => {
   it('preserves transformer order and source maps', async () => {
@@ -28,6 +28,36 @@ describe('applyTransformers', () => {
 
     expect(result?.code).toBe('one three')
     expect(result?.map.sources).toEqual(['fixture.ts'])
+  })
+
+  it('maps chained transformer output back to the original source', async () => {
+    const transformers: SourceCodeTransformer[] = [
+      {
+        name: 'first',
+        idFilter: () => true,
+        transform(code) {
+          code.prepend('/* first */\n')
+        },
+      },
+      {
+        name: 'second',
+        idFilter: () => true,
+        transform(code) {
+          code.prepend('/* second */\n')
+        },
+      },
+    ]
+    const ctx = createContext({ transformers })
+    await ctx.ready
+
+    const original = 'const value = 1\n'
+    const result = await applyTransformers(ctx, original, 'fixture.ts')
+
+    expect(result?.code).toBe('/* second */\n/* first */\nconst value = 1\n')
+    expect(result?.map.sources).toEqual(['fixture.ts'])
+    expect(result?.map.sourcesContent).toEqual([original])
+    // the third output line maps character by character to the first original line
+    expect(result?.map.mappings).toBe(`;;AAAA${',CAAC'.repeat(14)}`)
   })
 
   it('does not invoke transformers rejected by their id filter', async () => {

@@ -1,5 +1,10 @@
 import type { UnocssPluginContext } from '@unocss/core'
 import type { Plugin } from 'vite'
+import { resolveId } from '#integration/layers'
+import { stripExtractIgnored } from '#integration/utils'
+import { toViteVirtualId } from '../virtual'
+
+const EMPTY_ENTRY_ID = toViteVirtualId('unocss:chunk-empty-entry')
 
 export function ChunkModeBuildPlugin(ctx: UnocssPluginContext): Plugin {
   const files: Record<string, string> = {}
@@ -8,6 +13,17 @@ export function ChunkModeBuildPlugin(ctx: UnocssPluginContext): Plugin {
     name: 'unocss:chunk',
     apply: 'build',
     enforce: 'pre',
+    // `import 'uno.css'` is required in dev (served by the global mode plugin),
+    // but on build the CSS is emitted per chunk, so the entry resolves to an empty JS module
+    // instead of an empty stylesheet (#3986)
+    async resolveId(id, importer) {
+      if (await resolveId(ctx, id, importer))
+        return EMPTY_ENTRY_ID
+    },
+    load(id) {
+      if (id === EMPTY_ENTRY_ID)
+        return `export default ''`
+    },
     async transform(code, id) {
       await ctx.ready
       if (!ctx.filter(code, id))
@@ -42,10 +58,10 @@ export function ChunkModeBuildPlugin(ctx: UnocssPluginContext): Plugin {
     },
     async transformIndexHtml(code) {
       await ctx.ready
-      const { css } = await ctx.uno.generate(code)
+      const { css } = await ctx.uno.generate(stripExtractIgnored(code, 'index.html'))
 
       if (css)
-        return `${code}<style>${css}</style>`
+        return [{ tag: 'style', children: css, injectTo: 'head' }]
     },
   }
 }

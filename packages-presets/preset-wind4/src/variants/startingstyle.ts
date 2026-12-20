@@ -3,6 +3,7 @@ import type { Theme } from '../theme'
 
 export const variantStartingStyle: Variant<Theme> = {
   name: 'starting',
+  matchHint: { prefix: 'starting:' },
   match(matcher) {
     if (!matcher.startsWith('starting:'))
       return
@@ -11,7 +12,7 @@ export const variantStartingStyle: Variant<Theme> = {
       matcher: matcher.slice(9),
       handle: (input, next) => next({
         ...input,
-        parent: `@starting-style`,
+        parent: input.parent ? `${input.parent} $$ @starting-style` : '@starting-style',
       }),
     }
   },

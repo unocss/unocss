@@ -6,6 +6,7 @@ export const variantPrint: VariantObject = variantParentMatcher('print', '@media
 
 export const variantCustomMedia: VariantObject = {
   name: 'media',
+  matchHint: { prefix: 'media-' },
   match(matcher, ctx: VariantContext<Theme>) {
     const variant = variantGetParameter('media-', matcher, ctx.generator.config.separators)
     if (variant) {

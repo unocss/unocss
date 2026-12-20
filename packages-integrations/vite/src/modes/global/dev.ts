@@ -1,18 +1,57 @@
 import type { GenerateResult, UnocssPluginContext } from '@unocss/core'
-import type { Plugin, Update, ViteDevServer } from 'vite'
+import type { Environment, Plugin, Update, ViteDevServer } from 'vite'
 import type { VitePluginConfig } from '../../types'
 import process from 'node:process'
 import MagicString from 'magic-string'
 import { LAYER_MARK_ALL } from '#integration/constants'
 import { getHash } from '#integration/hash'
 import { resolveId, resolveLayer } from '#integration/layers'
-import { getPath } from '#integration/utils'
+import { getPath, splitEntryId } from '#integration/utils'
 import { toViteClientPath, toViteVirtualId } from '../../virtual'
 import { MESSAGE_UNOCSS_ENTRY_NOT_FOUND } from './shared'
 
 const WARN_TIMEOUT = 20000
 const WS_EVENT_PREFIX = 'unocss:hmr'
 const HASH_LENGTH = 6
+
+/**
+ * Serve normal entries through a path id so prerendered `<link>` URLs round-trip (#5406),
+ * but keep inline requests virtual so Vite skips filesystem checks (#5494).
+ * Vite 5 checks the `?inline` request URL against `server.fs.allow` instead and
+ * answers a `\0` id with the SPA fallback, so there the id lives in the root.
+ *
+ * Environments that evaluate modules in Node (SSR, Vitest) resolve them from disk:
+ * `/__uno.css` turns into `file:///__uno.css`, a URL without a drive letter that
+ * `createRequire` rejects on Windows (#5149), so there the id is anchored at the
+ * project root instead. The decision is made per environment, so a browser
+ * environment on the same server keeps the path id that round-trips (#5406).
+ */
+function toServeId(id: string, vite5Root?: string, nodeRoot?: string) {
+  const { filename, query } = splitEntryId(id)
+  const serveId = `/${filename}${query}`
+  if (nodeRoot)
+    return `${nodeRoot.replace(/\\/g, '/').replace(/\/$/, '')}${serveId}`
+  if (!isInlineId(serveId))
+    return serveId
+  return vite5Root
+    ? `${vite5Root.replace(/\/$/, '')}${serveId}`
+    : toViteVirtualId(serveId)
+}
+
+/**
+ * Whether an environment evaluates modules in Node instead of handing them to a browser.
+ *
+ * SSR environments (`consumer === 'server'`) run in Node, and Vitest runs `node` and
+ * `jsdom` tests through the module runner as well. Its `client` environment only skips
+ * the runner transform in browser mode, where the browser itself loads the modules.
+ */
+function isNodeEnvironment(environment: Environment) {
+  return environment.config.consumer === 'server' || environment.config.dev.moduleRunnerTransform
+}
+
+function isInlineId(id: string) {
+  return new URLSearchParams(splitEntryId(id).query).has('inline')
+}
 
 type TimeoutTimer = ReturnType<typeof setTimeout> | undefined
 
@@ -23,11 +62,24 @@ export function GlobalModeDevPlugin(ctx: UnocssPluginContext): Plugin[] {
 
   let invalidateTimer: TimeoutTimer
   const lastServedHash = new Map<string, string>()
+  // `?inline` modules are JS strings that cannot accept HMR, so the browser
+  // reports the hash it runs and the importers reload when the CSS moves on.
+  const inlineClientHash = new Map<string, string>()
+  let root = process.cwd()
+  // Vitest injects its own `test` config into the resolved object
+  let hasTestConfig = false
   let lastServedTime = Date.now()
   let resolved = false
   let resolvedWarnTimer: TimeoutTimer
 
   async function generateCSS(layer: string) {
+    const { hash, css } = await renderLayer(layer)
+    lastServedHash.set(layer, hash)
+    lastServedTime = Date.now()
+    return { hash, css }
+  }
+
+  async function renderLayer(layer: string) {
     await flushTasks()
     let result: GenerateResult
     let tokensSize = tokens.size
@@ -43,10 +95,34 @@ export function GlobalModeDevPlugin(ctx: UnocssPluginContext): Plugin[] {
       ? result.getLayers(undefined, await Promise.all(Array.from(entries)
           .map(i => resolveLayer(ctx, i))).then(layers => layers.filter((i): i is string => !!i)))
       : result.getLayer(layer)
-    const hash = getHash(css || '', HASH_LENGTH)
-    lastServedHash.set(layer, hash)
-    lastServedTime = Date.now()
-    return { hash, css }
+    return { hash: getHash(css || '', HASH_LENGTH), css }
+  }
+
+  function logError(error: unknown) {
+    const logger = servers[0]?.config.logger
+    if (logger)
+      logger.error(`[unocss] ${error instanceof Error ? error.stack || error.message : String(error)}`)
+    else
+      console.error('[unocss]', error)
+  }
+
+  async function reloadInline(ids: Iterable<string>) {
+    for (const id of ids) {
+      const clientHash = inlineClientHash.get(id)
+      const layer = clientHash && await resolveLayer(ctx, getPath(id))
+      if (!layer)
+        continue
+      // A failed generation reloads too, so the next `load` reports the error.
+      const hash = await renderLayer(layer).then(r => r.hash, () => undefined)
+      if (hash === clientHash)
+        continue
+      inlineClientHash.delete(id)
+      for (const server of servers) {
+        const mod = server.moduleGraph.getModuleById(id)
+        if (mod)
+          await server.reloadModule(mod)
+      }
+    }
   }
 
   function invalidate(timer = 10, ids: Set<string> = entries) {
@@ -62,6 +138,7 @@ export function GlobalModeDevPlugin(ctx: UnocssPluginContext): Plugin[] {
     invalidateTimer = setTimeout(() => {
       lastServedHash.clear()
       sendUpdate(ids)
+      reloadInline(ids).catch(logError)
     }, timer)
   }
 
@@ -70,6 +147,8 @@ export function GlobalModeDevPlugin(ctx: UnocssPluginContext): Plugin[] {
       server.ws.send({
         type: 'update',
         updates: Array.from(ids).flatMap((id) => {
+          if (isInlineId(id))
+            return []
           const mod = server.moduleGraph.getModuleById(id)
           if (!mod)
             return []
@@ -126,12 +205,28 @@ export function GlobalModeDevPlugin(ctx: UnocssPluginContext): Plugin[] {
       async configureServer(_server) {
         servers.push(_server)
 
-        _server.ws.on(WS_EVENT_PREFIX, async ([layer]: string[]) => {
-          const preHash = lastServedHash.get(layer)
-          await generateCSS(layer)
-          if (lastServedHash.get(layer) !== preHash)
-            sendUpdate(entries)
+        _server.ws.on(WS_EVENT_PREFIX, async ([layer, hash, id]: string[]) => {
+          try {
+            if (id) {
+              if (!entries.has(id) || !isInlineId(id) || typeof hash !== 'string')
+                return
+              inlineClientHash.set(id, hash)
+              await reloadInline([id])
+              return
+            }
+            const preHash = lastServedHash.get(layer)
+            await generateCSS(layer)
+            if (lastServedHash.get(layer) !== preHash)
+              sendUpdate(entries)
+          }
+          catch (error) {
+            logError(error)
+          }
         })
+      },
+      configResolved(config) {
+        root = config.root
+        hasTestConfig = 'test' in config
       },
       buildStart() {
         // warm up for preflights
@@ -163,15 +258,24 @@ export function GlobalModeDevPlugin(ctx: UnocssPluginContext): Plugin[] {
         if (entry) {
           resolved = true
           clearWarnTimer()
-          const virtualId = toViteVirtualId(entry)
-          entries.add(virtualId)
-          return virtualId
+          // Vite 5 has no per-environment context and no environments API: there the
+          // single environment stays on the path id unless Vitest is the one loading.
+          const environment = this.environment
+          const nodeConsumer = environment ? isNodeEnvironment(environment) : hasTestConfig
+          const serveId = toServeId(entry, environment ? undefined : root, nodeConsumer ? root : undefined)
+          entries.add(serveId)
+          return serveId
         }
       },
       async load(id) {
         const layer = await resolveLayer(ctx, getPath(id))
         if (!layer)
           return null
+
+        // Integrations (e.g. `@unocss/astro`) may resolve the entry to a plain
+        // path id instead of the virtual id returned from `resolveId`, so track
+        // every id that is actually served for HMR invalidation.
+        entries.add(id)
 
         const { hash, css } = await generateCSS(layer)
         return {
@@ -190,8 +294,20 @@ export function GlobalModeDevPlugin(ctx: UnocssPluginContext): Plugin[] {
         return env.command === 'serve' && !config.build?.ssr
       },
       enforce: 'post',
-      async transform(code, id) {
+      async transform(code, id, options) {
         const layer = await resolveLayer(ctx, getPath(id))
+
+        if (layer && isInlineId(id)) {
+          const hash = /__uno_hash_(\w+)/.exec(code)?.[1]
+          if (!hash || options?.ssr)
+            return
+          const s = new MagicString(code)
+          s.append(`\nif (import.meta.hot) import.meta.hot.send('${WS_EVENT_PREFIX}', ${JSON.stringify([layer, hash, id])})`)
+          return {
+            code: s.toString(),
+            map: s.generateMap() as any,
+          }
+        }
 
         // inject css modules to send callback on css load
         if (layer && code.includes('import.meta.hot')) {

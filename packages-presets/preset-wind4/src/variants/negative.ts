@@ -32,9 +32,9 @@ function negateMathFunction(value: string) {
   }
 }
 
-const negateFunctionBodyRE = /\b(hue-rotate)\s*(\(.*)/
+const negateFunctionBodyRE = /^(hue-rotate|rotate[XYZ]|skew[XY])\s*(\(.*)/
 function negateFunctionBody(value: string) {
-  const match = value.match(negateFunctionBodyRE)
+  const match = value.trimStart().match(negateFunctionBodyRE)
   if (match) {
     const [fnBody, rest] = getStringComponent(match[2], '(', ')', ' ') ?? []
     if (fnBody) {
@@ -48,12 +48,15 @@ function negateFunctionBody(value: string) {
 
 export const variantNegative: Variant<Theme> = {
   name: 'negative',
+  matchHint: { startChars: '-' },
   match(matcher) {
     if (!matcher.startsWith('-'))
       return
 
     return {
       matcher: matcher.slice(1),
+      // negate the values after `theme()` substitution and before `!important`
+      order: -1,
       body: (body) => {
         if (body.some(v => v[0] === CONTROL_NO_NEGATIVE))
           return

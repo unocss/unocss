@@ -4,8 +4,8 @@
 
 <button class="_font-semibold_81cfx8" on:click={onclick} type="button">
   <span class="_i-logos:svelte-icon_81cfx8" />
-  <slot /></button
->
+  <slot />
+</button>
 
 <style>
   :global(._i-logos\:svelte-icon_81cfx8) {

@@ -173,4 +173,60 @@ describe('variantBreakpoints', () => {
     expect(await match(`${prefix}-[600px]:font-bold`))
       .toMatchObject({ matcher: 'font-bold', parent: `@media (${prefix}-width: 600px)` })
   })
+
+  async function sortByParentOrder(variants: string[], theme: object = wind3Theme, themeKey: 'breakpoint' | 'breakpoints' = 'breakpoints') {
+    const orders = await Promise.all(variants.map(async variant => (await match(`${variant}:font-bold`, theme, themeKey))!.parentOrder as number))
+    return variants.map((variant, index) => ({ variant, order: orders[index] }))
+      .sort((a, b) => a.order - b.order)
+      .map(item => item.variant)
+  }
+
+  const remTheme = { breakpoint: { sm: '40rem', md: '48rem', lg: '64rem' } }
+
+  it('places arbitrary min-width sizes between named breakpoints by value', async () => {
+    expect(await sortByParentOrder(['min-[1000px]', 'lg', 'min-[500px]', 'md', 'min-[700px]', 'sm']))
+      .toEqual(['min-[500px]', 'sm', 'min-[700px]', 'md', 'min-[1000px]', 'lg'])
+  })
+
+  it('places arbitrary max-width sizes between named breakpoints by descending value', async () => {
+    expect(await sortByParentOrder(['max-[500px]', 'max-lg', 'max-[700px]', 'max-sm', 'max-md', 'max-[2000px]']))
+      .toEqual(['max-[2000px]', 'max-lg', 'max-md', 'max-[700px]', 'max-sm', 'max-[500px]'])
+  })
+
+  it('compares mixed px and rem min-width sizes with 1rem as 16px', async () => {
+    expect(await sortByParentOrder(['min-[60rem]', 'min-[1000px]', 'md', 'min-[500px]', 'min-[40rem]'], remTheme, 'breakpoint'))
+      .toEqual(['min-[500px]', 'min-[40rem]', 'md', 'min-[60rem]', 'min-[1000px]'])
+  })
+
+  it('compares mixed px and rem max-width sizes with 1rem as 16px', async () => {
+    expect(await sortByParentOrder(['max-[500px]', 'max-[60rem]', 'max-md', 'max-[1000px]'], remTheme, 'breakpoint'))
+      .toEqual(['max-[1000px]', 'max-[60rem]', 'max-md', 'max-[500px]'])
+  })
+
+  it('keeps max-width sizes before min-width sizes', async () => {
+    expect(await sortByParentOrder(['min-[1px]', 'max-[9999px]', 'max-[1px]', 'sm'])).toEqual(['max-[9999px]', 'max-[1px]', 'min-[1px]', 'sm'])
+  })
+
+  it.each([['min-[768px]', 'md'], ['min-[48rem]', 'md']])('gives %s the order of the equal named breakpoint %s', async (arbitrary, named) => {
+    expect((await match(`${arbitrary}:font-bold`))?.parentOrder).toBe((await match(`${named}:font-bold`))?.parentOrder)
+  })
+
+  it('sorts an arbitrary max-width equal to a named breakpoint before the named one, which excludes that width', async () => {
+    expect(await sortByParentOrder(['max-sm', 'max-md', 'max-[768px]', 'max-[800px]', 'max-lg']))
+      .toEqual(['max-lg', 'max-[800px]', 'max-[768px]', 'max-md', 'max-sm'])
+  })
+
+  it.each(['min-[50vw]', 'max-[calc(100vw-1px)]'])('keeps the enclosing parent order for %s', async (variant) => {
+    const theme: object = wind3Theme
+    const generator = await createGenerator({ theme })
+    const result = await variantBreakpoints().match(`${variant}:font-bold`, { theme, generator, rawSelector: variant })
+    if (!result || typeof result === 'string' || Array.isArray(result) || !result.handle)
+      throw new Error('Expected one breakpoint handler')
+    const output = result.handle({ prefix: '', selector: '', pseudo: '', parent: '@media (min-width: 768px)', parentOrder: 3002, entries: [] }, input => input)
+    expect(output.parentOrder).toBe(3002)
+  })
+
+  it('gives no parent order to sizes in other units', async () => {
+    expect((await match('min-[50vw]:font-bold'))?.parentOrder).toBeUndefined()
+  })
 })

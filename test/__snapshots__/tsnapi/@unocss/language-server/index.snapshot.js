@@ -12,14 +12,21 @@ export class ContextManager {
   configExistsCache
   loadingContexts
   discoveredConfigs
+  cacheGeneration
   defaultUnocssConfig
   workspaceRoots
+  roots
+  includePatterns
+  excludePatterns
+  fileFilter
   events
   constructor(_, _, _) {}
   log(_) {}
   warn(_) {}
   isTarget(_) {}
   get contexts() {}
+  setFilter(_, _) {}
+  updateFileFilter() {}
   async setRoots(_) {}
   async reload() {}
   async unloadContext(_) {}
@@ -36,9 +43,10 @@ export class ContextManager {
   async resolveClosestContext(_, _) {}
   async discoverAndLoadConfig(_) {}
   async findConfigDirectory(_) {}
+  isWithinRoots(_) {}
   getWorkspaceBoundary(_) {}
   async hasConfigFiles(_) {}
-  cacheSearchPath(_, _) {}
+  cacheSearchPath(_, _, _) {}
 }
 // #endregion
 

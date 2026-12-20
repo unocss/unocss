@@ -1,6 +1,6 @@
 import type { Rule, RuleContext, VariantHandler } from '@unocss/core'
 import type { Theme } from '../theme'
-import { defineProperty, directionMap, directionSize, h, numberResolver, themeTracking } from '../utils'
+import { defineProperty, directionMap, directionSize, h, numberResolver, trackTheme } from '../utils'
 
 export const paddings: Rule<Theme>[] = [
   [/^pa?()-?(.+)$/, directionSize('padding'), { autocomplete: ['(m|p)<num>', '(m|p)-<num>'] }],
@@ -35,11 +35,20 @@ export function notLastChildSelectorVariant(s: string): VariantHandler {
   return {
     matcher: s,
     order: 1,
-    handle: (input, next) => next({
-      ...input,
-      parent: `${input.parent ? `${input.parent} $$ ` : ''}${input.selector}`,
-      selector: ':where(&>:not(:last-child))',
-    }),
+    handle: (input, next) => {
+      // Flat, as Tailwind emits it: the utility and its child selector share one `:where()`, so the
+      // rule keeps no specificity of its own. A condition its variants added before the element,
+      // such as `dark:` or `[dir="rtl"]`, stays in `prefix` and keeps outranking the plain rule.
+      const scopeIndex = input.prefix.lastIndexOf(' $$ ')
+      const ancestorPrefix = scopeIndex === -1 ? '' : input.prefix.slice(0, scopeIndex + 4)
+      const elementPrefix = scopeIndex === -1 ? input.prefix : input.prefix.slice(scopeIndex + 4)
+
+      return next({
+        ...input,
+        prefix: ancestorPrefix,
+        selector: `:where(${elementPrefix}${input.selector} > :not(:last-child))`,
+      })
+    },
   }
 }
 
@@ -47,7 +56,7 @@ function* handlerSpace([m, d, s]: string[], { theme, symbols }: RuleContext<Them
   let v: string | undefined
   const num = numberResolver(s)
   if (num != null) {
-    themeTracking(`spacing`)
+    trackTheme(theme, `spacing`)
     v = `calc(var(--spacing) * ${num})`
   }
   else {

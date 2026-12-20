@@ -17,7 +17,8 @@ const bgImageRE = /^\[image:.+\]$/
 
 export const bgColors: Rule<Theme>[] = [
   [/^bg-(.+)$/, (match, ctx) => {
-    const d = match[1]
+    // `(image:--foo)` is the Tailwind v4 shorthand of `[image:--foo]`
+    const d = match[1].replace(/^\(((?:image|length|size|position):--[^()]+)\)$/i, '[$1]')
     const { theme } = ctx
     if (bgUrlRE.test(d))
       return { '--un-url': h.bracket(d, theme), 'background-image': 'var(--un-url)' }

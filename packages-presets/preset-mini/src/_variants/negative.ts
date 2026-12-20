@@ -34,12 +34,15 @@ function negateFunctionBody(value: string) {
 
 export const variantNegative: Variant = {
   name: 'negative',
+  matchHint: { startChars: '-' },
   match(matcher) {
     if (!matcher.startsWith('-'))
       return
 
     return {
       matcher: matcher.slice(1),
+      // negate the values after `theme()` substitution and before `!important`
+      order: -1,
       body: (body) => {
         if (body.some(v => v[0] === CONTROL_MINI_NO_NEGATIVE))
           return
