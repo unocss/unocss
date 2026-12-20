@@ -30,8 +30,15 @@ export function getContext(root: string): Promise<LoadedContext> {
   }
 
   const entry = cached
-  // A rejected check must not poison later runs, so chain off a settled promise.
-  const next = entry.queue.then(() => reloadIfConfigChanged(entry), () => reloadIfConfigChanged(entry))
+  const next = entry.queue.then(
+    () => reloadIfConfigChanged(entry),
+    // the last load failed: retry, so the error is reported until the config is fixed
+    async () => {
+      await entry.ctx.reloadConfig()
+      entry.revision++
+      return reloadIfConfigChanged(entry)
+    },
+  )
   entry.queue = next
   return next
 }

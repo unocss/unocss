@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises'
+import { tmpdir } from 'node:os'
 import { resolve } from 'pathe'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -6,12 +7,12 @@ const root = resolve(import.meta.dirname, 'fixtures/next')
 const entry = resolve(root, 'globals.css')
 
 // The loader caches at module level, so each test needs to start fresh
-async function runCssLoader(source: string, resourcePath = entry) {
+async function runCssLoader(source: string, resourcePath = entry, rootContext = root) {
   const { default: loader } = await import('@unocss/next/loader-css')
   return new Promise<string | undefined>((resolve, reject) => {
     loader.call({
       resourcePath,
-      rootContext: root,
+      rootContext,
       async: () => (err, code) => err ? reject(err) : resolve(code),
       addDependency() {},
       addContextDependency() {},
@@ -200,6 +201,23 @@ describe('next css loader', () => {
     }
     finally {
       await fs.rm(modules, { recursive: true, force: true })
+    }
+  })
+
+  it('reports and retries a config that failed to load', async () => {
+    const dir = await fs.mkdtemp(resolve(tmpdir(), 'unocss-next-'))
+    const config = resolve(dir, 'uno.config.ts')
+    const run = () => runCssLoader('@unocss;', resolve(dir, 'globals.css'), dir)
+    try {
+      await fs.writeFile(resolve(dir, 'index.html'), '<div class="my-rule"></div>')
+      await fs.writeFile(config, 'export default {')
+      await expect(run()).rejects.toThrow()
+
+      await fs.writeFile(config, `export default { rules: [['my-rule', { color: 'red' }]] }`)
+      expect(await run()).toContain('.my-rule{')
+    }
+    finally {
+      await fs.rm(dir, { recursive: true, force: true })
     }
   })
 
