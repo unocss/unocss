@@ -16,7 +16,9 @@ export const variantAria: VariantObject<Theme> = {
         const selector = `[aria-${aria}]`
         return {
           matcher: rest,
-          selector: s => `${s}${negated ? `:not(${selector})` : selector}`,
+          selector: s => `${s}${negated
+            ? `:not(${selector})`
+            : selector}`,
         }
       }
     }
@@ -36,7 +38,9 @@ function taggedAria(tagName: string): Variant<Theme> {
         const [match, rest, label] = variant
         const ariaAttribute = quoteAttributeValue(h.bracket(match, ctx.theme) ?? ctx.theme.aria?.[match] ?? '')
         if (ariaAttribute) {
-          const attribute = negated ? `:not([aria-${ariaAttribute}])` : `[aria-${ariaAttribute}]`
+          const attribute = negated
+            ? `:not([aria-${ariaAttribute}])`
+            : `[aria-${ariaAttribute}]`
           const tagSelectorMap: Record<string, string> = {
             group: `&:is(:where(.group${label
               ? `\\/${label}`

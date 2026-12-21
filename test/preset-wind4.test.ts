@@ -2440,7 +2440,11 @@ describe('tailwind v4 static utilities', () => {
 
 describe('tailwind v4 not-aria variants', () => {
   it('negates the plain aria variant', async () => {
-    const uno = await createGenerator({ presets: [presetWind4()] })
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
 
     const checked = await uno.generate('not-aria-checked:flex', { preflights: false })
     expect(checked.css).toContain(`.${escapeSelector('not-aria-checked:flex')}:not([aria-checked="true"]){display:flex;}`)
@@ -2450,7 +2454,11 @@ describe('tailwind v4 not-aria variants', () => {
   })
 
   it('negates tagged aria variants', async () => {
-    const uno = await createGenerator({ presets: [presetWind4()] })
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
 
     const { css } = await uno.generate(['group-not-aria-checked:flex', 'peer-not-aria-checked:flex', 'group-not-aria-checked/foo:flex'], { preflights: false })
 
