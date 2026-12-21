@@ -339,4 +339,17 @@ describe('wind4 / Tailwind composition contracts', () => {
       expect(declarations(parse((await uno.generate([token])).css), token)[property]).toBe('13px')
     }
   })
+
+  it.each([
+    ['fill-[4px]', '4px'],
+    ['fill-[length:4px]', '4px'],
+    ['fill-(length:--fs)', 'var(--fs)'],
+    ['fill-[url(#grad)]', 'url(#grad)'],
+    ['fill-[calc(2px+2px)]', 'calc(2px + 2px)'],
+    ['fill-[none]', 'none'],
+  ])('fill assigns the arbitrary value as is: %s', async (candidate, value) => {
+    const { wind, tailwind } = await generate(candidate)
+    for (const root of [tailwind, wind])
+      expect(declarations(root, candidate).fill).toBe(value)
+  })
 })
