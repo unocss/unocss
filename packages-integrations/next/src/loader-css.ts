@@ -147,7 +147,9 @@ function findDirectives(code: string, filename: string): Directive[] {
       directives.push({
         start: node.loc.start.offset,
         end: node.loc.end.offset,
-        params: node.prelude?.type === 'Raw' ? node.prelude.value.trim() : undefined,
+        params: node.prelude?.type === 'Raw'
+          ? node.prelude.value.trim()
+          : undefined,
       })
       return walk.skip
     },
@@ -162,7 +164,9 @@ async function boundedAsyncMap<T>(limit: number, items: T[], fn: (item: T) => Pr
     while (next < items.length)
       await fn(items[next++])
   }
-  await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker))
+  await Promise.all(Array.from({
+    length: Math.min(limit, items.length),
+  }, worker))
 }
 
 function watchRoots(root: string, globs: string[]) {
@@ -171,7 +175,9 @@ function watchRoots(root: string, globs: string[]) {
     if (pattern.startsWith('!'))
       continue
     const literal = pattern.split(/[*?[{]/)[0]
-    roots.add(resolve(root, literal.endsWith('/') ? literal : dirname(literal)))
+    roots.add(resolve(root, literal.endsWith('/')
+      ? literal
+      : dirname(literal)))
   }
   const list = [...roots].sort((a, b) => a.length - b.length)
   return list.filter((d, i) => !list.slice(0, i).some(p => d === p || d.startsWith(`${p}/`)))

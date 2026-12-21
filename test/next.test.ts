@@ -13,7 +13,9 @@ async function runCssLoader(source: string, resourcePath = entry, rootContext = 
     loader.call({
       resourcePath,
       rootContext,
-      async: () => (err, code) => err ? reject(err) : resolve(code),
+      async: () => (err, code) => err
+        ? reject(err)
+        : resolve(code),
       addDependency() {},
       addContextDependency() {},
     }, source)

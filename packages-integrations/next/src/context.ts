@@ -24,9 +24,17 @@ let cached: CachedContext | undefined
 export function getContext(root: string): Promise<LoadedContext> {
   if (cached?.root !== root) {
     const ctx = createContext(undefined, {
-      envMode: process.env.NODE_ENV === 'development' ? 'dev' : 'build',
+      envMode: process.env.NODE_ENV === 'development'
+        ? 'dev'
+        : 'build',
     })
-    cached = { root, ctx, revision: 0, mtimes: new Map(), queue: ctx.updateRoot(root) }
+    cached = {
+      root,
+      ctx,
+      revision: 0,
+      mtimes: new Map(),
+      queue: ctx.updateRoot(root),
+    }
   }
 
   const entry = cached

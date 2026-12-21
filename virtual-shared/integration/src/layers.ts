@@ -67,7 +67,9 @@ export function getDirectiveLayers(
     return ''
   }
 
-  const layers = ((!includes.length || includes.includes('all')) ? result.layers : includes).filter(name => !excludes.includes(name))
+  const layers = ((!includes.length || includes.includes('all'))
+    ? result.layers
+    : includes).filter(name => !excludes.includes(name))
   emitted.push(...layers)
 
   return layers.map(name => result.getLayer(name)).filter(Boolean).join('\n')

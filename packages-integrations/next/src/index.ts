@@ -20,10 +20,17 @@ export function withUnoCSS<T extends object>(nextConfig: T = {} as T) {
     const cssLoader = require.resolve('@unocss/next/loader-css')
     const sourceLoader = require.resolve('@unocss/next/loader-source')
 
-    const rules: unknown[] = [{
-      condition: { all: [{ not: 'foreign' }, { path: cssIdRE }] },
-      loaders: [cssLoader],
-    }]
+    const rules: unknown[] = [
+      {
+        condition: {
+          all: [
+            { not: 'foreign' },
+            { path: cssIdRE },
+          ],
+        },
+        loaders: [cssLoader],
+      },
+    ]
 
     // add source code loader only if any transformers exist
     // use raw content.pipeline to match logic inside applyTransformers
@@ -33,13 +40,21 @@ export function withUnoCSS<T extends object>(nextConfig: T = {} as T) {
       const exclude = toConditions(pipeline?.exclude ?? defaultPipelineExclude, root)
 
       // An empty include matches everything, as it does in `createFilter`.
-      const all: unknown[] = [{ not: 'foreign' }]
+      const all: unknown[] = [
+        { not: 'foreign' },
+      ]
       if (include.length)
         all.push({ any: include })
-      if (exclude.length)
-        all.push({ not: { any: exclude } })
+      if (exclude.length) {
+        all.push({
+          not: { any: exclude },
+        })
+      }
 
-      rules.push({ condition: { all }, loaders: [sourceLoader] })
+      rules.push({
+        condition: { all },
+        loaders: [sourceLoader],
+      })
     }
 
     const ours: Record<string, unknown> = {
@@ -60,7 +75,9 @@ export function withUnoCSS<T extends object>(nextConfig: T = {} as T) {
           '\n[unocss] This build is using webpack, where `turbopack.rules` are ignored,\n'
           + '  so no UnoCSS will be generated. Use Turbopack, or switch to @unocss/postcss.\n',
         )
-        return typeof userWebpack === 'function' ? userWebpack(config, context) : config
+        return typeof userWebpack === 'function'
+          ? userWebpack(config, context)
+          : config
       },
     }
   }
@@ -76,17 +93,25 @@ function mergeRules(ours: Record<string, unknown>, theirs: Record<string, unknow
     }
 
     merged[key] = [
-      ...(Array.isArray(rule) ? rule : [rule]),
-      ...(Array.isArray(existing) ? existing : [existing]),
+      ...(Array.isArray(rule)
+        ? rule
+        : [rule]),
+      ...(Array.isArray(existing)
+        ? existing
+        : [existing]),
     ]
   }
   return merged
 }
 
 function toConditions(pattern: FilterPattern, root: string) {
-  const list = Array.isArray(pattern) ? pattern : [pattern]
+  const list = Array.isArray(pattern)
+    ? pattern
+    : [pattern]
   return list.filter(Boolean).map(path => ({
-    path: typeof path === 'string' ? toRelativeGlob(path, root) : path,
+    path: typeof path === 'string'
+      ? toRelativeGlob(path, root)
+      : path,
   }))
 }
 
@@ -94,7 +119,9 @@ function toConditions(pattern: FilterPattern, root: string) {
 function toRelativeGlob(pattern: string, root: string) {
   if (pattern.startsWith('./') || pattern.startsWith('**'))
     return pattern
-  return `./${isAbsolute(pattern) ? relative(root, pattern) : pattern}`
+  return `./${isAbsolute(pattern)
+    ? relative(root, pattern)
+    : pattern}`
 }
 
 export default withUnoCSS

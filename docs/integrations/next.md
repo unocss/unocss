@@ -59,7 +59,9 @@ Create a `uno.config.ts` file:
 import { defineConfig, presetWind4 } from 'unocss'
 
 export default defineConfig({
-  presets: [presetWind4()],
+  presets: [
+    presetWind4()
+  ],
 })
 ```
 
@@ -160,7 +162,9 @@ Create a `uno.config.ts` file:
 import { defineConfig, presetWind4 } from 'unocss'
 
 export default defineConfig({
-  presets: [presetWind4()],
+  presets: [
+    presetWind4()
+  ],
 })
 ```
 
