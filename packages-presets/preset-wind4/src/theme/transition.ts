@@ -15,6 +15,7 @@ export const property = {
     'color',
     'background-color',
     'border-color',
+    'outline-color',
     'text-decoration-color',
     'fill',
     'stroke',
