@@ -39,15 +39,13 @@ const backdropProperties = backdropBaseKeys.map(i => defineProperty(`--un-${i}`)
 const backdropCSS = backdropBaseKeys.map(i => `var(--un-${i},)`).join(' ')
 
 function percentWithDefault(str?: string, theme?: Theme) {
-  let v = h.bracket.cssvar(str || '', theme)
+  const v = h.bracket.cssvar(str || '', theme)
   if (v != null)
     return v
 
-  v = str
+  return str
     ? h.percent(str)
     : '100%'
-  if (v != null && Number.parseFloat(v.slice(0, -1)) <= 100)
-    return v
 }
 
 function toFilter(varName: string, resolver: (str: string, theme: Theme) => string | undefined) {
