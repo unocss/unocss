@@ -2541,3 +2541,59 @@ describe('list-style-type', () => {
     expect(css).toContain(`.${escapeSelector(utility)}{${declaration}}`)
   })
 })
+
+describe('tailwind v4 min-<breakpoint> variants', () => {
+  it.each([
+    ['min-sm:flex', '@media (min-width: 40rem){'],
+    ['min-2xl:flex', '@media (min-width: 96rem){'],
+  ])('resolves %s like the plain breakpoint', async (variant, query) => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+    const { css } = await uno.generate(variant, { preflights: false })
+    expect(css).toContain(query)
+    expect(css).toContain(`.${escapeSelector(variant)}{display:flex;}`)
+  })
+
+  it('keeps the arbitrary min-[...] breakpoint working', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+    const { css } = await uno.generate('min-[500px]:flex', { preflights: false })
+    expect(css).toContain('@media (min-width: 500px){')
+    expect(css).toContain(`.${escapeSelector('min-[500px]:flex')}{display:flex;}`)
+  })
+
+  it('prefers an explicit min-<name> breakpoint over stripping min-', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4({
+          preflights: { reset: false, theme: false },
+        }),
+      ],
+      theme: {
+        breakpoint: {
+          'sm': '40rem',
+          'min-sm': '48rem',
+        },
+      },
+    })
+    const { css } = await uno.generate('min-sm:flex', { preflights: false })
+    expect(css).toContain('@media (min-width: 48rem){')
+    expect(css).toContain(`.${escapeSelector('min-sm:flex')}{display:flex;}`)
+  })
+
+  it('does not alias a min- variant that is not a plain breakpoint', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+    const { css } = await uno.generate('min-max-sm:flex', { preflights: false })
+    expect(css).not.toContain('@media')
+  })
+})
