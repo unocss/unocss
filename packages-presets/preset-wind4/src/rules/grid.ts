@@ -1,5 +1,6 @@
 import type { Rule } from '@unocss/core'
 import type { Theme } from '../theme'
+import { getStringComponents } from '@unocss/rule-utils'
 import { h } from '../utils'
 
 function rowCol(s: string) {
@@ -107,8 +108,13 @@ export const grids: Rule<Theme>[] = [
   [
     /^grid-area(s)?-(.+)$/,
     ([, s, v], { theme }) => {
-      if (s != null)
-        return { 'grid-template-areas': h.cssvar(v) ?? v.split('-').map(s => `"${h.bracket(s, theme)}"`).join(' ') }
+      if (s != null) {
+        return {
+          'grid-template-areas': h.cssvar(v) ?? getStringComponents(v, '-', Infinity, '[', ']')
+            ?.map(row => `"${h.bracket(row, theme)}"`)
+            .join(' '),
+        }
+      }
       return {
         'grid-area': h.bracket.cssvar(v, theme),
       }
