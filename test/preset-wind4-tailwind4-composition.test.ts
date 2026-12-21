@@ -201,7 +201,10 @@ describe('wind4 / Tailwind composition contracts', () => {
     for (const backdrop of ['', 'backdrop-']) {
       const token = `${backdrop}${candidate}`
       const { wind, tailwind } = await generate(token)
-      for (const [root, prefix] of [[tailwind, 'tw'], [wind, 'un']] as const) {
+      for (const [root, prefix] of [
+        [tailwind, 'tw'],
+        [wind, 'un'],
+      ] as const) {
         const output = declarations(root, token)
         expect(output[`--${prefix}-${backdrop}${component}`]).toBe(value)
       }
