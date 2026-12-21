@@ -7,7 +7,9 @@ defineProps<{ text?: string, screenMenu?: boolean }>()
 
 const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)').value
 
-const animated = useLocalStorage('animate-rainbow', inBrowser ? !reduceMotion : true)
+const animated = useLocalStorage('animate-rainbow', inBrowser
+  ? !reduceMotion
+  : true)
 
 function toggleRainbow() {
   animated.value = !animated.value

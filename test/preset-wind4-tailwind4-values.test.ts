@@ -28,8 +28,14 @@ describe('wind4 / Tailwind values and nested utilities', () => {
 
   it('custom theme values use each engine configuration, not identical variable names', async () => {
     const uno = await createGenerator({
-      presets: [presetWind4()],
-      theme: { spacing: { custom: '13px' }, colors: { brand: '#123456' }, breakpoint: { wide: '90rem' } },
+      presets: [
+        presetWind4(),
+      ],
+      theme: {
+        spacing: { custom: '13px' },
+        colors: { brand: '#123456' },
+        breakpoint: { wide: '90rem' },
+      },
     })
     const tw = await compile(`${await tailwindTheme}\n@theme { --spacing-custom: 13px; --color-brand: #123456; --breakpoint-wide: 90rem; }\n@tailwind utilities;`)
     const tokens = ['p-custom', 'bg-brand/50', 'wide:flex']
@@ -48,7 +54,12 @@ describe('wind4 / Tailwind values and nested utilities', () => {
   })
 
   it('dynamic spacing, negative values, fractions and calc', async () => {
-    const { wind, tailwind } = await generate(['p-4', '-m-2', 'w-1/2', 'w-[calc(100%-13px)]'])
+    const { wind, tailwind } = await generate([
+      'p-4',
+      '-m-2',
+      'w-1/2',
+      'w-[calc(100%-13px)]',
+    ])
     for (const root of [wind, tailwind]) {
       expect(declarations(root, 'p-4').padding).toBe('calc(var(--spacing) * 4)')
       expect(declarations(root, '-m-2').margin).toBe('calc(var(--spacing) * -2)')
@@ -62,8 +73,13 @@ describe('wind4 / Tailwind values and nested utilities', () => {
   it.each(['x', 'y'])('space-%s and reverse target only non-last children', async (axis) => {
     const tokens = [`space-${axis}-[13px]`, `space-${axis}-reverse`]
     const { wind, tailwind } = await generate(tokens)
-    for (const [root, prefix] of [[tailwind, 'tw'], [wind, 'un']] as const) {
-      const dimension = axis === 'x' ? 'inline' : 'block'
+    for (const [root, prefix] of [
+      [tailwind, 'tw'],
+      [wind, 'un'],
+    ] as const) {
+      const dimension = axis === 'x'
+        ? 'inline'
+        : 'block'
       const value = `calc(13px * var(--${prefix}-space-${axis}-reverse))`
       const paths = declarationPaths(root, `margin-${dimension}-start`, value)
       expect(paths).toHaveLength(1)
@@ -73,12 +89,17 @@ describe('wind4 / Tailwind values and nested utilities', () => {
   })
 
   describe.each(['x', 'y'])('divide-%s width, reverse and style target non-last children', (axis) => {
-    for (const [engine, prefix] of [['tailwind', 'tw'], ['wind', 'un']] as const) {
+    for (const [engine, prefix] of [
+      ['tailwind', 'tw'],
+      ['wind', 'un'],
+    ] as const) {
       const gap = axis === 'x' && engine === 'wind'
       it.skipIf(gap)(`${engine}: ${gap ? 'RTL gap: Wind4 divide-x uses physical left/right borders' : 'child borders'}`, async () => {
         const output = await generate([`divide-${axis}-[3px]`, `divide-${axis}-reverse`, 'divide-dashed'])
         const root = output[engine]
-        const side = axis === 'x' ? 'inline-start' : 'top'
+        const side = axis === 'x'
+          ? 'inline-start'
+          : 'top'
         const paths = declarationPaths(root, `border-${side}-width`, `calc(3px * var(--${prefix}-divide-${axis}-reverse))`)
         expect(paths).toHaveLength(1)
         expect(paths[0]).toMatch(/>\s*:not\(:last-child\)/)
@@ -89,7 +110,10 @@ describe('wind4 / Tailwind values and nested utilities', () => {
   })
 
   describe('divide color retains the child selector and oklab enhancement', () => {
-    for (const [engine, color] of [['tailwind', 'color'], ['wind', 'colors']] as const) {
+    for (const [engine, color] of [
+      ['tailwind', 'color'],
+      ['wind', 'colors'],
+    ] as const) {
       it(`${engine}: keeps the oklab supports branch on the child selector`, async () => {
         const output = await generate('divide-red-500/50')
         const paths = declarationPaths(output[engine], 'border-color', `color-mix(in oklab, var(--${color}-red-500) 50%, transparent)`)
@@ -102,7 +126,10 @@ describe('wind4 / Tailwind values and nested utilities', () => {
   it.each(['thumb', 'track'])('scrollbar-%s shares both color components', async (part) => {
     const candidate = `scrollbar-${part}-(--custom)`
     const { wind, tailwind } = await generate(candidate)
-    for (const [root, prefix] of [[tailwind, 'tw'], [wind, 'un']] as const) {
+    for (const [root, prefix] of [
+      [tailwind, 'tw'],
+      [wind, 'un'],
+    ] as const) {
       const output = declarations(root, candidate)
       expect(output[`--${prefix}-scrollbar-${part}`]).toBe('var(--custom)')
       expect(output['scrollbar-color']).toContain(`var(--${prefix}-scrollbar-thumb`)
@@ -112,7 +139,10 @@ describe('wind4 / Tailwind values and nested utilities', () => {
 
   it.each(['from', 'via', 'to'])('gradient %s position composes with background image', async (stop) => {
     const { wind, tailwind } = await generate(['bg-linear-to-r', `${stop}-25%`])
-    for (const [root, prefix] of [[tailwind, 'tw'], [wind, 'un']] as const) {
+    for (const [root, prefix] of [
+      [tailwind, 'tw'],
+      [wind, 'un'],
+    ] as const) {
       expect(declarations(root, `${stop}-25%`)[`--${prefix}-gradient-${stop}-position`]).toBe('25%')
       expect(declarations(root, 'bg-linear-to-r')['background-image']).toBe(`linear-gradient(var(--${prefix}-gradient-stops))`)
       expect(declarationPaths(root, `--${prefix}-gradient-position`, 'to right in oklab')).toHaveLength(1)
@@ -124,15 +154,29 @@ describe('wind4 / Tailwind values and nested utilities', () => {
     ['bg-radial', 'radial', 'in oklab'],
     ['bg-conic-45', 'conic', 'from 45deg in oklab'],
   ])('background gradient modes: %s', (candidate, mode, position) => {
-    for (const [engine, prefix] of [['tailwind', 'tw'], ['wind', 'un']] as const) {
+    for (const [engine, prefix] of [
+      ['tailwind', 'tw'],
+      ['wind', 'un'],
+    ] as const) {
       it(`${engine}: shape and color-stop composition`, async () => {
-        const output = await generate([candidate, 'from-[#ff0000]', 'via-[#00ff00]', 'to-[#0000ff]'])
+        const output = await generate([
+          candidate,
+          'from-[#ff0000]',
+          'via-[#00ff00]',
+          'to-[#0000ff]',
+        ])
         const root = output[engine]
         expect(declarationPaths(root, `--${prefix}-gradient-position`, position)).toHaveLength(1)
         expect(declarations(root, candidate)['background-image']).toBe(`${mode}-gradient(var(--${prefix}-gradient-stops))`)
-        for (const [stop, color] of [['from', '#ff0000'], ['via', '#00ff00'], ['to', '#0000ff']]) {
+        for (const [stop, color] of [
+          ['from', '#ff0000'],
+          ['via', '#00ff00'],
+          ['to', '#0000ff'],
+        ]) {
           const css = declarations(root, `${stop}-[${color}]`)
-          expect(css[`--${prefix}-gradient-${stop}`]).toBe(engine === 'tailwind' ? color : `color-mix(in oklab, ${color} var(--un-${stop}-opacity), transparent)`)
+          expect(css[`--${prefix}-gradient-${stop}`]).toBe(engine === 'tailwind'
+            ? color
+            : `color-mix(in oklab, ${color} var(--un-${stop}-opacity), transparent)`)
           expect(css[`--${prefix}-gradient-stops`]).toContain(`var(--${prefix}-gradient-via-stops`)
           if (engine === 'wind')
             expect(declarationPaths(root, 'initial-value', '100%')).toContain(`@property --un-${stop}-opacity`)
@@ -143,8 +187,18 @@ describe('wind4 / Tailwind values and nested utilities', () => {
   })
 
   it.each([
-    ['-bg-linear-45', 'linear', 'calc(45deg * -1) in oklab', 'calc(45deg * -1)'],
-    ['-bg-conic-180', 'conic', 'from calc(180deg * -1) in oklab', 'from calc(180deg * -1) in oklab'],
+    [
+      '-bg-linear-45',
+      'linear',
+      'calc(45deg * -1) in oklab',
+      'calc(45deg * -1)',
+    ],
+    [
+      '-bg-conic-180',
+      'conic',
+      'from calc(180deg * -1) in oklab',
+      'from calc(180deg * -1) in oklab',
+    ],
   ])('%s negates the gradient angle', async (candidate, mode, windPosition, tailwindPosition) => {
     const { wind, tailwind } = await generate(candidate)
     expect(declarations(wind, candidate)['--un-gradient-position']).toBe(windPosition)
@@ -161,8 +215,14 @@ describe('wind4 / Tailwind values and nested utilities', () => {
   it.each(['linear', 'radial', 'conic'])('mask-%s from/to positions feed its gradient', async (gradient) => {
     const tokens = [`mask-${gradient}-from-[13px]`, `mask-${gradient}-to-[37px]`]
     const { wind, tailwind } = await generate(tokens)
-    for (const [root, prefix] of [[tailwind, 'tw'], [wind, 'un']] as const) {
-      for (const [stop, value] of [['from', '13px'], ['to', '37px']]) {
+    for (const [root, prefix] of [
+      [tailwind, 'tw'],
+      [wind, 'un'],
+    ] as const) {
+      for (const [stop, value] of [
+        ['from', '13px'],
+        ['to', '37px'],
+      ]) {
         const output = declarations(root, `mask-${gradient}-${stop}-[${value}]`)
         expect(output[`--${prefix}-mask-${gradient}-${stop}-position`]).toBe(value)
         expect(output[`--${prefix}-mask-${gradient}-stops`]).toContain(`var(--${prefix}-mask-${gradient}-${stop}-position)`)
@@ -173,17 +233,38 @@ describe('wind4 / Tailwind values and nested utilities', () => {
   })
 
   it.each([
-    ['t', ['top']],
-    ['r', ['right']],
-    ['b', ['bottom']],
-    ['l', ['left']],
-    ['x', ['left', 'right']],
-    ['y', ['top', 'bottom']],
+    [
+      't',
+      ['top'],
+    ],
+    [
+      'r',
+      ['right'],
+    ],
+    [
+      'b',
+      ['bottom'],
+    ],
+    [
+      'l',
+      ['left'],
+    ],
+    [
+      'x',
+      ['left', 'right'],
+    ],
+    [
+      'y',
+      ['top', 'bottom'],
+    ],
   ])('mask-%s from/to positions feed each directional gradient', async (axis, directions) => {
     for (const stop of ['from', 'to']) {
       const candidate = `mask-${axis}-${stop}-[13px]`
       const { wind, tailwind } = await generate(candidate)
-      for (const [root, prefix] of [[tailwind, 'tw'], [wind, 'un']] as const) {
+      for (const [root, prefix] of [
+        [tailwind, 'tw'],
+        [wind, 'un'],
+      ] as const) {
         const output = declarations(root, candidate)
         for (const direction of directions) {
           expect(output[`--${prefix}-mask-${direction}-${stop}-position`]).toBe('13px')

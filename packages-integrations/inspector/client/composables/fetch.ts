@@ -151,7 +151,9 @@ function toTree(modules: ModuleDest[], name: string) {
     const children = Object.values(node.children)
     if (children.length === 1 && !node.items.length) {
       const child = children[0]
-      node.name = node.name ? `${node.name}/${child.name}` : child.name
+      node.name = node.name
+        ? `${node.name}/${child.name}`
+        : child.name
       node.items = child.items
       node.children = child.children
       flat(node)
@@ -178,7 +180,9 @@ export function fetchDocsSearch(input: Ref<string>) {
 }
 
 export function fetchDocsItem(token: Ref<string>) {
-  const result = createQuery<DocsItem | null>(async () => token.value ? rpcCall('get-docs-item', token.value) : null)
+  const result = createQuery<DocsItem | null>(async () => token.value
+    ? rpcCall('get-docs-item', token.value)
+    : null)
 
   watch(token, () => result.execute())
   watch(changeRevision, () => result.execute())

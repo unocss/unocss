@@ -18,70 +18,160 @@ const listStyles: Record<string, string> = {
 
 export const listStyle: Rule[] = [
   // base
-  [/^list-(.+?)(?:-(outside|inside))?$/, ([, alias, position]) => {
-    const style = listStyles[alias]
-    if (style) {
-      if (position) {
+  [
+    /^list-(.+?)(?:-(outside|inside))?$/,
+    ([, alias, position]) => {
+      const style = listStyles[alias]
+      if (style) {
+        if (position) {
+          return {
+            'list-style-position': position,
+            'list-style-type': style,
+          }
+        }
+        return { 'list-style-type': style }
+      }
+    },
+    {
+      autocomplete: [`list-(${Object.keys(listStyles).join('|')})`, `list-(${Object.keys(listStyles).join('|')})-(outside|inside)`],
+    },
+  ],
+  // styles
+  [
+    'list-outside',
+    { 'list-style-position': 'outside' },
+  ],
+  [
+    'list-inside',
+    { 'list-style-position': 'inside' },
+  ],
+  [
+    'list-none',
+    { 'list-style-type': 'none' },
+  ],
+  // image
+  [
+    /^list-image-(.+)$/,
+    ([, d]) => {
+      if (/^\[url\(.+\)\]$/.test(d)) {
         return {
-          'list-style-position': position,
-          'list-style-type': style,
+          'list-style-image': h.bracket(d),
         }
       }
-      return { 'list-style-type': style }
-    }
-  }, { autocomplete: [`list-(${Object.keys(listStyles).join('|')})`, `list-(${Object.keys(listStyles).join('|')})-(outside|inside)`] }],
-  // styles
-  ['list-outside', { 'list-style-position': 'outside' }],
-  ['list-inside', { 'list-style-position': 'inside' }],
-  ['list-none', { 'list-style-type': 'none' }],
-  // image
-  [/^list-image-(.+)$/, ([, d]) => {
-    if (/^\[url\(.+\)\]$/.test(d))
-      return { 'list-style-image': h.bracket(d) }
-  }],
-  ['list-image-none', { 'list-style-image': 'none' }],
+    },
+  ],
+  [
+    'list-image-none',
+    { 'list-style-image': 'none' },
+  ],
   ...makeGlobalStaticRules('list', 'list-style-type'),
 ]
 
 export const accents: Rule[] = [
-  [/^accent-(.+)$/, colorResolver('accent-color', 'accent', 'accentColor'), { autocomplete: 'accent-$colors' }],
-  [/^accent-op(?:acity)?-?(.+)$/, ([, d]) => ({ '--un-accent-opacity': h.bracket.percent(d) }), { autocomplete: ['accent-(op|opacity)', 'accent-(op|opacity)-<percent>'] }],
+  [
+    /^accent-(.+)$/,
+    colorResolver('accent-color', 'accent', 'accentColor'),
+    { autocomplete: 'accent-$colors' },
+  ],
+  [
+    /^accent-op(?:acity)?-?(.+)$/,
+    ([, d]) => ({
+      '--un-accent-opacity': h.bracket.percent(d),
+    }),
+    {
+      autocomplete: ['accent-(op|opacity)', 'accent-(op|opacity)-<percent>'],
+    },
+  ],
 ]
 
 export const carets: Rule[] = [
-  [/^caret-(.+)$/, colorResolver('caret-color', 'caret', 'textColor'), { autocomplete: 'caret-$colors' }],
-  [/^caret-op(?:acity)?-?(.+)$/, ([, d]) => ({ '--un-caret-opacity': h.bracket.percent(d) }), { autocomplete: ['caret-(op|opacity)', 'caret-(op|opacity)-<percent>'] }],
+  [
+    /^caret-(.+)$/,
+    colorResolver('caret-color', 'caret', 'textColor'),
+    { autocomplete: 'caret-$colors' },
+  ],
+  [
+    /^caret-op(?:acity)?-?(.+)$/,
+    ([, d]) => ({
+      '--un-caret-opacity': h.bracket.percent(d),
+    }),
+    {
+      autocomplete: ['caret-(op|opacity)', 'caret-(op|opacity)-<percent>'],
+    },
+  ],
 ]
 
 export const imageRenderings: Rule[] = [
-  ['image-render-auto', { 'image-rendering': 'auto' }],
-  ['image-render-edge', { 'image-rendering': 'crisp-edges' }],
-  ['image-render-pixel', [
-    ['-ms-interpolation-mode', 'nearest-neighbor'],
-    ['image-rendering', '-webkit-optimize-contrast'],
-    ['image-rendering', '-moz-crisp-edges'],
-    ['image-rendering', '-o-pixelated'],
-    ['image-rendering', 'pixelated'],
-  ]],
+  [
+    'image-render-auto',
+    { 'image-rendering': 'auto' },
+  ],
+  [
+    'image-render-edge',
+    { 'image-rendering': 'crisp-edges' },
+  ],
+  [
+    'image-render-pixel',
+    [
+      ['-ms-interpolation-mode', 'nearest-neighbor'],
+      ['image-rendering', '-webkit-optimize-contrast'],
+      ['image-rendering', '-moz-crisp-edges'],
+      ['image-rendering', '-o-pixelated'],
+      ['image-rendering', 'pixelated'],
+    ],
+  ],
 ]
 
 export const overscrolls: Rule[] = [
-  ['overscroll-auto', { 'overscroll-behavior': 'auto' }],
-  ['overscroll-contain', { 'overscroll-behavior': 'contain' }],
-  ['overscroll-none', { 'overscroll-behavior': 'none' }],
+  [
+    'overscroll-auto',
+    { 'overscroll-behavior': 'auto' },
+  ],
+  [
+    'overscroll-contain',
+    { 'overscroll-behavior': 'contain' },
+  ],
+  [
+    'overscroll-none',
+    { 'overscroll-behavior': 'none' },
+  ],
   ...makeGlobalStaticRules('overscroll', 'overscroll-behavior'),
-  ['overscroll-x-auto', { 'overscroll-behavior-x': 'auto' }],
-  ['overscroll-x-contain', { 'overscroll-behavior-x': 'contain' }],
-  ['overscroll-x-none', { 'overscroll-behavior-x': 'none' }],
+  [
+    'overscroll-x-auto',
+    { 'overscroll-behavior-x': 'auto' },
+  ],
+  [
+    'overscroll-x-contain',
+    { 'overscroll-behavior-x': 'contain' },
+  ],
+  [
+    'overscroll-x-none',
+    { 'overscroll-behavior-x': 'none' },
+  ],
   ...makeGlobalStaticRules('overscroll-x', 'overscroll-behavior-x'),
-  ['overscroll-y-auto', { 'overscroll-behavior-y': 'auto' }],
-  ['overscroll-y-contain', { 'overscroll-behavior-y': 'contain' }],
-  ['overscroll-y-none', { 'overscroll-behavior-y': 'none' }],
+  [
+    'overscroll-y-auto',
+    { 'overscroll-behavior-y': 'auto' },
+  ],
+  [
+    'overscroll-y-contain',
+    { 'overscroll-behavior-y': 'contain' },
+  ],
+  [
+    'overscroll-y-none',
+    { 'overscroll-behavior-y': 'none' },
+  ],
   ...makeGlobalStaticRules('overscroll-y', 'overscroll-behavior-y'),
 ]
 
 export const scrollBehaviors: Rule[] = [
-  ['scroll-auto', { 'scroll-behavior': 'auto' }],
-  ['scroll-smooth', { 'scroll-behavior': 'smooth' }],
+  [
+    'scroll-auto',
+    { 'scroll-behavior': 'auto' },
+  ],
+  [
+    'scroll-smooth',
+    { 'scroll-behavior': 'smooth' },
+  ],
   ...makeGlobalStaticRules('scroll', 'scroll-behavior'),
 ]

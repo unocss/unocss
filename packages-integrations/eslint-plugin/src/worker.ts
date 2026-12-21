@@ -71,7 +71,9 @@ export async function getGenerator(configPath?: string, id?: string) {
 }
 
 export function setGenerator(generator: Awaited<UnoGenerator<any>>, configPath?: string | undefined) {
-  const cacheKey = configPath ? `config:${configPath}` : `cwd:${process.cwd()}`
+  const cacheKey = configPath
+    ? `config:${configPath}`
+    : `cwd:${process.cwd()}`
   promises.set(cacheKey, Promise.resolve(generator))
 }
 
@@ -112,13 +114,17 @@ async function actionBlocklist(configPath: string | undefined, classes: string, 
   const blocked = new Map<string, BlocklistMeta | undefined>()
 
   const extracted = await uno.applyExtractors(classes, id)
-  const values = [...extracted.values()]
+  const values = [
+    ...extracted.values(),
+  ]
 
   const getMeta = (raw: string, meta?: BlocklistMeta) => {
     return meta?.message
       ? {
           ...meta,
-          message: typeof meta.message === 'function' ? meta.message(raw) : meta.message,
+          message: typeof meta.message === 'function'
+            ? meta.message(raw)
+            : meta.message,
         }
       : meta
   }

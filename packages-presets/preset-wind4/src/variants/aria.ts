@@ -34,8 +34,12 @@ function taggedAria(tagName: string): Variant<Theme> {
         const ariaAttribute = quoteAttributeValue(h.bracket(match, ctx.theme) ?? ctx.theme.aria?.[match] ?? '')
         if (ariaAttribute) {
           const tagSelectorMap: Record<string, string> = {
-            group: `&:is(:where(.group${label ? `\\/${label}` : ''})[aria-${ariaAttribute}] *)`,
-            peer: `&:is(:where(.peer${label ? `\\/${label}` : ''})[aria-${ariaAttribute}] ~ *)`,
+            group: `&:is(:where(.group${label
+              ? `\\/${label}`
+              : ''})[aria-${ariaAttribute}] *)`,
+            peer: `&:is(:where(.peer${label
+              ? `\\/${label}`
+              : ''})[aria-${ariaAttribute}] ~ *)`,
             previous: `:where(*[aria-${ariaAttribute}] + &)`,
             parent: `:where(*[aria-${ariaAttribute}] > &)`,
             has: `&:has(*[aria-${ariaAttribute}])`,
@@ -46,7 +50,9 @@ function taggedAria(tagName: string): Variant<Theme> {
             matcher: rest,
             handle: (input, next) => next({
               ...input,
-              parent: `${input.parent ? `${input.parent} $$ ` : ''}${input.selector}`,
+              parent: `${input.parent
+                ? `${input.parent} $$ `
+                : ''}${input.selector}`,
               selector: tagSelectorMap[tagName],
             }),
           }

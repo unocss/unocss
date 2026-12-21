@@ -45,7 +45,9 @@ export class MyElement extends LitElement {
         <span class="logo"></span>
         <h1 class="mt-2em animate-jack-in-the-box animate-duration-2s" text-green-600>Hello, ${this.name}!</h1>
         <br />
-        ${this.span ? html` <div class="bg-red-400">BG Color should change</div>` : html` <div>BG Color should change</div>`}
+        ${this.span
+          ? html` <div class="bg-red-400">BG Color should change</div>`
+          : html` <div>BG Color should change</div>`}
         <br />
         <br />
         <button class="shadow-2xl bg-white p-4 rounded-lg border-none" part="button">

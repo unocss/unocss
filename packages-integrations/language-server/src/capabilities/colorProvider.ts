@@ -67,7 +67,9 @@ export function registerColorProvider(
 
     for (const [start, end, className] of positions) {
       try {
-        const css = await getCSS(ctx.uno, isAttributify ? [className, `[${className}=""]`] : className)
+        const css = await getCSS(ctx.uno, isAttributify
+          ? [className, `[${className}=""]`]
+          : className)
         const colorString = getColorString(css, themeCssVars)
         if (!colorString)
           continue

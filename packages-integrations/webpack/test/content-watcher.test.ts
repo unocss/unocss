@@ -10,7 +10,9 @@ const state = vi.hoisted(() => ({
 
 vi.mock('#integration/content', () => ({
   async setupContentExtractor(_ctx: unknown, _shouldWatch: boolean, onWatcher?: (watcher: unknown) => void) {
-    const watcher = { close: vi.fn() }
+    const watcher = {
+      close: vi.fn(),
+    }
     state.watchers.push(watcher)
     // Resolve the callback later so a test can close the watcher first.
     state.pending.push(() => onWatcher?.(watcher))
@@ -20,8 +22,12 @@ vi.mock('#integration/content', () => ({
 function createPlugin() {
   const options = unplugin({
     configFile: false,
-    presets: [presetWind3()],
-    content: { filesystem: ['slides.md'] },
+    presets: [
+      presetWind3(),
+    ],
+    content: {
+      filesystem: ['slides.md'],
+    },
     watch: true,
   }).raw({} as never, {} as never) as { webpack: (compiler: Compiler) => void }
   return options
@@ -31,8 +37,12 @@ function createCompiler() {
   const watchCloseCallbacks: (() => void)[] = []
   const compiler = {
     hooks: {
-      beforeCompile: { tapPromise: vi.fn() },
-      compilation: { tap: vi.fn() },
+      beforeCompile: {
+        tapPromise: vi.fn(),
+      },
+      compilation: {
+        tap: vi.fn(),
+      },
       watchClose: {
         tap: vi.fn((_name: string, callback: () => void) => {
           watchCloseCallbacks.push(callback)

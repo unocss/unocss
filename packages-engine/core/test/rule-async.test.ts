@@ -5,10 +5,13 @@ it('rule-first', async () => {
   const order: number[] = []
   const uno = await createGenerator({
     rules: [
-      [/^rule$/, () => new Promise(resolve => setTimeout(() => {
-        order.push(1)
-        resolve('/* rule */')
-      }, 10))],
+      [
+        /^rule$/,
+        () => new Promise(resolve => setTimeout(() => {
+          order.push(1)
+          resolve('/* rule */')
+        }, 10)),
+      ],
     ],
     preflights: [
       {
@@ -27,10 +30,13 @@ it('preflight at the end', async () => {
   const order: number[] = []
   const uno = await createGenerator({
     rules: [
-      [/^rule$/, () => new Promise(resolve => setTimeout(() => {
-        order.push(1)
-        resolve('/* rule */')
-      }, 20))],
+      [
+        /^rule$/,
+        () => new Promise(resolve => setTimeout(() => {
+          order.push(1)
+          resolve('/* rule */')
+        }, 20)),
+      ],
     ],
     preflights: [
       {
@@ -49,16 +55,19 @@ it('waits for a token batch before parsing the next batch', async () => {
   let firstBatchFinished = false
   const uno = await createGenerator({
     rules: [
-      [/^token-(\d+)$/, async ([, index]) => {
-        if (index === '0') {
-          await new Promise(resolve => setTimeout(resolve, 0))
-          firstBatchFinished = true
-        }
-        else if (index === '4096') {
-          expect(firstBatchFinished).toBe(true)
-        }
-        return { color: index }
-      }],
+      [
+        /^token-(\d+)$/,
+        async ([, index]) => {
+          if (index === '0') {
+            await new Promise(resolve => setTimeout(resolve, 0))
+            firstBatchFinished = true
+          }
+          else if (index === '4096') {
+            expect(firstBatchFinished).toBe(true)
+          }
+          return { color: index }
+        },
+      ],
     ],
   })
 

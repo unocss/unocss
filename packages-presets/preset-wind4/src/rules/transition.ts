@@ -77,7 +77,9 @@ export const transitions: Rule<Theme>[] = [
 
   [
     /^(?:transition-)?delay-(.+)$/,
-    ([, d], { theme }) => ({ 'transition-delay': h.bracket.cssvar.time(d, theme) }),
+    ([, d], { theme }) => ({
+      'transition-delay': h.bracket.cssvar.time(d, theme),
+    }),
   ],
 
   [
@@ -100,7 +102,9 @@ export const transitions: Rule<Theme>[] = [
         defineProperty('--un-ease'),
       ]
     },
-    { autocomplete: ['transition-ease-(linear|in|out|in-out)', 'ease-(linear|in|out|in-out)'] },
+    {
+      autocomplete: ['transition-ease-(linear|in|out|in-out)', 'ease-(linear|in|out|in-out)'],
+    },
   ],
 
   // props
@@ -111,16 +115,27 @@ export const transitions: Rule<Theme>[] = [
       if (p)
         return { 'transition-property': p }
     },
-    { autocomplete: [
-      `transition-property-(${[...globalKeywords].join('|')})`,
-    ] },
+    {
+      autocomplete: [
+        `transition-property-(${[...globalKeywords].join('|')})`,
+      ],
+    },
   ],
 
   // none
-  ['transition-none', { transition: 'none' }],
+  [
+    'transition-none',
+    { transition: 'none' },
+  ],
   ...makeGlobalStaticRules('transition'),
 
   // behavior
-  ['transition-discrete', { 'transition-behavior': 'allow-discrete' }],
-  ['transition-normal', { 'transition-behavior': 'normal' }],
+  [
+    'transition-discrete',
+    { 'transition-behavior': 'allow-discrete' },
+  ],
+  [
+    'transition-normal',
+    { 'transition-behavior': 'normal' },
+  ],
 ]

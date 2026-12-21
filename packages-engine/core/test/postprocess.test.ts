@@ -46,12 +46,19 @@ it('postprocess', async () => {
 it('postprocess can expand utilities', async () => {
   const uno = await createGenerator({
     rules: [
-      ['foo', { color: 'red' }],
+      [
+        'foo',
+        { color: 'red' },
+      ],
     ],
     postprocess: [
       (util) => {
-        if (util.selector === '.foo')
-          return [util, { ...util, selector: `${util.selector}::after` }]
+        if (util.selector === '.foo') {
+          return [
+            util,
+            { ...util, selector: `${util.selector}::after` },
+          ]
+        }
       },
     ],
   })

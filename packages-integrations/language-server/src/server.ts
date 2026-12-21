@@ -100,7 +100,9 @@ function createContextManager() {
   contextManager = new ContextManager(
     workspaceContext.rootPath,
     connection,
-    workspaceContext.folderPaths.length ? workspaceContext.folderPaths : [workspaceContext.rootPath],
+    workspaceContext.folderPaths.length
+      ? workspaceContext.folderPaths
+      : [workspaceContext.rootPath],
   )
 
   contextManager.events.on('contextReload', (ctx) => {
@@ -137,10 +139,12 @@ async function updateConfigWatchers(): Promise<void> {
               },
               kind: WatchKind.Create | WatchKind.Change | WatchKind.Delete,
             }))
-          : [{
-              globPattern: '**/{uno,unocss,vite,svelte,astro,nuxt,iles}.config.{js,mjs,cjs,ts,mts,cts}',
-              kind: WatchKind.Create | WatchKind.Change | WatchKind.Delete,
-            }],
+          : [
+              {
+                globPattern: '**/{uno,unocss,vite,svelte,astro,nuxt,iles}.config.{js,mjs,cjs,ts,mts,cts}',
+                kind: WatchKind.Create | WatchKind.Change | WatchKind.Delete,
+              },
+            ],
       },
     )
   }

@@ -137,14 +137,20 @@ export function registerCompletion(
       const items: CompletionItem[] = []
       for (let i = 0; i < suggestions.length; i++) {
         const [value, label] = suggestions[i]
-        const css = await getCSS(ctx.uno, isAttributify ? [value, `[${value}=""]`] : value)
+        const css = await getCSS(ctx.uno, isAttributify
+          ? [value, `[${value}=""]`]
+          : value)
         const colorString = getColorString(css)
         const resolved = result.resolveReplacement(value)
 
         const item: CompletionItem = {
           label,
           kind: colorString ? CompletionItemKind.Color : CompletionItemKind.EnumMember,
-          sortText: colorString ? (/-\d$/.test(label) ? '1' : '2') : undefined,
+          sortText: colorString
+            ? (/-\d$/.test(label)
+                ? '1'
+                : '2')
+            : undefined,
           data: {
             value,
             uri: params.textDocument.uri,
@@ -194,7 +200,9 @@ export function registerCompletion(
     if (!ctx)
       return item
 
-    const remToPxRatio = settings.remToPxPreview ? settings.remToPxRatio : -1
+    const remToPxRatio = settings.remToPxPreview
+      ? settings.remToPxRatio
+      : -1
 
     if (item.kind === CompletionItemKind.Color) {
       item.detail = await (await getPrettiedCSS(ctx.uno, item.data.value, remToPxRatio)).prettified

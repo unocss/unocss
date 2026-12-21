@@ -21,18 +21,26 @@ export const variantContainerQuery: VariantObject<Theme> = {
       const [match, rest, label] = variant
       const isMax = matcher.startsWith('@max-')
       const unbracket = h.bracket(match, ctx.theme)
-      const container = unbracket ? containerSize(unbracket) : ctx.theme.container?.[match]
+      const container = unbracket
+        ? containerSize(unbracket)
+        : ctx.theme.container?.[match]
       if (container) {
         const keys = Object.keys(ctx.theme.container ?? {})
         const index = keys.indexOf(match)
-        let order = isMax ? 999 - keys.length - index : 1000 + index
+        let order = isMax
+          ? 999 - keys.length - index
+          : 1000 + index
         if (label)
           order += 1000
         return {
           matcher: rest,
           handle: (input, next) => next({
             ...input,
-            parent: `${input.parent ? `${input.parent} $$ ` : ''}@container${label ? ` ${label} ` : ' '}(width ${isMax ? '<' : '>='} ${container})`,
+            parent: `${input.parent
+              ? `${input.parent} $$ `
+              : ''}@container${label
+              ? ` ${label} `
+              : ' '}(width ${isMax ? '<' : '>='} ${container})`,
             parentOrder: order,
           }),
         }

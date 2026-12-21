@@ -20,14 +20,20 @@ function negateMathFunction(value: string) {
       const spacingMultiplyMatch = fnBody.match(spacingMultiplyRE)
       if (spacingMultiplyMatch) {
         const num = spacingMultiplyMatch[1]
-        const nextNum = num.startsWith('-') ? num.slice(1) : `-${num}`
+        const nextNum = num.startsWith('-')
+          ? num.slice(1)
+          : `-${num}`
         const nextFnBody = fnBody.replace(spacingMultiplyRE, (segment) => {
           return segment.replace(num, nextNum)
         })
-        return `${match[1]}${nextFnBody}${rest ? ` ${rest}` : ''}`
+        return `${match[1]}${nextFnBody}${rest
+          ? ` ${rest}`
+          : ''}`
       }
 
-      return `calc(${match[1]}${fnBody} * -1)${rest ? ` ${rest}` : ''}`
+      return `calc(${match[1]}${fnBody} * -1)${rest
+        ? ` ${rest}`
+        : ''}`
     }
   }
 }
@@ -49,9 +55,13 @@ function negateFunctionBody(value: string) {
     const [fnBody, rest] = getStringComponent(match[2], '(', ')', ' ') ?? []
     if (fnBody) {
       const body = anchoredNumberRE.test(fnBody.slice(1, -1))
-        ? fnBody.replace(numberRE, i => i.startsWith('-') ? i.slice(1) : `-${i}`)
+        ? fnBody.replace(numberRE, i => i.startsWith('-')
+            ? i.slice(1)
+            : `-${i}`)
         : `(calc(${fnBody} * -1))`
-      return `${match[1]}${body}${rest ? ` ${rest}` : ''}`
+      return `${match[1]}${body}${rest
+        ? ` ${rest}`
+        : ''}`
     }
   }
 }
@@ -90,7 +100,9 @@ export const variantNegative: Variant<Theme> = {
             ?? negateFunctionBody(value)
             ?? negateGradientPosition(value)
             ?? (anchoredNumberRE.test(value)
-              ? value.replace(numberRE, i => i.startsWith('-') ? i.slice(1) : `-${i}`)
+              ? value.replace(numberRE, i => i.startsWith('-')
+                  ? i.slice(1)
+                  : `-${i}`)
               : undefined)
 
           if (!nextValue || nextValue === value)

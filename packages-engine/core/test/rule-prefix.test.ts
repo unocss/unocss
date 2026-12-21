@@ -9,10 +9,18 @@ describe('prefix', () => {
         presetWind3({ prefix: 'h-' }),
       ],
       rules: [
-        ['bar', { color: 'bar' }, { prefix: 'bar-' }],
+        [
+          'bar',
+          { color: 'bar' },
+          { prefix: 'bar-' },
+        ],
       ],
       shortcuts: [
-        ['shortcut', 'bar-bar', { prefix: 'bar-' }],
+        [
+          'shortcut',
+          'bar-bar',
+          { prefix: 'bar-' },
+        ],
       ],
     })
 
@@ -74,14 +82,34 @@ describe('prefix', () => {
   it('multiple preset prefix', async () => {
     const uno = await createGenerator({
       presets: [
-        presetWind3({ prefix: ['h-', 'x-'] }),
+        presetWind3({
+          prefix: ['h-', 'x-'],
+        }),
       ],
       rules: [
-        ['bar', { color: 'bar' }, { prefix: ['bar-', 'foo-', ''] }],
-        [/^regex$/, () => ({ color: 'regex' }), { prefix: ['bar-', 'foo-', ''] }],
+        [
+          'bar',
+          { color: 'bar' },
+          {
+            prefix: ['bar-', 'foo-', ''],
+          },
+        ],
+        [
+          /^regex$/,
+          () => ({ color: 'regex' }),
+          {
+            prefix: ['bar-', 'foo-', ''],
+          },
+        ],
       ],
       shortcuts: [
-        ['shortcut', 'bar-bar', { prefix: ['bar-', 'x-'] }],
+        [
+          'shortcut',
+          'bar-bar',
+          {
+            prefix: ['bar-', 'x-'],
+          },
+        ],
       ],
     })
 

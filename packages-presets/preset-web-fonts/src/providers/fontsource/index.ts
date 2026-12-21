@@ -26,7 +26,9 @@ export function createFontSourceProvider(name: WebFontsProviders, host: string):
         }
 
         const { weights, unicodeRange, variants, family } = metadata
-        const subsets = metadata.subsets.filter(subset => font.subsets ? font.subsets.includes(subset) : true)
+        const subsets = metadata.subsets.filter(subset => font.subsets
+          ? font.subsets.includes(subset)
+          : true)
         const style = font.italic ? 'italic' : 'normal'
 
         if (metadata.variable && !font.preferStatic) {
@@ -52,10 +54,12 @@ export function createFontSourceProvider(name: WebFontsProviders, host: string):
                 display: 'swap',
                 style,
                 weight: 400,
-                src: [{
-                  url,
-                  format: 'woff2-variations',
-                }],
+                src: [
+                  {
+                    url,
+                    format: 'woff2-variations',
+                  },
+                ],
                 variable: {
                   wght: mergeAxes.wght ?? undefined,
                   wdth: mergeAxes.wdth ?? undefined,
@@ -79,10 +83,12 @@ export function createFontSourceProvider(name: WebFontsProviders, host: string):
                     display: 'swap',
                     style,
                     weight: 400,
-                    src: [{
-                      url,
-                      format: 'woff2-variations',
-                    }],
+                    src: [
+                      {
+                        url,
+                        format: 'woff2-variations',
+                      },
+                    ],
                     variable: {
                       wght: mergeAxes.wght ?? undefined,
                       wdth: mergeAxes.wdth ?? undefined,
@@ -98,7 +104,9 @@ export function createFontSourceProvider(name: WebFontsProviders, host: string):
           }
         }
         else {
-          const _weights = font.weights && font.weights.length > 0 ? font.weights! : weights
+          const _weights = font.weights && font.weights.length > 0
+            ? font.weights!
+            : weights
 
           for (const subset of subsets) {
             for (const weight of _weights) {
@@ -109,10 +117,12 @@ export function createFontSourceProvider(name: WebFontsProviders, host: string):
                 display: 'swap',
                 style,
                 weight: Number(weight),
-                src: [{
-                  url: url.woff2,
-                  format: 'woff2',
-                }],
+                src: [
+                  {
+                    url: url.woff2,
+                    format: 'woff2',
+                  },
+                ],
                 unicodeRange: unicodeRange[subset],
                 comment: `${metadata.id}-${subset}-${weight}-${style}`,
               }
@@ -158,7 +168,9 @@ function generateFontFace(font: FontObject) {
   };`
   result += `${spacer}font-display: ${display};`
   // If variable wght is present, use min max wght vals
-  result += `${spacer}font-weight: ${wght ? getVariableWght(wght) : weight};`
+  result += `${spacer}font-weight: ${wght
+    ? getVariableWght(wght)
+    : weight};`
 
   if (wdth)
     result += `${spacer}font-stretch: ${wdth.min}% ${wdth.max}%;`

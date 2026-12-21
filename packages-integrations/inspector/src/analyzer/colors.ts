@@ -23,7 +23,12 @@ export function addColor(selector: MatchedSelector, theme: Parameters<typeof par
   const existing = colors.get(key)
   if (existing) {
     existing.count += selector.count
-    existing.modules = [...new Set([...existing.modules, ...selector.modules])]
+    existing.modules = [
+      ...new Set([
+        ...existing.modules,
+        ...selector.modules,
+      ]),
+    ]
   }
   else {
     colors.set(key, {

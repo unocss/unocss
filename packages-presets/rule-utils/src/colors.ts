@@ -36,10 +36,37 @@ export interface ParsedColorValue {
   alpha: string | number | undefined
 }
 
-export const cssColorFunctions = ['hsl', 'hsla', 'hwb', 'lab', 'lch', 'oklab', 'oklch', 'rgb', 'rgba']
-export const rectangularColorSpace = ['srgb', 'srgb-linear', 'display-p3', 'a98-rgb', 'prophoto-rgb', 'rec2020', 'lab', 'oklab', 'xyz', 'xyz-d50', 'xyz-d65']
+export const cssColorFunctions = [
+  'hsl',
+  'hsla',
+  'hwb',
+  'lab',
+  'lch',
+  'oklab',
+  'oklch',
+  'rgb',
+  'rgba',
+]
+export const rectangularColorSpace = [
+  'srgb',
+  'srgb-linear',
+  'display-p3',
+  'a98-rgb',
+  'prophoto-rgb',
+  'rec2020',
+  'lab',
+  'oklab',
+  'xyz',
+  'xyz-d50',
+  'xyz-d65',
+]
 export const polarColorSpace = ['hsl', 'hwb', 'lch', 'oklch']
-export const hueInterpolationMethods = ['shorter', 'longer', 'increasing', 'decreasing'] // hue interpolation methods for polar color spaces
+export const hueInterpolationMethods = [
+  'shorter',
+  'longer',
+  'increasing',
+  'decreasing',
+] // hue interpolation methods for polar color spaces
 export const alphaPlaceholders = ['%alpha', '<alpha-value>']
 export const alphaPlaceholdersRE = new RegExp(alphaPlaceholders.map(v => escapeRegExp(v)).join('|'), 'g')
 
@@ -78,8 +105,12 @@ export function parseCssColor(str = ''): CSSColorValue | undefined {
 
   return {
     type,
-    components: components.map(c => typeof c === 'string' ? c.trim() : c),
-    alpha: typeof alpha === 'string' ? alpha.trim() : alpha,
+    components: components.map(c => typeof c === 'string'
+      ? c.trim()
+      : c),
+    alpha: typeof alpha === 'string'
+      ? alpha.trim()
+      : alpha,
   }
 }
 
@@ -99,10 +130,15 @@ export function colorToString(color: CSSColorValue | string, alphaOverride?: str
   alpha = alphaOverride ?? alpha
   type = type.toLowerCase()
 
-  if (['hsla', 'rgba'].includes(type))
-    return `${type}(${components.join(', ')}${alpha == null ? '' : `, ${alpha}`})`
+  if (['hsla', 'rgba'].includes(type)) {
+    return `${type}(${components.join(', ')}${alpha == null
+      ? ''
+      : `, ${alpha}`})`
+  }
 
-  alpha = alpha == null ? '' : ` / ${alpha}`
+  alpha = alpha == null
+    ? ''
+    : ` / ${alpha}`
   if (cssColorFunctions.includes(type))
     return `${type}(${components.join(' ')}${alpha})`
   return `color(${type} ${components.join(' ')}${alpha})`

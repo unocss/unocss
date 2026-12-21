@@ -35,7 +35,9 @@ export async function activate(ext: ExtensionContext) {
   }
   catch (e: any) {
     log.error('❌ Failed to start Language Server')
-    log.error(e instanceof Error ? e : String(e.stack ?? e))
+    log.error(e instanceof Error
+      ? e
+      : String(e.stack ?? e))
   }
 }
 
