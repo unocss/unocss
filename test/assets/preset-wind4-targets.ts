@@ -401,6 +401,10 @@ export const presetWind4Targets: string[] = [
   // position
   'top-1/2',
 
+  // justify
+  'justify-baseline',
+  'justify-items-normal',
+
   // translate
   'translate-y-1/2',
 
