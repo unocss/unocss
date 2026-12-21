@@ -21,6 +21,11 @@ run({
         <div class="m1 mx1 mr-1"></div>
       </template>
     `,
+    html`
+      <template>
+        <MyComponent class-name="border" className="border bg-red-500" />
+      </template>
+    `,
   ],
   invalid: [
     {
@@ -35,6 +40,29 @@ run({
           data: {
             name: 'border',
             reason: '',
+          },
+        },
+      ],
+    },
+    {
+      code: html`
+        <template>
+          <Transition enter-active-class="border" move-class="bg-red-500"></Transition>
+        </template>
+      `,
+      errors: [
+        {
+          messageId: 'in-blocklist',
+          data: {
+            name: 'border',
+            reason: '',
+          },
+        },
+        {
+          messageId: 'in-blocklist',
+          data: {
+            name: 'bg-red-500',
+            reason: ': Use bg-red-600 instead',
           },
         },
       ],
@@ -86,6 +114,53 @@ run({
           data: {
             name: 'h-auto',
             reason: ': Use h-a instead',
+          },
+        },
+      ],
+    },
+  ],
+})
+
+run({
+  name: 'blocklist-jsx',
+  rule,
+  languageOptions: {
+    parserOptions: {
+      ecmaVersion: 'latest',
+      sourceType: 'module',
+      ecmaFeatures: {
+        jsx: true,
+      },
+    },
+  },
+  settings: {
+    unocss: {
+      configPath: fileURLToPath(new URL('./fixtures/uno.config.ts', import.meta.url)),
+    },
+  },
+  valid: [
+    html`
+      <Transition enterActiveClass="m1 mx1 mr-1" />
+    `,
+  ],
+  invalid: [
+    {
+      code: html`
+        <Transition enterActiveClass="border" moveClass="bg-red-500" />
+      `,
+      errors: [
+        {
+          messageId: 'in-blocklist',
+          data: {
+            name: 'border',
+            reason: '',
+          },
+        },
+        {
+          messageId: 'in-blocklist',
+          data: {
+            name: 'bg-red-500',
+            reason: ': Use bg-red-600 instead',
           },
         },
       ],
