@@ -2484,6 +2484,19 @@ describe('transform arbitrary values', () => {
     expect(css).toContain(`.${escapeSelector(utility)}{${declaration}}`)
   })
 
+  it.each([
+    ['transform-origin-[center]', 'transform-origin:center;'],
+    ['transform-origin-$o', 'transform-origin:var(--o);'],
+  ])('keeps named transform utilities ahead of the broad rule: %s', async (utility, declaration) => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+    const { css } = await uno.generate(utility, { preflights: false })
+    expect(css).toContain(`.${escapeSelector(utility)}{${declaration}}`)
+  })
+
   it('leaves unmatched transform tokens and named utilities unchanged', async () => {
     const uno = await createGenerator({
       presets: [
