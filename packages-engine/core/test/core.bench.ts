@@ -97,7 +97,9 @@ it('generation', async ({ bench }) => {
     await bench(`variant-heavy profile, ${name} workload`, async () => {
       const generator = await createGenerator(variantProfile)
       const result = await generator.generate(
-        tokens.map(token => token.startsWith('matched-') ? `hover:${token}` : token),
+        tokens.map(token => token.startsWith('matched-')
+          ? `hover:${token}`
+          : token),
         { preflights: false, safelist: false },
       )
       void result.matched.size
@@ -106,7 +108,9 @@ it('generation', async ({ bench }) => {
     await bench(`custom-rule profile, ${name} workload`, async () => {
       const generator = await createGenerator(customRuleProfile)
       const result = await generator.generate(
-        tokens.map(token => token.startsWith('matched-') ? token.replace('matched-', 'value-') : token),
+        tokens.map(token => token.startsWith('matched-')
+          ? token.replace('matched-', 'value-')
+          : token),
         { preflights: false, safelist: false },
       )
       void result.matched.size
@@ -123,8 +127,11 @@ it('generation', async ({ bench }) => {
   await bench('preset-scale profile, incremental warm', async () => {
     const base = presetScaleTokens.slice(0, 3_800)
     const offset = (incrementalTick++) * 200
-    for (let i = 0; i < 200; i++)
-      base.push(i < 40 ? `d${i % 180}-${100_000 + offset + i}` : `freshProp_${offset + i}`)
+    for (let i = 0; i < 200; i++) {
+      base.push(i < 40
+        ? `d${i % 180}-${100_000 + offset + i}`
+        : `freshProp_${offset + i}`)
+    }
     const result = await warmPresetScaleGenerator.generate(base, { preflights: false, safelist: false })
     void result.matched.size
   }).run()

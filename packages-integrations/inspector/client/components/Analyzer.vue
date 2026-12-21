@@ -20,7 +20,12 @@ const selectors = computed(() => [...props.selectors].sort((a, b) => b.count - a
 
 const matchedColors = computed<MatchedColor[]>(() => {
   return (props.colors || [])
-    .map(item => ({ ...item, name: item.no === 'DEFAULT' ? `${item.name}` : `${item.name}-${item.no}` }))
+    .map(item => ({
+      ...item,
+      name: item.no === 'DEFAULT'
+        ? `${item.name}`
+        : `${item.name}-${item.no}`,
+    }))
     .sort((a, b) => b.count - a.count)
 })
 
@@ -65,7 +70,9 @@ const mergedSelectors = computed(() => {
     }
   })
 
-  const sorted = [...map.values()]
+  const sorted = [
+    ...map.values(),
+  ]
     .sort((a, b) => b.count - a.count)
 
   // Use name without bracket if possible

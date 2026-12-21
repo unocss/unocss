@@ -12,17 +12,25 @@ export const variantSpaceAndDivide: Variant = Object.assign(
         matcher,
         selector: (input: string) => {
           const not = '>:not([hidden])~:not([hidden])'
-          return input.includes(not) ? input : `${input}${not}`
+          return input.includes(not)
+            ? input
+            : `${input}${not}`
         },
       }
     }
   },
-  { matchHint: { includesAny: ['space-', 'divide-'] } },
+  {
+    matchHint: {
+      includesAny: ['space-', 'divide-'],
+    },
+  },
 )
 
 export const variantStickyHover: Variant[] = [
   variantMatcher('@hover', input => ({
-    parent: `${input.parent ? `${input.parent} $$ ` : ''}@media (hover: hover) and (pointer: fine)`,
+    parent: `${input.parent
+      ? `${input.parent} $$ `
+      : ''}@media (hover: hover) and (pointer: fine)`,
     selector: `${input.selector || ''}:hover`,
   })),
 ]

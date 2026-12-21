@@ -37,7 +37,12 @@ export function addIcon(selector: MatchedSelector, icons: Map<string, MatchedSel
   const existing = icons.get(key)
   if (existing) {
     existing.count += selector.count
-    existing.modules = [...new Set([...existing.modules, ...selector.modules])]
+    existing.modules = [
+      ...new Set([
+        ...existing.modules,
+        ...selector.modules,
+      ]),
+    ]
   }
   else {
     icons.set(key, selector)

@@ -227,7 +227,9 @@ export default defineConfig({
       }, // [!code ++]
     }),
   ],
-  postprocess: [createRemToPxProcessor()], // [!code ++]
+  postprocess: [
+    createRemToPxProcessor()
+  ], // [!code ++]
 })
 ```
 

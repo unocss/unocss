@@ -24,7 +24,9 @@ export function splitEntryId(id: string) {
   const [pathname, ...query] = id.split('?')
   return {
     filename: pathname.split(/[/\\]/).pop() || '',
-    query: query.length ? `?${query.join('?')}` : '',
+    query: query.length
+      ? `?${query.join('?')}`
+      : '',
   }
 }
 

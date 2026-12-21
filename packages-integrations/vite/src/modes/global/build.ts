@@ -127,7 +127,9 @@ export function GlobalModeBuildPlugin(ctx: UnocssPluginContext<VitePluginConfig>
             this.error(`[unocss] layer ${JSON.stringify(id)} is imported but not being resolved before, it might be an internal bug of UnoCSS`)
           }
           // Keep the module identity after Vite embeds its placeholder in JS.
-          const placeholder = /[?&]inline\b/.test(id) ? Buffer.from(id).toString('base64url') : layer
+          const placeholder = /[?&]inline\b/.test(id)
+            ? Buffer.from(id).toString('base64url')
+            : layer
           return {
             code: getLayerPlaceholder(placeholder),
             map: null,
@@ -251,7 +253,10 @@ export function GlobalModeBuildPlugin(ctx: UnocssPluginContext<VitePluginConfig>
           const getCss = async (id: string, layer: string) => {
             if (!processedCss.has(id)) {
               const layerContent = layer === LAYER_MARK_ALL
-                ? result.getLayers(undefined, [LAYER_IMPORTS, ...vfsLayers.keys()])
+                ? result.getLayers(undefined, [
+                    LAYER_IMPORTS,
+                    ...vfsLayers.keys(),
+                  ])
                 : result.getLayer(layer) || ''
               let css = await applyCssTransform(
                 layerContent,
@@ -263,7 +268,9 @@ export function GlobalModeBuildPlugin(ctx: UnocssPluginContext<VitePluginConfig>
               if (cssPostTransformHandler) {
                 const transformed = await cssPostTransformHandler.call(this as Rollup.TransformPluginContext, css, id, { moduleType: 'css', rawId: id, attributes: {} })
                 if (/[?&]inline\b/.test(id)) {
-                  const code = typeof transformed === 'string' ? transformed : transformed?.code?.toString()
+                  const code = typeof transformed === 'string'
+                    ? transformed
+                    : transformed?.code?.toString()
                   const exported = code && this.parse(code).body.find(node => node.type === 'ExportDefaultDeclaration')
                   if (!exported || exported.declaration.type !== 'Literal' || typeof exported.declaration.value !== 'string')
                     this.error('[unocss] vite:css-post did not return an inline CSS string')

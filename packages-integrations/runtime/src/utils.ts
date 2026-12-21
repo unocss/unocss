@@ -1,7 +1,9 @@
 import type { Postprocessor } from '@unocss/core'
 
 function camelize(str: string) {
-  return str.replace(/-(\w)/g, (_, c) => c ? c.toUpperCase() : '')
+  return str.replace(/-(\w)/g, (_, c) => c
+    ? c.toUpperCase()
+    : '')
 }
 function capitalize(str: string) {
   return str.charAt(0).toUpperCase() + str.slice(1)

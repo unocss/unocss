@@ -80,7 +80,14 @@ export default createRule({
         sorted += ' '
 
       if (sorted !== input) {
-        const nodeOrToken: TSESTree.Token | TSESTree.Node = node.type === 'SvelteLiteral' ? { type: AST_TOKEN_TYPES.String, value: node.value, loc: node.loc, range: node.range } : node
+        const nodeOrToken: TSESTree.Token | TSESTree.Node = node.type === 'SvelteLiteral'
+          ? {
+              type: AST_TOKEN_TYPES.String,
+              value: node.value,
+              loc: node.loc,
+              range: node.range,
+            }
+          : node
 
         context.report({
           node: nodeOrToken,
@@ -111,7 +118,14 @@ export default createRule({
       if (sorted == null || sorted === input)
         return
 
-      const nodeOrToken: TSESTree.Token | TSESTree.Node = node.type === 'SvelteLiteral' ? { type: AST_TOKEN_TYPES.String, value: node.value, loc: node.loc, range: node.range } : node
+      const nodeOrToken: TSESTree.Token | TSESTree.Node = node.type === 'SvelteLiteral'
+        ? {
+            type: AST_TOKEN_TYPES.String,
+            value: node.value,
+            loc: node.loc,
+            range: node.range,
+          }
+        : node
 
       context.report({
         node: nodeOrToken,
@@ -329,7 +343,11 @@ export default createRule({
               checkExpressionRecursively(obj.expression)
             }
             else if (obj.type === 'SvelteLiteral') {
-              const addSpace: 'before' | 'after' | undefined = node.value?.[i - 1]?.type === 'SvelteMustacheTag' ? 'before' : node.value?.[i + 1]?.type === 'SvelteMustacheTag' ? 'after' : undefined
+              const addSpace: 'before' | 'after' | undefined = node.value?.[i - 1]?.type === 'SvelteMustacheTag'
+                ? 'before'
+                : node.value?.[i + 1]?.type === 'SvelteMustacheTag'
+                  ? 'after'
+                  : undefined
 
               checkLiteral(obj, addSpace)
             }

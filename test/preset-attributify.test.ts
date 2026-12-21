@@ -10,10 +10,12 @@ describe('attributify', async () => {
       presetWind3({ attributifyPseudo: true }),
     ],
     rules: [
-      [/^custom-(\d+)$/, ([_, value], { rawSelector }) => {
+      [
+        /^custom-(\d+)$/,
+        ([_, value], { rawSelector }) => {
         // return a string instead of an object
-        const selector = e(rawSelector)
-        return `
+          const selector = e(rawSelector)
+          return `
   ${selector} {
     font-size: ${value}px;
   }
@@ -31,7 +33,8 @@ describe('attributify', async () => {
     }
   }
   `
-      }],
+        },
+      ],
     ],
   })
 
@@ -62,7 +65,9 @@ describe('attributify', async () => {
 
     expect((await Promise.all(promises))
       .flat()
-      .map(r => typeof r === 'string' ? r : r ? r.matcher : r),
+      .map(r => typeof r === 'string'
+        ? r
+        : r ? r.matcher : r),
     )
       .toMatchSnapshot()
   })
@@ -252,7 +257,9 @@ describe('attributify', async () => {
     const extracted = await extractorAttributify().extract!({ code } as any)
     expect(Array.from(extracted ?? [])).toEqual([])
 
-    const custom = await extractorAttributify({ ignoreAttributes: ['text'] })
+    const custom = await extractorAttributify({
+      ignoreAttributes: ['text'],
+    })
       .extract!({ code: '<a text="red" :text="red" v-bind:text="red" />' } as any)
     expect(Array.from(custom ?? [])).toEqual([])
   })

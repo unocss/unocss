@@ -87,13 +87,17 @@ export const PseudoClasses: Record<string, string> = Object.fromEntries([
   ['after', '::after'],
   ['file', '::file-selector-button'],
   ['details-content', '::details-content'],
-].map(key => Array.isArray(key) ? key : [key, `:${key}`]))
+].map(key => Array.isArray(key)
+  ? key
+  : [key, `:${key}`]))
 
 export const PseudoClassesKeys = Object.keys(PseudoClasses)
 
 export const PseudoClassesColon: Record<string, string> = Object.fromEntries([
   ['backdrop', '::backdrop'],
-].map(key => Array.isArray(key) ? key : [key, `:${key}`]))
+].map(key => Array.isArray(key)
+  ? key
+  : [key, `:${key}`]))
 
 export const PseudoClassesColonKeys = Object.keys(PseudoClassesColon)
 
@@ -103,7 +107,9 @@ function getPseudoSortIndex(name: string): number | undefined {
   let index = PseudoClassesKeys.indexOf(name)
   if (index === -1)
     index = PseudoClassesColonKeys.indexOf(name)
-  return index === -1 ? undefined : index
+  return index === -1
+    ? undefined
+    : index
 }
 
 export const PseudoClassFunctions = [
@@ -114,8 +120,14 @@ export const PseudoClassFunctions = [
 ]
 
 export const PseudoClassesMulti: Record<string, string[]> = Object.fromEntries([
-  ['selection', ['::selection', ' *::selection']],
-  ['marker', ['::marker', ' *::marker']],
+  [
+    'selection',
+    ['::selection', ' *::selection'],
+  ],
+  [
+    'marker',
+    ['::marker', ' *::marker'],
+  ],
 ])
 
 export const PseudoClassesStr = Object.entries(PseudoClasses)
@@ -187,7 +199,9 @@ export function createTaggedPseudoClassMatcher<T extends object = object>(
   const simpleSegmentRE = new RegExp(`^${escapeRegExp(parent)}:\\S+$`)
   const appendSegment = (input: VariantHandlerContext, prefix: string) => {
     const simple = simpleSegmentRE.test(prefix)
-    const previous = input.application ? lastAppendedSegments.get(input.application) : undefined
+    const previous = input.application
+      ? lastAppendedSegments.get(input.application)
+      : undefined
     let accumulated = input.prefix
     let segment = `${prefix}${combinator}`
     if (simple && previous && previous.prefix === accumulated && previous.segment.startsWith(`${parent}:`)) {
@@ -224,7 +238,9 @@ export function createTaggedPseudoClassMatcher<T extends object = object>(
     return [
       label,
       input.slice(input.length - (rest.length - label.length - 1)),
-      bracketValue.includes('&') ? bracketValue.replace(/&/g, () => prefix) : `${prefix}${bracketValue}`,
+      bracketValue.includes('&')
+        ? bracketValue.replace(/&/g, () => prefix)
+        : `${prefix}${bracketValue}`,
     ]
   }
 
@@ -404,7 +420,9 @@ export function createPseudoClassFunctions<T extends object = object>(utils: Pse
       if (match) {
         const fn = match[1]
         const fnVal = getBracket(match[2], '[', ']')
-        const pseudo = fnVal ? h.bracket(match[2]) : (PseudoClasses[match[2]] || PseudoClassesColon[match[2]] || `:${match[2]}`)
+        const pseudo = fnVal
+          ? h.bracket(match[2])
+          : (PseudoClasses[match[2]] || PseudoClassesColon[match[2]] || `:${match[2]}`)
         return {
           matcher: input.slice(match[0].length),
           selector: s => `${s}:${fn}(${pseudo})`,
@@ -422,8 +440,12 @@ export function createTaggedPseudoClasses<T extends object = object>(
 ): VariantObject<T>[] {
   const attributify = !!options?.attributifyPseudo
   let firstPrefix = options?.prefix ?? ''
-  firstPrefix = escapeSelector((Array.isArray(firstPrefix) ? firstPrefix : [firstPrefix]).filter(Boolean)[0] ?? '')
-  const tagWithPrefix = (tag: string, combinator: string) => createTaggedPseudoClassMatcher<T>(tag, attributify ? `[${firstPrefix}${tag}=""]` : `.${firstPrefix}${tag}`, combinator, utils)
+  firstPrefix = escapeSelector((Array.isArray(firstPrefix)
+    ? firstPrefix
+    : [firstPrefix]).filter(Boolean)[0] ?? '')
+  const tagWithPrefix = (tag: string, combinator: string) => createTaggedPseudoClassMatcher<T>(tag, attributify
+    ? `[${firstPrefix}${tag}=""]`
+    : `.${firstPrefix}${tag}`, combinator, utils)
 
   return [
     tagWithPrefix('group', ' '),

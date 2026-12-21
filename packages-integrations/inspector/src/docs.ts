@@ -19,7 +19,10 @@ const PREPARE_LIMIT = 500
 const CACHE_LIMIT = 1000
 
 const AZ = Array.from('abcdefghijklmnopqrstuvwxyz')
-const AZ09 = [...AZ, ...Array.from('0123456789')]
+const AZ09 = [
+  ...AZ,
+  ...Array.from('0123456789'),
+]
 
 /**
  * Interactive docs for the project's own UnoCSS config — the server-side
@@ -138,7 +141,10 @@ export function createDocsEngine(uno: UnoGenerator<any>) {
 
   async function enumerate() {
     const ac = await getAutocomplete()
-    const keys = AZ.flatMap(i => [i, ...[...AZ, '-'].map(j => `${i}${j}`)])
+    const keys = AZ.flatMap(i => [
+      i,
+      ...[...AZ, '-'].map(j => `${i}${j}`),
+    ])
     const suggestions = await Promise.all(keys.map(key => ac.suggest(key)))
     return uniq(suggestions.flat())
   }
@@ -159,7 +165,10 @@ export function createDocsEngine(uno: UnoGenerator<any>) {
   }
 
   async function getKnownEntries() {
-    return uniq([...corpus.values(), ...(await Promise.all(cache.values())).filter(notNull)])
+    return uniq([
+      ...corpus.values(),
+      ...(await Promise.all(cache.values())).filter(notNull),
+    ])
   }
 
   /**
@@ -183,17 +192,29 @@ export function createDocsEngine(uno: UnoGenerator<any>) {
     ].map(i => ac.suggest(i)))).flat()).slice(0, limit * 4)
 
     // Only utilities not generated yet still need their theme variables
-    await loadThemeVariables([...parts, ...suggested].filter(token => !cache.has(token) && !corpus.has(token)))
+    await loadThemeVariables([
+      ...parts,
+      ...suggested,
+    ].filter(token => !cache.has(token) && !corpus.has(token)))
     const exact = (await Promise.all(parts.map(part => getEntry(part, true)))).filter(notNull)
     const expanded = (await Promise.all(suggested.map(token => getEntry(token, true)))).filter(notNull)
 
-    const ranked = uniq([...corpus.values(), ...expanded])
-      .map(entry => ({ entry, score: rank(entry.item, parts) }))
+    const ranked = uniq([
+      ...corpus.values(),
+      ...expanded,
+    ])
+      .map(entry => ({
+        entry,
+        score: rank(entry.item, parts),
+      }))
       .filter(i => i.score < Number.POSITIVE_INFINITY)
       .sort((a, b) => a.score - b.score || a.entry.item.class.length - b.entry.item.class.length || a.entry.item.class.localeCompare(b.entry.item.class))
       .map(i => i.entry)
 
-    return uniq([...exact, ...ranked])
+    return uniq([
+      ...exact,
+      ...ranked,
+    ])
       .slice(0, limit)
       .map(({ item }) => toSearchItem(item))
   }
@@ -288,7 +309,9 @@ function findPresetName(uno: UnoGenerator<any>, predicate: (preset: { rules?: un
 function getRuleSource(uno: UnoGenerator<any>, rule: Rule<any>): DocsRuleSource {
   const matcher = rule[0]
   return {
-    matcher: typeof matcher === 'string' ? matcher : String(matcher),
+    matcher: typeof matcher === 'string'
+      ? matcher
+      : String(matcher),
     static: typeof matcher === 'string',
     preset: findPresetName(uno, p => p.rules?.includes(rule)),
   }
@@ -300,8 +323,12 @@ function getShortcutSources(shortcuts?: Shortcut<any>[]): DocsShortcutSource[] {
     to: typeof to === 'function'
       ? '(dynamic)'
       : Array.isArray(to)
-        ? to.map(i => typeof i === 'string' ? i : '(css object)').join(' ')
-        : typeof to === 'string' ? to : '(css object)',
+        ? to.map(i => typeof i === 'string'
+            ? i
+            : '(css object)').join(' ')
+        : typeof to === 'string'
+          ? to
+          : '(css object)',
   }))
 }
 
@@ -321,11 +348,13 @@ function getVariantSteps(
     ? findPresetName(uno, p => p.variants?.includes(variant))
     : undefined
 
-  const steps: DocsVariantStep[] = [{
-    name: variants[0]?.name,
-    preset: preset(variants[0]),
-    result: token,
-  }]
+  const steps: DocsVariantStep[] = [
+    {
+      name: variants[0]?.name,
+      preset: preset(variants[0]),
+      result: token,
+    },
+  ]
   handlers?.forEach((handler, idx) => {
     const variant = variants[idx + 1]
     steps.push({
@@ -399,8 +428,12 @@ export function resolveVariables(value: string, vars: Map<string, string>): stri
     if (end < 0)
       return
 
-    const name = value.slice(start + 4, comma < 0 ? end : comma).trim()
-    const resolved = vars.get(name) ?? (comma < 0 ? undefined : value.slice(comma + 1, end).trim())
+    const name = value.slice(start + 4, comma < 0
+      ? end
+      : comma).trim()
+    const resolved = vars.get(name) ?? (comma < 0
+      ? undefined
+      : value.slice(comma + 1, end).trim())
     if (resolved == null)
       return
     value = value.slice(0, start) + resolved + value.slice(end + 1)
@@ -409,7 +442,10 @@ export function resolveVariables(value: string, vars: Map<string, string>): stri
 
 function getDeclarationValues(css: string) {
   const stripped = stripNonDeclarations(css)
-  return [...stripped.matchAll(DECLARATION_RE), ...stripped.matchAll(VARIABLE_DECLARATION_RE)].map(i => i[2])
+  return [
+    ...stripped.matchAll(DECLARATION_RE),
+    ...stripped.matchAll(VARIABLE_DECLARATION_RE),
+  ].map(i => i[2])
 }
 
 /**
@@ -443,5 +479,7 @@ export function extractColors(css: string, vars: Map<string, string> = collectVa
  * descriptors excluded), used to link each one to its MDN reference.
  */
 export function extractProperties(css: string): string[] {
-  return uniq([...stripNonDeclarations(css).matchAll(DECLARATION_RE)].map(i => i[1]))
+  return uniq([
+    ...stripNonDeclarations(css).matchAll(DECLARATION_RE),
+  ].map(i => i[1]))
 }

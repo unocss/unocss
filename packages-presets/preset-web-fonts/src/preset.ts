@@ -28,10 +28,16 @@ function resolveProvider(provider: WebFontsProviders): Provider {
 export function normalizedFontMeta(meta: WebFontMeta | string, defaultProvider: WebFontsProviders): ResolvedWebFontMeta {
   if (typeof meta !== 'string') {
     meta.provider = resolveProvider(meta.provider || defaultProvider)
-    if (meta.weights)
-      meta.weights = [...new Set(meta.weights.sort((a, b) => a.toString().localeCompare(b.toString(), 'en', { numeric: true })))]
-    if (meta.widths)
-      meta.widths = [...new Set(meta.widths.sort((a, b) => a.toString().localeCompare(b.toString(), 'en', { numeric: true })))]
+    if (meta.weights) {
+      meta.weights = [
+        ...new Set(meta.weights.sort((a, b) => a.toString().localeCompare(b.toString(), 'en', { numeric: true }))),
+      ]
+    }
+    if (meta.widths) {
+      meta.widths = [
+        ...new Set(meta.widths.sort((a, b) => a.toString().localeCompare(b.toString(), 'en', { numeric: true }))),
+      ]
+    }
     return meta as ResolvedWebFontMeta
   }
 
@@ -39,7 +45,9 @@ export function normalizedFontMeta(meta: WebFontMeta | string, defaultProvider: 
 
   return {
     name,
-    weights: [...new Set(weights.split(/[,;]\s*/).filter(Boolean).sort((a, b) => a.localeCompare(b, 'en', { numeric: true })))],
+    weights: [
+      ...new Set(weights.split(/[,;]\s*/).filter(Boolean).sort((a, b) => a.localeCompare(b, 'en', { numeric: true }))),
+    ],
     provider: resolveProvider(defaultProvider),
   }
 }
@@ -195,7 +203,10 @@ export function createWebFontPreset(fetcher: (url: string) => Promise<any>) {
           theme[themeKey] = {}
         const obj = Object.fromEntries(
           Object.entries(fontObject)
-            .map(([name, fonts]) => [name, fonts.map(f => f.provider.getFontName?.(f) ?? `"${f.name}"`)]),
+            .map(([name, fonts]) => [
+              name,
+              fonts.map(f => f.provider.getFontName?.(f) ?? `"${f.name}"`),
+            ]),
         )
         for (const key of Object.keys(obj)) {
           if (typeof theme[themeKey][key] === 'string')

@@ -56,19 +56,21 @@ describe('preset-icons', async () => {
 
   it('parses from the current preset options without generation', async () => {
     const uno = await createGenerator({
-      presets: [presetIcons({
-        extraProperties: { display: 'inline-block' },
-        collections: {
-          custom: {
-            star: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2l3 7 7 1z"/></svg>',
+      presets: [
+        presetIcons({
+          extraProperties: { display: 'inline-block' },
+          collections: {
+            custom: {
+              star: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 2l3 7 7 1z"/></svg>',
+            },
           },
-        },
-        customizations: {
-          iconCustomizer(_collection, _icon, props) {
-            props.height = '2em'
+          customizations: {
+            iconCustomizer(_collection, _icon, props) {
+              props.height = '2em'
+            },
           },
-        },
-      })],
+        }),
+      ],
     })
     const api = uno.config.presets.find(preset => preset.name === '@unocss/preset-icons')?.api as IconsAPI
     const first = api.parseIcon('custom-star')
@@ -146,10 +148,10 @@ describe('preset-icons', async () => {
 
     expect(css).toMatchInlineSnapshot(`
       "/* layer: icons */
-      .i-custom\\:bar{background:url("data:image/svg+xml;utf8,%3Csvg width='32' height='32' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3C/svg%3E") no-repeat;background-size:100% 100%;background-color:transparent;width:1em;height:1em;}
-      .i-custom\\:baz{background:url("data:image/svg+xml;utf8,%3Csvg width='var(--icon-size)' height='var(--icon-size)' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3C/svg%3E") no-repeat;background-size:100% 100%;background-color:transparent;width:var(--icon-size);height:var(--icon-size);}
-      .i-custom\\:foo{background:url("data:image/svg+xml;utf8,%3Csvg width='1em' height='1em' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3C/svg%3E") no-repeat;background-size:100% 100%;background-color:transparent;width:1em;height:1em;}
-      .i-custom\\:qux{background:url("data:image/svg+xml;utf8,%3Csvg width='auto' height='auto' xmlns='http://www.w3.org/2000/svg' viewBox='0 0 256 256'%3E%3C/svg%3E") no-repeat;background-size:100% 100%;background-color:transparent;width:auto;height:auto;}"
+      .i-custom\\:bar{background:url("data:image/svg+xml;utf8,%3Csvg width='32' height='32' xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 256 256'%3E%3C%2Fsvg%3E") no-repeat;background-size:100% 100%;background-color:transparent;width:1em;height:1em;}
+      .i-custom\\:baz{background:url("data:image/svg+xml;utf8,%3Csvg width='var(--icon-size)' height='var(--icon-size)' xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 256 256'%3E%3C%2Fsvg%3E") no-repeat;background-size:100% 100%;background-color:transparent;width:var(--icon-size);height:var(--icon-size);}
+      .i-custom\\:foo{background:url("data:image/svg+xml;utf8,%3Csvg width='1em' height='1em' xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 256 256'%3E%3C%2Fsvg%3E") no-repeat;background-size:100% 100%;background-color:transparent;width:1em;height:1em;}
+      .i-custom\\:qux{background:url("data:image/svg+xml;utf8,%3Csvg width='auto' height='auto' xmlns='http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg' viewBox='0 0 256 256'%3E%3C%2Fsvg%3E") no-repeat;background-size:100% 100%;background-color:transparent;width:auto;height:auto;}"
     `)
   })
 })

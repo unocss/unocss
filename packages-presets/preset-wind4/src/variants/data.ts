@@ -13,10 +13,18 @@ function matchDataAttribute(prefix: string, matcher: string, ctx: Readonly<Varia
   if (variant) {
     const [match, rest, label] = variant
     // a bare name that is not in `theme.data` is a boolean attribute, like Tailwind v4's `data-active:`
-    const dataAttribute = quoteAttributeValue(h.bracket(match, ctx.theme) ?? ctx.theme.data?.[match] ?? (/^[a-z][\w-]*$/i.test(match) ? match : ''))
+    const dataAttribute = quoteAttributeValue(h.bracket(match, ctx.theme) ?? ctx.theme.data?.[match] ?? (/^[a-z][\w-]*$/i.test(match)
+      ? match
+      : ''))
     if (dataAttribute) {
       const selector = `[data-${dataAttribute}]`
-      return [negated ? `:not(${selector})` : selector, rest, label]
+      return [
+        negated
+          ? `:not(${selector})`
+          : selector,
+        rest,
+        label,
+      ]
     }
   }
 }
@@ -46,8 +54,12 @@ function taggedData(tagName: string): Variant<Theme> {
       if (variant) {
         const [selector, rest, label] = variant
         const tagSelectorMap: Record<string, string> = {
-          group: `&:is(:where(.group${label ? `\\/${label}` : ''})${selector} *)`,
-          peer: `&:is(:where(.peer${label ? `\\/${label}` : ''})${selector} ~ *)`,
+          group: `&:is(:where(.group${label
+            ? `\\/${label}`
+            : ''})${selector} *)`,
+          peer: `&:is(:where(.peer${label
+            ? `\\/${label}`
+            : ''})${selector} ~ *)`,
           previous: `:where(*${selector} + &)`,
           parent: `:where(*${selector} > &)`,
           has: `&:has(*${selector})`,
@@ -58,7 +70,9 @@ function taggedData(tagName: string): Variant<Theme> {
           matcher: rest,
           handle: (input, next) => next({
             ...input,
-            parent: `${input.parent ? `${input.parent} $$ ` : ''}${input.selector}`,
+            parent: `${input.parent
+              ? `${input.parent} $$ `
+              : ''}${input.selector}`,
             selector: tagSelectorMap[tagName],
           }),
         }

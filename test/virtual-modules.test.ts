@@ -12,7 +12,9 @@ describe('vite virtual module ids', () => {
       configFile: false,
       logLevel: 'error',
       server: { middlewareMode: true, ws: false },
-      plugins: [UnoCSS({ configFile: false, inspector: false, mode })],
+      plugins: [
+        UnoCSS({ configFile: false, inspector: false, mode }),
+      ],
     })
   }
 
@@ -59,8 +61,14 @@ describe('vite virtual module ids', () => {
       configFile: false,
       logLevel: 'error',
       server: { middlewareMode: true, ws: false },
-      environments: { client: { dev: { moduleRunnerTransform: true } } },
-      plugins: [UnoCSS({ configFile: false, inspector: false, mode: 'global' })],
+      environments: {
+        client: {
+          dev: { moduleRunnerTransform: true },
+        },
+      },
+      plugins: [
+        UnoCSS({ configFile: false, inspector: false, mode: 'global' }),
+      ],
     } as any)
 
     try {
@@ -137,7 +145,12 @@ describe('vite virtual module ids', () => {
   })
 
   describe('inline CSS in dev', () => {
-    async function createInlineServer(files: Record<string, string>, rules: any[] = [['probe', { color: 'red' }]]) {
+    async function createInlineServer(files: Record<string, string>, rules: any[] = [
+      [
+        'probe',
+        { color: 'red' },
+      ],
+    ]) {
       const root = await realpath(await mkdtemp(join(tmpdir(), 'unocss-inline-dev-')))
       for (const [name, content] of Object.entries(files))
         await writeFile(join(root, name), content)
@@ -146,7 +159,9 @@ describe('vite virtual module ids', () => {
         configFile: false,
         logLevel: 'silent',
         server: { host: '127.0.0.1', port: 0, watch: null },
-        plugins: [UnoCSS({ configFile: false, inspector: false, rules })],
+        plugins: [
+          UnoCSS({ configFile: false, inspector: false, rules }),
+        ],
       })
       await server.listen()
       const { port } = server.httpServer!.address() as { port: number }
@@ -169,7 +184,10 @@ describe('vite virtual module ids', () => {
         async fetchInline() {
           const code = (await server.transformRequest(inlineUrl()))!.code
           const data = JSON.parse(/import\.meta\.hot\.send\('unocss:hmr', (.+)\)/.exec(code)![1])
-          return { code, run: () => socket.send(JSON.stringify({ type: 'custom', event: 'unocss:hmr', data })) }
+          return {
+            code,
+            run: () => socket.send(JSON.stringify({ type: 'custom', event: 'unocss:hmr', data })),
+          }
         },
         async runInline() {
           const inline = await this.fetchInline()
@@ -248,7 +266,12 @@ describe('vite virtual module ids', () => {
       const dev = await createInlineServer({
         'main.js': 'import "virtual:uno.css"\nimport css from "virtual:uno.css?inline"\nexport default css\n',
         'bad.jsx': 'export const className = "boom"\n',
-      }, [[/^boom$/, () => { throw new Error('rule boom') }]])
+      }, [
+        [
+          /^boom$/,
+          () => { throw new Error('rule boom') },
+        ],
+      ])
 
       try {
         await dev.server.transformRequest('/main.js')
@@ -312,15 +335,23 @@ describe('vite virtual module ids', () => {
       root,
       configFile: false,
       logLevel: 'error',
-      server: { host: '127.0.0.1', port: 0, watch: { usePolling: true, interval: 20 } },
-      plugins: [UnoCSS({ inspector: false })],
+      server: {
+        host: '127.0.0.1',
+        port: 0,
+        watch: { usePolling: true, interval: 20 },
+      },
+      plugins: [
+        UnoCSS({ inspector: false }),
+      ],
     })
     await server.listen()
     const ctx = server.config.plugins.find(plugin => plugin.name === 'unocss:api')!.api.getContext()
 
     try {
       await vi.waitFor(() => expect(Object.values(server.watcher.getWatched()).flat()).toContain('uno.config.ts'), { timeout: 5000 })
-      expect(ctx.getConfigFileList().map(vite.normalizePath)).toEqual([vite.normalizePath(configFile)])
+      expect(ctx.getConfigFileList().map(vite.normalizePath)).toEqual([
+        vite.normalizePath(configFile),
+      ])
       await writeFile(configFile, source('blue'))
 
       await vi.waitFor(async () => {
@@ -342,7 +373,19 @@ describe('vite virtual module ids', () => {
       configFile: false,
       logLevel: 'error',
       server: { middlewareMode: true, ws: false },
-      plugins: [UnoCSS({ configFile: false, inspector: false, mode: 'per-module', rules: [['probe', { color: 'red' }]] })],
+      plugins: [
+        UnoCSS({
+          configFile: false,
+          inspector: false,
+          mode: 'per-module',
+          rules: [
+            [
+              'probe',
+              { color: 'red' },
+            ],
+          ],
+        }),
+      ],
     })
 
     try {

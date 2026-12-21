@@ -10,8 +10,11 @@ export async function getWatcher(options?: ResolvedCliOptions) {
   if (watcher && !options)
     return watcher
 
-  if (!options)
-    return { close: () => {} } as unknown as FSWatcher
+  if (!options) {
+    return {
+      close: () => {},
+    } as unknown as FSWatcher
+  }
 
   const { watch } = await import('chokidar')
   const ignored = ['**/{.git,node_modules}/**']

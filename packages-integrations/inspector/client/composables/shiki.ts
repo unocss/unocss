@@ -31,7 +31,9 @@ async function loadHighlighter(): Promise<HighlighterCore> {
  */
 export async function shikiHighlight(code: string, lang: string): Promise<string> {
   const highlighter = await (highlighterPromise ??= loadHighlighter())
-  const resolved = highlighter.getLoadedLanguages().includes(lang) ? lang : 'text'
+  const resolved = highlighter.getLoadedLanguages().includes(lang)
+    ? lang
+    : 'text'
   return highlighter.codeToHtml(code, {
     lang: resolved,
     themes: { light: 'vitesse-light', dark: 'vitesse-dark' },
