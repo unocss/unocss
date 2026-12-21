@@ -19,7 +19,9 @@ function mixColor(color1: string | CSSColorValue, color2: string | CSSColorValue
   const colors = [color1, color2]
   const cssColors: CSSColorValue[] = []
   for (let c = 0; c < 2; c++) {
-    const color = (typeof colors[c] === 'string' ? parseCssColor(colors[c] as string) : colors[c]) as CSSColorValue | undefined
+    const color = (typeof colors[c] === 'string'
+      ? parseCssColor(colors[c] as string)
+      : colors[c]) as CSSColorValue | undefined
     if (!color || !['rgb', 'rgba'].includes(color.type))
       return
     cssColors.push(color)
@@ -55,8 +57,11 @@ function shade(color: string | CSSColorValue, weight: string | number) {
  */
 function shift(color: string | CSSColorValue, weight: string | number) {
   const num = Number.parseFloat(`${weight}`)
-  if (!Number.isNaN(num))
-    return num > 0 ? shade(color, weight) : tint(color, -num)
+  if (!Number.isNaN(num)) {
+    return num > 0
+      ? shade(color, weight)
+      : tint(color, -num)
+  }
 }
 
 const fns: Record<string, (color: string | CSSColorValue, weight: string | number) => CSSColorValue | undefined> = { tint, shade, shift }

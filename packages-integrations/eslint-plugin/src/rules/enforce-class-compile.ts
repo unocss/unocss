@@ -14,19 +14,23 @@ export default createRule<[{ prefix: string, enableFix: boolean }], 'missing'>({
     messages: {
       missing: 'prefix: `{{prefix}}` is missing',
     },
-    schema: [{
-      type: 'object',
-      properties: {
-        prefix: {
-          type: 'string',
+    schema: [
+      {
+        type: 'object',
+        properties: {
+          prefix: {
+            type: 'string',
+          },
+          enableFix: {
+            type: 'boolean',
+          },
         },
-        enableFix: {
-          type: 'boolean',
-        },
+        additionalProperties: false,
       },
-      additionalProperties: false,
-    }],
-    defaultOptions: [{ prefix: ':uno:', enableFix: true }],
+    ],
+    defaultOptions: [
+      { prefix: ':uno:', enableFix: true },
+    ],
   },
   create(context, [mergedOptions]) {
     const CLASS_COMPILE_PREFIX = `${mergedOptions.prefix} `
@@ -37,8 +41,12 @@ export default createRule<[{ prefix: string, enableFix: boolean }], 'missing'>({
         node: node as unknown as TSESTree.Node,
         loc: node.loc,
         messageId: 'missing',
-        data: { prefix: CLASS_COMPILE_PREFIX.trim() },
-        fix: (...args) => ENABLE_FIX ? fix(...args) : null,
+        data: {
+          prefix: CLASS_COMPILE_PREFIX.trim(),
+        },
+        fix: (...args) => ENABLE_FIX
+          ? fix(...args)
+          : null,
       })
     }
 

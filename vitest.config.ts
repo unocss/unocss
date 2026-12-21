@@ -6,7 +6,10 @@ export default defineConfig({
     entries: [],
   },
   resolve: {
-    alias: { ...aliasSource, ...alias },
+    alias: {
+      ...aliasSource,
+      ...alias,
+    },
   },
   test: {
     testTimeout: 30_000,

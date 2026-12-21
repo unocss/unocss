@@ -34,7 +34,9 @@ export const presetTypography = definePreset(<Theme extends TypographyTheme = Ty
   const resolvedColorScheme = resolveColorScheme(options?.colorScheme)
   const resolvedSizeScheme = resolveSizeScheme(options?.sizeScheme)
   const extended = (entries: TypographyCSSObject, theme: Theme) => {
-    const extend = typeof options?.cssExtend === 'function' ? options?.cssExtend(theme) : options?.cssExtend
+    const extend = typeof options?.cssExtend === 'function'
+      ? options?.cssExtend(theme)
+      : options?.cssExtend
     const merged = mergeDeep(entries, extend ?? {})
 
     for (const key in merged) {
@@ -97,7 +99,25 @@ export const presetTypography = definePreset(<Theme extends TypographyTheme = Ty
           /**
            * Accent color palette names that only override link colors use [600, 500]
            */
-          const ACCENT_COLORS = ['red', 'orange', 'amber', 'yellow', 'lime', 'green', 'emerald', 'teal', 'cyan', 'sky', 'blue', 'indigo', 'violet', 'purple', 'fuchsia', 'pink', 'rose']
+          const ACCENT_COLORS = [
+            'red',
+            'orange',
+            'amber',
+            'yellow',
+            'lime',
+            'green',
+            'emerald',
+            'teal',
+            'cyan',
+            'sky',
+            'blue',
+            'indigo',
+            'violet',
+            'purple',
+            'fuchsia',
+            'pink',
+            'rose',
+          ]
 
           if (ACCENT_COLORS.includes(color)) {
             return {
@@ -118,7 +138,10 @@ export const presetTypography = definePreset(<Theme extends TypographyTheme = Ty
               acc[cssVarColorKey] = colorToString(color, `var(${cssVarColorKey}-opacity)`)
               acc[cssVarInvertColorKey] = colorToString(invertColor, `var(${cssVarInvertColorKey}-opacity)`)
 
-              for (const [c, k] of [[color, `${cssVarColorKey}-opacity`], [invertColor, `${cssVarInvertColorKey}-opacity`]]) {
+              for (const [c, k] of [
+                [color, `${cssVarColorKey}-opacity`],
+                [invertColor, `${cssVarInvertColorKey}-opacity`],
+              ]) {
                 if (alphaPlaceholders.some(p => c.includes(p)))
                   acc[k] = '1'
               }

@@ -5,19 +5,25 @@ import { expect, it } from 'vitest'
 it('shortcuts-no-merge', async () => {
   const uno1 = await createGenerator({
     rules: [
-      [/^color-(.*)$/, function* ([, color]) {
-        yield {
-          color,
-        }
-        yield {
-          'font-weight': 'bold',
-        }
-      }],
-      [/^bg-(.*)$/, function ([, color]) {
-        return {
-          'background-color': color,
-        }
-      }],
+      [
+        /^color-(.*)$/,
+        function* ([, color]) {
+          yield {
+            color,
+          }
+          yield {
+            'font-weight': 'bold',
+          }
+        },
+      ],
+      [
+        /^bg-(.*)$/,
+        function ([, color]) {
+          return {
+            'background-color': color,
+          }
+        },
+      ],
     ],
     shortcuts: [
       ['shortcut', 'color-red bg-red'],
@@ -31,20 +37,26 @@ it('shortcuts-no-merge', async () => {
 
   const uno2 = await createGenerator({
     rules: [
-      [/^color-(.*)$/, function* ([, color], ctx) {
-        yield {
-          color,
-        }
-        yield {
-          'font-weight': 'bold',
-          [ctx.symbols.shortcutsNoMerge]: true,
-        }
-      }],
-      [/^bg-(.*)$/, function ([, color]) {
-        return {
-          'background-color': color,
-        }
-      }],
+      [
+        /^color-(.*)$/,
+        function* ([, color], ctx) {
+          yield {
+            color,
+          }
+          yield {
+            'font-weight': 'bold',
+            [ctx.symbols.shortcutsNoMerge]: true,
+          }
+        },
+      ],
+      [
+        /^bg-(.*)$/,
+        function ([, color]) {
+          return {
+            'background-color': color,
+          }
+        },
+      ],
     ],
     shortcuts: [
       ['shortcut', 'color-red bg-red'],
@@ -61,22 +73,25 @@ it('shortcuts-no-merge', async () => {
 it('variants', async () => {
   const uno1 = await createGenerator({
     rules: [
-      [/^color-(.*)$/, function* ([, color], ctx) {
-        yield {
-          color,
-        }
+      [
+        /^color-(.*)$/,
+        function* ([, color], ctx) {
+          yield {
+            color,
+          }
 
-        yield {
-          color,
-          [ctx.symbols.variants]: [
-            {
-              matcher: 'foo',
-              selector: s => `${s}:hover`,
-              parent: '@supports (display: grid)',
-            },
-          ] as VariantHandler[],
-        }
-      }],
+          yield {
+            color,
+            [ctx.symbols.variants]: [
+              {
+                matcher: 'foo',
+                selector: s => `${s}:hover`,
+                parent: '@supports (display: grid)',
+              },
+            ] as VariantHandler[],
+          }
+        },
+      ],
     ],
 
     shortcuts: [
@@ -106,20 +121,23 @@ it('variants', async () => {
 it('parent', async () => {
   const uno1 = await createGenerator({
     rules: [
-      [/^color-(.*)$/, function* ([, color], ctx) {
-        yield {
-          color,
-        }
-        yield {
-          [ctx.symbols.parent]: '@supports (display: grid)',
-          color,
-        }
-        // CSS Entries style
-        yield [
-          [ctx.symbols.parent, '@supports (display: flex)'],
-          ['color', color],
-        ]
-      }],
+      [
+        /^color-(.*)$/,
+        function* ([, color], ctx) {
+          yield {
+            color,
+          }
+          yield {
+            [ctx.symbols.parent]: '@supports (display: grid)',
+            color,
+          }
+          // CSS Entries style
+          yield [
+            [ctx.symbols.parent, '@supports (display: flex)'],
+            ['color', color],
+          ]
+        },
+      ],
     ],
   })
   expect((await uno1.generate('color-red')).css)
@@ -138,15 +156,18 @@ it('parent', async () => {
 it('selector', async () => {
   const uno1 = await createGenerator({
     rules: [
-      [/^color-(.*)$/, function* ([, color], ctx) {
-        yield {
-          color,
-        }
-        yield {
-          [ctx.symbols.selector]: s => `${s}:hover`,
-          color: `lighten(${color}, 10%)`,
-        }
-      }],
+      [
+        /^color-(.*)$/,
+        function* ([, color], ctx) {
+          yield {
+            color,
+          }
+          yield {
+            [ctx.symbols.selector]: s => `${s}:hover`,
+            color: `lighten(${color}, 10%)`,
+          }
+        },
+      ],
     ],
   })
   expect((await uno1.generate('color-red')).css)
@@ -160,12 +181,15 @@ it('selector', async () => {
 it('layer', async () => {
   const uno1 = await createGenerator({
     rules: [
-      [/^color-(.*)$/, function* ([, color], ctx) {
-        yield {
-          color,
-          [ctx.symbols.layer]: color,
-        }
-      }],
+      [
+        /^color-(.*)$/,
+        function* ([, color], ctx) {
+          yield {
+            color,
+            [ctx.symbols.layer]: color,
+          }
+        },
+      ],
     ],
   })
   expect((await uno1.generate('color-red')).css)
@@ -178,12 +202,15 @@ it('layer', async () => {
 it('layer string', async () => {
   const uno1 = await createGenerator({
     rules: [
-      [/^color-(.*)$/, function* ([, color], ctx) {
-        yield {
-          color,
-          [ctx.symbols.layer]: 'custom-layer',
-        }
-      }],
+      [
+        /^color-(.*)$/,
+        function* ([, color], ctx) {
+          yield {
+            color,
+            [ctx.symbols.layer]: 'custom-layer',
+          }
+        },
+      ],
     ],
   })
   expect((await uno1.generate('color-red')).css)
@@ -196,18 +223,21 @@ it('layer string', async () => {
 it('sort', async () => {
   const uno1 = await createGenerator({
     rules: [
-      [/^color-(.*)$/, function* (_, ctx) {
-        yield {
-          color: 'green',
-          [ctx.symbols.selector]: () => '.a',
-          [ctx.symbols.sort]: 2,
-        }
-        yield {
-          color: 'red',
-          [ctx.symbols.selector]: () => '.b',
-          [ctx.symbols.sort]: 1,
-        }
-      }],
+      [
+        /^color-(.*)$/,
+        function* (_, ctx) {
+          yield {
+            color: 'green',
+            [ctx.symbols.selector]: () => '.a',
+            [ctx.symbols.sort]: 2,
+          }
+          yield {
+            color: 'red',
+            [ctx.symbols.selector]: () => '.b',
+            [ctx.symbols.sort]: 1,
+          }
+        },
+      ],
     ],
   })
   expect((await uno1.generate('color-red')).css)
@@ -221,14 +251,17 @@ it('sort', async () => {
 it('hoist static rule', async () => {
   const uno = await createGenerator({
     rules: [
-      ['foo', [
-        { color: 'red' },
-        {
-          [symbols.parent]: '@media (min-width: 640px)',
-          [symbols.selector]: s => `${s}:hover`,
-          color: 'blue',
-        },
-      ]],
+      [
+        'foo',
+        [
+          { color: 'red' },
+          {
+            [symbols.parent]: '@media (min-width: 640px)',
+            [symbols.selector]: s => `${s}:hover`,
+            color: 'blue',
+          },
+        ],
+      ],
     ],
   })
   const { css } = await uno.generate('foo', { preflights: false })
@@ -250,12 +283,15 @@ it('custom css body with apply variants', async () => {
   `
   const uno = await createGenerator({
     rules: [
-      ['foo', [
-        { color: 'red' },
-        {
-          [symbols.body]: style,
-        },
-      ]],
+      [
+        'foo',
+        [
+          { color: 'red' },
+          {
+            [symbols.body]: style,
+          },
+        ],
+      ],
     ],
     variants: [
       {

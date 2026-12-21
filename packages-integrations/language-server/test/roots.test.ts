@@ -55,7 +55,9 @@ describe('resolveWorkspaceRoots', () => {
       workspaceRootPath: '/home/user/project',
     })
 
-    expect(root).toEqual([path.normalize('/home/user/project')])
+    expect(root).toEqual([
+      path.normalize('/home/user/project'),
+    ])
   })
 
   it('keeps absolute configured roots as-is', () => {
@@ -75,7 +77,9 @@ describe('resolveWorkspaceRoots', () => {
       ],
     })
 
-    expect(root).toEqual([path.normalize('d:/mono/packages/app')])
+    expect(root).toEqual([
+      path.normalize('d:/mono/packages/app'),
+    ])
   })
 
   it('keeps windows absolute roots as-is on non-windows runtimes', () => {
@@ -90,7 +94,9 @@ describe('resolveWorkspaceRoots', () => {
       workspaceFolderPaths: ['/home/runner/workspace/app'],
     })
 
-    expect(root).toEqual([path.normalize('C:/workspace/packages/app')])
+    expect(root).toEqual([
+      path.normalize('C:/workspace/packages/app'),
+    ])
   })
 
   it('matches a configured name to a known workspace folder by path suffix', () => {
@@ -109,7 +115,9 @@ describe('resolveWorkspaceRoots', () => {
       ],
     })
 
-    expect(root).toEqual([path.normalize('d:/mono/docs')])
+    expect(root).toEqual([
+      path.normalize('d:/mono/docs'),
+    ])
   })
 
   it('matches multiple configured names to known workspace folders', () => {
@@ -152,6 +160,8 @@ describe('resolveWorkspaceRoots', () => {
       workspaceFolderPaths: [base],
     })
 
-    expect(root).toEqual([path.join(base, 'packages', 'app')])
+    expect(root).toEqual([
+      path.join(base, 'packages', 'app'),
+    ])
   })
 })

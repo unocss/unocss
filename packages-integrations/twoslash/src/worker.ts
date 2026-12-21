@@ -47,7 +47,9 @@ runAsWorker(async (code: string, filename?: string, configPath?: string) => {
 
   const cssCache = new Map(
     await Promise.all(
-      [...new Set(positions.map(p => p[2]))].map(async token => [
+      [
+        ...new Set(positions.map(p => p[2])),
+      ].map(async token => [
         token,
         await getPrettiedCSS(uno, token),
       ] as const),

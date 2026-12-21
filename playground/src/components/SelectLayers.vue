@@ -1,10 +1,15 @@
 <script setup lang="ts">
 import { Menu } from 'floating-vue'
 
-const outputLayers = computed(() => ['ALL', ...(output.value?.layers ?? [])])
+const outputLayers = computed(() => [
+  'ALL',
+  ...(output.value?.layers ?? []),
+])
 
 function toggleLayer(layer: string) {
-  let _layers = [...unref(selectedLayers.value)]
+  let _layers = [
+    ...unref(selectedLayers.value),
+  ]
   const index = _layers.indexOf(layer)
 
   if (layer === 'ALL') {

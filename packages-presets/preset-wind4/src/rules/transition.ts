@@ -70,14 +70,16 @@ export const transitions: Rule<Theme>[] = [
   [
     /^(?:transition-)?duration-(.+)$/,
     ([, d], { theme }) => ({
-      '--un-duration': h.bracket.cssvar.time(d, theme),
-      'transition-duration': h.bracket.cssvar.time(d, theme),
+      '--un-duration': h.bracket.cssvar.time.global(d, theme),
+      'transition-duration': h.bracket.cssvar.time.global(d, theme),
     }),
   ],
 
   [
     /^(?:transition-)?delay-(.+)$/,
-    ([, d], { theme }) => ({ 'transition-delay': h.bracket.cssvar.time(d, theme) }),
+    ([, d], { theme }) => ({
+      'transition-delay': h.bracket.cssvar.time(d, theme),
+    }),
   ],
 
   [
@@ -89,7 +91,7 @@ export const transitions: Rule<Theme>[] = [
         v = generateThemeVariable('ease', d)
       }
       else {
-        v = h.bracket.cssvar(d, theme)
+        v = h.bracket.cssvar.global(d, theme)
       }
 
       return [
@@ -100,7 +102,9 @@ export const transitions: Rule<Theme>[] = [
         defineProperty('--un-ease'),
       ]
     },
-    { autocomplete: ['transition-ease-(linear|in|out|in-out)', 'ease-(linear|in|out|in-out)'] },
+    {
+      autocomplete: ['transition-ease-(linear|in|out|in-out)', 'ease-(linear|in|out|in-out)'],
+    },
   ],
 
   // props
@@ -111,16 +115,27 @@ export const transitions: Rule<Theme>[] = [
       if (p)
         return { 'transition-property': p }
     },
-    { autocomplete: [
-      `transition-property-(${[...globalKeywords].join('|')})`,
-    ] },
+    {
+      autocomplete: [
+        `transition-property-(${[...globalKeywords].join('|')})`,
+      ],
+    },
   ],
 
   // none
-  ['transition-none', { transition: 'none' }],
+  [
+    'transition-none',
+    { transition: 'none' },
+  ],
   ...makeGlobalStaticRules('transition'),
 
   // behavior
-  ['transition-discrete', { 'transition-behavior': 'allow-discrete' }],
-  ['transition-normal', { 'transition-behavior': 'normal' }],
+  [
+    'transition-discrete',
+    { 'transition-behavior': 'allow-discrete' },
+  ],
+  [
+    'transition-normal',
+    { 'transition-behavior': 'normal' },
+  ],
 ]

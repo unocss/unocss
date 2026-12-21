@@ -28,7 +28,9 @@ export interface CoreTeam extends Partial<DefaultTheme.TeamMember> {
 }
 
 function createLinks(tm: CoreTeam): CoreTeam {
-  tm.links = [{ icon: 'github', link: `https://github.com/${tm.github}` }]
+  tm.links = [
+    { icon: 'github', link: `https://github.com/${tm.github}` },
+  ]
   if (tm.webtools)
     tm.links.push({ icon: 'mastodon', link: `https://elk.zone/m.webtoo.ls/@${tm.webtools}` })
   if (tm.discord)

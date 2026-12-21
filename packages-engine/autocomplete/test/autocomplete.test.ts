@@ -15,7 +15,13 @@ describe('autocomplete', async () => {
         'foo': 'text-red',
         'foo-bar': 'text-red',
       },
-      [/^bg-mode-(.+)$/, ([, mode]) => `bg-blend-${mode}`, { autocomplete: ['bg-mode-(color|normal)'] }],
+      [
+        /^bg-mode-(.+)$/,
+        ([, mode]) => `bg-blend-${mode}`,
+        {
+          autocomplete: ['bg-mode-(color|normal)'],
+        },
+      ],
     ],
   })
 
@@ -374,7 +380,10 @@ describe('use uno cache', async () => {
         'foo': 'text-red',
         'foo-bar': 'text-red',
       },
-      [/^btn-(red|green)$/, m => `text-${m[1]}`],
+      [
+        /^btn-(red|green)$/,
+        m => `text-${m[1]}`,
+      ],
     ],
   })
 

@@ -95,15 +95,22 @@ export function GlobalModeDevPlugin(ctx: UnocssPluginContext): Plugin[] {
       ? result.getLayers(undefined, await Promise.all(Array.from(entries)
           .map(i => resolveLayer(ctx, i))).then(layers => layers.filter((i): i is string => !!i)))
       : result.getLayer(layer)
-    return { hash: getHash(css || '', HASH_LENGTH), css }
+    return {
+      hash: getHash(css || '', HASH_LENGTH),
+      css,
+    }
   }
 
   function logError(error: unknown) {
     const logger = servers[0]?.config.logger
-    if (logger)
-      logger.error(`[unocss] ${error instanceof Error ? error.stack || error.message : String(error)}`)
-    else
+    if (logger) {
+      logger.error(`[unocss] ${error instanceof Error
+        ? error.stack || error.message
+        : String(error)}`)
+    }
+    else {
       console.error('[unocss]', error)
+    }
   }
 
   async function reloadInline(ids: Iterable<string>) {
@@ -155,7 +162,12 @@ export function GlobalModeDevPlugin(ctx: UnocssPluginContext): Plugin[] {
           // Vite < 8.3 keys the client module registry by the wrapped
           // `/@id/__x00__` form, >= 8.3 by the raw module URL (vitejs/vite#23172).
           // Send both; the client silently ignores paths it doesn't know.
-          return [...new Set([mod.url, toViteClientPath(mod.url)])].map(path => ({
+          return [
+            ...new Set([
+              mod.url,
+              toViteClientPath(mod.url),
+            ]),
+          ].map(path => ({
             acceptedPath: path,
             path,
             timestamp: lastServedTime,
@@ -194,7 +206,10 @@ export function GlobalModeDevPlugin(ctx: UnocssPluginContext): Plugin[] {
   }
 
   onInvalidate(() => {
-    invalidate(10, new Set([...entries, ...affectedModules]))
+    invalidate(10, new Set([
+      ...entries,
+      ...affectedModules,
+    ]))
   })
 
   return [
@@ -261,7 +276,9 @@ export function GlobalModeDevPlugin(ctx: UnocssPluginContext): Plugin[] {
           // Vite 5 has no per-environment context and no environments API: there the
           // single environment stays on the path id unless Vitest is the one loading.
           const environment = this.environment
-          const nodeConsumer = environment ? isNodeEnvironment(environment) : hasTestConfig
+          const nodeConsumer = environment
+            ? isNodeEnvironment(environment)
+            : hasTestConfig
           const serveId = toServeId(entry, environment ? undefined : root, nodeConsumer ? root : undefined)
           entries.add(serveId)
           return serveId

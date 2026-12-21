@@ -12,7 +12,12 @@ const splitterRE = /[\s'"`;]+/g
 const elementRE = /<[^>\s]*\s((?:'[^']*'|"[^"]*"|`[^`\n]*`|\{[^}]*\}|=>|[^>]*?)*)/g
 const valuedAttributeRE = /(\?|(?!\d|-{2}|-\d)[\w\u00A0-\uFFFF:!%.~<-]+)=?(?:"([^"]*)"|'([^']*)'|\{([^}]*)\})?/g
 
-export const defaultIgnoreAttributes = ['placeholder', 'fill', 'opacity', 'stroke-opacity']
+export const defaultIgnoreAttributes = [
+  'placeholder',
+  'fill',
+  'opacity',
+  'stroke-opacity',
+]
 
 export function extractorAttributify(options?: AttributifyOptions): Extractor {
   const ignoreAttributes = options?.ignoreAttributes ?? defaultIgnoreAttributes

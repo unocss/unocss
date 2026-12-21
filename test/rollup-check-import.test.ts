@@ -28,7 +28,15 @@ function withRollup(withUnoCssImport: boolean, checkImport: boolean | undefined)
     onwarn,
     plugins: [
       entryPlugin(withUnoCssImport),
-      UnoCSS({ checkImport, rules: [['text-red-500', { color: 'red' }]] }),
+      UnoCSS({
+        checkImport,
+        rules: [
+          [
+            'text-red-500',
+            { color: 'red' },
+          ],
+        ],
+      }),
     ],
   })
 }
@@ -39,14 +47,24 @@ function withRolldown(withUnoCssImport: boolean, checkImport: boolean | undefine
     onwarn,
     plugins: [
       entryPlugin(withUnoCssImport),
-      UnoCSS({ checkImport, rules: [['text-red-500', { color: 'red' }]] }),
+      UnoCSS({
+        checkImport,
+        rules: [
+          [
+            'text-red-500',
+            { color: 'red' },
+          ],
+        ],
+      }),
     ],
   })
 }
 
 async function getWarnings(build: BuildFn) {
   const warnings: string[] = []
-  const bundle = await build({ onwarn: warning => warnings.push(warning.message) })
+  const bundle = await build({
+    onwarn: warning => warnings.push(warning.message),
+  })
   await bundle.generate({ format: 'es' })
   return warnings
 }
