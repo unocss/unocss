@@ -218,25 +218,43 @@ export function createSearch(
   }
 
   function getFeatureUsage(css: string) {
-    const props = uniq([...css.matchAll(/^\s+(\w[\w-]+):/gm)].map(i => i[1]))
-    const functions = uniq([...css.matchAll(/\b(\w+)\(/g)].map(i => `${i[1]}()`))
-    const pseudo = uniq([...css.matchAll(/:([\w-]+)/g)].map(i => `:${i[1]}`))
-    return [...props, ...functions, ...pseudo]
+    const props = uniq([
+      ...css.matchAll(/^\s+(\w[\w-]+):/gm),
+    ].map(i => i[1]))
+    const functions = uniq([
+      ...css.matchAll(/\b(\w+)\(/g),
+    ].map(i => `${i[1]}()`))
+    const pseudo = uniq([
+      ...css.matchAll(/:([\w-]+)/g),
+    ].map(i => `:${i[1]}`))
+    return [
+      ...props,
+      ...functions,
+      ...pseudo,
+    ]
       .filter(i => docs.value.find(s => s.title === i))
   }
 
   function getUrls(css: string) {
-    return uniq([...css.matchAll(/\burl\(([^)]+)\)/g)]
+    return uniq([
+      ...css.matchAll(/\burl\(([^)]+)\)/g),
+    ]
       .map(i => i[1]))
-      .map(i => /^(['"]).*\1$/.test(i) ? i.slice(1, -1) : i)
+      .map(i => /^(['"]).*\1$/.test(i)
+        ? i.slice(1, -1)
+        : i)
   }
 
   function getUtilsOfFeature(name: string) {
-    return [...(featuresMap.get(name) || [])]
+    return [
+      ...(featuresMap.get(name) || []),
+    ]
   }
 
   function getAliasOf(item: RuleItem) {
-    return [...matchedMap.values()].filter(i => i.body === item.body && i.class !== item.class)
+    return [
+      ...matchedMap.values(),
+    ].filter(i => i.body === item.body && i.class !== item.class)
   }
 
   function getItemId(item: ResultItem) {
@@ -249,7 +267,9 @@ export function createSearch(
     if (!item.context?.rules?.length)
       return []
     const raw = toRaw(item)
-    return [...matchedMap.values()]
+    return [
+      ...matchedMap.values(),
+    ]
       .filter((i) => {
         if (raw === toRaw(i))
           return false
@@ -266,7 +286,10 @@ export function createSearch(
     ac.reset()
     _fusePrepare = undefined
     _generatePromiseMap.clear()
-    fuseCollection = [...guides, ...docs.value]
+    fuseCollection = [
+      ...guides,
+      ...docs.value,
+    ]
     fuse.setCollection(fuseCollection)
   }
 
@@ -293,7 +316,10 @@ export function createSearch(
   watchAtMost(
     () => docs.value,
     () => {
-      fuseCollection = [...guides, ...docs.value]
+      fuseCollection = [
+        ...guides,
+        ...docs.value,
+      ]
       fuse.setCollection(fuseCollection)
     },
     { count: 1 },

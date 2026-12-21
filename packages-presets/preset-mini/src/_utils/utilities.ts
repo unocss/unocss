@@ -198,7 +198,9 @@ export function colorResolver(property: string, varName: string, key?: ThemeColo
 
     const { alpha, color, cssColor } = data
     const isDev = generator.config.envMode === 'dev'
-    const rawColorComment = isDev && color ? ` /* ${color} */` : ''
+    const rawColorComment = isDev && color
+      ? ` /* ${color} */`
+      : ''
     const css: CSSObject = {}
     if (cssColor) {
       if (alpha != null) {
@@ -282,7 +284,10 @@ export function resolveVerticalBreakpoints(context: Readonly<VariantContext<Them
 }
 
 export function makeGlobalStaticRules(prefix: string, property?: string): StaticRule[] {
-  return globalKeywords.map(keyword => [`${prefix}-${keyword}`, { [property ?? prefix]: keyword }])
+  return globalKeywords.map(keyword => [
+    `${prefix}-${keyword}`,
+    { [property ?? prefix]: keyword },
+  ])
 }
 
 export function isCSSMathFn(value: string | undefined) {

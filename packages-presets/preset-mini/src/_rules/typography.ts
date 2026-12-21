@@ -5,22 +5,50 @@ import { colorableShadows, colorResolver, globalKeywords, h, isCSSMathFn, splitS
 
 export const fonts: Rule<Theme>[] = [
   // text
-  [/^text-(.+)$/, handleText, { autocomplete: 'text-$fontSize' }],
+  [
+    /^text-(.+)$/,
+    handleText,
+    { autocomplete: 'text-$fontSize' },
+  ],
 
   // text size
-  [/^(?:text|font)-size-(.+)$/, handleSize, { autocomplete: 'text-size-$fontSize' }],
+  [
+    /^(?:text|font)-size-(.+)$/,
+    handleSize,
+    { autocomplete: 'text-size-$fontSize' },
+  ],
 
   // text colors
-  [/^text-(?:color-)?(.+)$/, handlerColorOrSize, { autocomplete: 'text-$colors' }],
+  [
+    /^text-(?:color-)?(.+)$/,
+    handlerColorOrSize,
+    { autocomplete: 'text-$colors' },
+  ],
 
   // colors
-  [/^(?:color|c)-(.+)$/, colorResolver('color', 'text', 'textColor'), { autocomplete: '(color|c)-$colors' }],
+  [
+    /^(?:color|c)-(.+)$/,
+    colorResolver('color', 'text', 'textColor'),
+    { autocomplete: '(color|c)-$colors' },
+  ],
 
   // style
-  [/^(?:text|color|c)-(.+)$/, ([, v]) => globalKeywords.includes(v) ? { color: v } : undefined, { autocomplete: `(text|color|c)-(${globalKeywords.join('|')})` }],
+  [
+    /^(?:text|color|c)-(.+)$/,
+    ([, v]) => globalKeywords.includes(v)
+      ? { color: v }
+      : undefined,
+    { autocomplete: `(text|color|c)-(${globalKeywords.join('|')})` },
+  ],
 
   // opacity
-  [/^(?:text|color|c)-op(?:acity)?-?(.+)$/, ([, opacity]) => ({ '--un-text-opacity': h.bracket.percent.cssvar(opacity) }), { autocomplete: '(text|color|c)-(op|opacity)-<percent>' }],
+  [
+    /^(?:text|color|c)-op(?:acity)?-?(.+)$/,
+    ([, opacity]) => ({
+      '--un-text-opacity': h.bracket.percent.cssvar(opacity),
+    }),
+    { autocomplete: '(text|color|c)-(op|opacity)-<percent>' },
+  ],
 
   // weights
   [
@@ -37,16 +65,35 @@ export const fonts: Rule<Theme>[] = [
   // leadings
   [
     /^(?:font-)?(?:leading|lh|line-height)-(.+)$/,
-    ([, s], { theme }) => ({ 'line-height': handleThemeByKey(s, theme, 'lineHeight') }),
+    ([, s], { theme }) => ({
+      'line-height': handleThemeByKey(s, theme, 'lineHeight'),
+    }),
     { autocomplete: '(leading|lh|line-height)-$lineHeight' },
   ],
 
   // synthesis
-  ['font-synthesis-weight', { 'font-synthesis': 'weight' }],
-  ['font-synthesis-style', { 'font-synthesis': 'style' }],
-  ['font-synthesis-small-caps', { 'font-synthesis': 'small-caps' }],
-  ['font-synthesis-none', { 'font-synthesis': 'none' }],
-  [/^font-synthesis-(.+)$/, ([, s]) => ({ 'font-synthesis': h.bracket.cssvar.global(s) })],
+  [
+    'font-synthesis-weight',
+    { 'font-synthesis': 'weight' },
+  ],
+  [
+    'font-synthesis-style',
+    { 'font-synthesis': 'style' },
+  ],
+  [
+    'font-synthesis-small-caps',
+    { 'font-synthesis': 'small-caps' },
+  ],
+  [
+    'font-synthesis-none',
+    { 'font-synthesis': 'none' },
+  ],
+  [
+    /^font-synthesis-(.+)$/,
+    ([, s]) => ({
+      'font-synthesis': h.bracket.cssvar.global(s),
+    }),
+  ],
 
   // tracking
   [
@@ -63,18 +110,47 @@ export const fonts: Rule<Theme>[] = [
   ],
 
   // stretch
-  ['font-stretch-normal', { 'font-stretch': 'normal' }],
-  ['font-stretch-ultra-condensed', { 'font-stretch': 'ultra-condensed' }],
-  ['font-stretch-extra-condensed', { 'font-stretch': 'extra-condensed' }],
-  ['font-stretch-condensed', { 'font-stretch': 'condensed' }],
-  ['font-stretch-semi-condensed', { 'font-stretch': 'semi-condensed' }],
-  ['font-stretch-semi-expanded', { 'font-stretch': 'semi-expanded' }],
-  ['font-stretch-expanded', { 'font-stretch': 'expanded' }],
-  ['font-stretch-extra-expanded', { 'font-stretch': 'extra-expanded' }],
-  ['font-stretch-ultra-expanded', { 'font-stretch': 'ultra-expanded' }],
+  [
+    'font-stretch-normal',
+    { 'font-stretch': 'normal' },
+  ],
+  [
+    'font-stretch-ultra-condensed',
+    { 'font-stretch': 'ultra-condensed' },
+  ],
+  [
+    'font-stretch-extra-condensed',
+    { 'font-stretch': 'extra-condensed' },
+  ],
+  [
+    'font-stretch-condensed',
+    { 'font-stretch': 'condensed' },
+  ],
+  [
+    'font-stretch-semi-condensed',
+    { 'font-stretch': 'semi-condensed' },
+  ],
+  [
+    'font-stretch-semi-expanded',
+    { 'font-stretch': 'semi-expanded' },
+  ],
+  [
+    'font-stretch-expanded',
+    { 'font-stretch': 'expanded' },
+  ],
+  [
+    'font-stretch-extra-expanded',
+    { 'font-stretch': 'extra-expanded' },
+  ],
+  [
+    'font-stretch-ultra-expanded',
+    { 'font-stretch': 'ultra-expanded' },
+  ],
   [
     /^font-stretch-(.+)$/,
-    ([, s]) => ({ 'font-stretch': h.bracket.cssvar.fraction.global(s) }),
+    ([, s]) => ({
+      'font-stretch': h.bracket.cssvar.fraction.global(s),
+    }),
     { autocomplete: 'font-stretch-<percentage>' },
   ],
 
@@ -87,46 +163,83 @@ export const fonts: Rule<Theme>[] = [
 ]
 
 export const tabSizes: Rule<Theme>[] = [
-  [/^tab(?:-(.+))?$/, ([, s]) => {
-    const v = h.bracket.cssvar.global.number(s || '4')
-    if (v != null) {
-      return {
-        '-moz-tab-size': v,
-        '-o-tab-size': v,
-        'tab-size': v,
+  [
+    /^tab(?:-(.+))?$/,
+    ([, s]) => {
+      const v = h.bracket.cssvar.global.number(s || '4')
+      if (v != null) {
+        return {
+          '-moz-tab-size': v,
+          '-o-tab-size': v,
+          'tab-size': v,
+        }
       }
-    }
-  }],
+    },
+  ],
 ]
 
 export const textIndents: Rule<Theme>[] = [
-  [/^indent(?:-(.+))?$/, ([, s], { theme }) => ({ 'text-indent': theme.textIndent?.[s || 'DEFAULT'] || h.bracket.cssvar.global.fraction.rem(s) }), { autocomplete: 'indent-$textIndent' }],
+  [
+    /^indent(?:-(.+))?$/,
+    ([, s], { theme }) => ({ 'text-indent': theme.textIndent?.[s || 'DEFAULT'] || h.bracket.cssvar.global.fraction.rem(s) }),
+    { autocomplete: 'indent-$textIndent' },
+  ],
 ]
 
 export const textStrokes: Rule<Theme>[] = [
   // widths
-  [/^text-stroke(?:-(.+))?$/, ([, s], { theme }) => ({ '-webkit-text-stroke-width': theme.textStrokeWidth?.[s || 'DEFAULT'] || h.bracket.cssvar.px(s) }), { autocomplete: 'text-stroke-$textStrokeWidth' }],
+  [
+    /^text-stroke(?:-(.+))?$/,
+    ([, s], { theme }) => ({ '-webkit-text-stroke-width': theme.textStrokeWidth?.[s || 'DEFAULT'] || h.bracket.cssvar.px(s) }),
+    { autocomplete: 'text-stroke-$textStrokeWidth' },
+  ],
 
   // colors
-  [/^text-stroke-(.+)$/, colorResolver('-webkit-text-stroke-color', 'text-stroke', 'borderColor'), { autocomplete: 'text-stroke-$colors' }],
-  [/^text-stroke-op(?:acity)?-?(.+)$/, ([, opacity]) => ({ '--un-text-stroke-opacity': h.bracket.percent.cssvar(opacity) }), { autocomplete: 'text-stroke-(op|opacity)-<percent>' }],
+  [
+    /^text-stroke-(.+)$/,
+    colorResolver('-webkit-text-stroke-color', 'text-stroke', 'borderColor'),
+    { autocomplete: 'text-stroke-$colors' },
+  ],
+  [
+    /^text-stroke-op(?:acity)?-?(.+)$/,
+    ([, opacity]) => ({
+      '--un-text-stroke-opacity': h.bracket.percent.cssvar(opacity),
+    }),
+    { autocomplete: 'text-stroke-(op|opacity)-<percent>' },
+  ],
 ]
 
 export const textShadows: Rule<Theme>[] = [
-  [/^text-shadow(?:-(.+))?$/, ([, s], { theme }) => {
-    const v = theme.textShadow?.[s || 'DEFAULT']
-    if (v != null) {
-      return {
-        '--un-text-shadow': colorableShadows(v, '--un-text-shadow-color').join(','),
-        'text-shadow': 'var(--un-text-shadow)',
+  [
+    /^text-shadow(?:-(.+))?$/,
+    ([, s], { theme }) => {
+      const v = theme.textShadow?.[s || 'DEFAULT']
+      if (v != null) {
+        return {
+          '--un-text-shadow': colorableShadows(v, '--un-text-shadow-color').join(','),
+          'text-shadow': 'var(--un-text-shadow)',
+        }
       }
-    }
-    return { 'text-shadow': h.bracket.cssvar.global(s) }
-  }, { autocomplete: 'text-shadow-$textShadow' }],
+      return {
+        'text-shadow': h.bracket.cssvar.global(s),
+      }
+    },
+    { autocomplete: 'text-shadow-$textShadow' },
+  ],
 
   // colors
-  [/^text-shadow-color-(.+)$/, colorResolver('--un-text-shadow-color', 'text-shadow', 'shadowColor'), { autocomplete: 'text-shadow-color-$colors' }],
-  [/^text-shadow-color-op(?:acity)?-?(.+)$/, ([, opacity]) => ({ '--un-text-shadow-opacity': h.bracket.percent.cssvar(opacity) }), { autocomplete: 'text-shadow-color-(op|opacity)-<percent>' }],
+  [
+    /^text-shadow-color-(.+)$/,
+    colorResolver('--un-text-shadow-color', 'text-shadow', 'shadowColor'),
+    { autocomplete: 'text-shadow-color-$colors' },
+  ],
+  [
+    /^text-shadow-color-op(?:acity)?-?(.+)$/,
+    ([, opacity]) => ({
+      '--un-text-shadow-opacity': h.bracket.percent.cssvar(opacity),
+    }),
+    { autocomplete: 'text-shadow-color-(op|opacity)-<percent>' },
+  ],
 ]
 
 function handleThemeByKey(s: string, theme: Theme, key: 'lineHeight' | 'letterSpacing') {
@@ -153,7 +266,9 @@ function handleText([, s = 'base']: string[], { theme }: RuleContext<Theme>): CS
 
   const [size, leading] = split
   const sizePairs = toArray(theme.fontSize?.[size]) as [string, string | CSSObject, string?]
-  const lineHeight = leading ? handleThemeByKey(leading, theme, 'lineHeight') : undefined
+  const lineHeight = leading
+    ? handleThemeByKey(leading, theme, 'lineHeight')
+    : undefined
 
   if (sizePairs?.[0]) {
     const [fontSize, height, letterSpacing] = sizePairs
@@ -166,7 +281,9 @@ function handleText([, s = 'base']: string[], { theme }: RuleContext<Theme>): CS
     return {
       'font-size': fontSize,
       'line-height': lineHeight ?? height ?? '1',
-      'letter-spacing': letterSpacing ? handleThemeByKey(letterSpacing, theme, 'letterSpacing') : undefined,
+      'letter-spacing': letterSpacing
+        ? handleThemeByKey(letterSpacing, theme, 'letterSpacing')
+        : undefined,
     }
   }
 
@@ -178,5 +295,7 @@ function handleText([, s = 'base']: string[], { theme }: RuleContext<Theme>): CS
     }
   }
 
-  return { 'font-size': h.bracketOfLength.rem(s) }
+  return {
+    'font-size': h.bracketOfLength.rem(s),
+  }
 }

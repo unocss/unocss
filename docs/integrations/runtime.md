@@ -122,7 +122,10 @@ import presetIcons from 'https://esm.sh/@unocss/preset-icons/browser'
 import presetWind3 from 'https://esm.sh/@unocss/preset-wind3'
 
 export default defineConfig({
-  presets: [presetWind3(), presetIcons({ cdn: 'https://esm.sh/' })],
+  presets: [
+    presetWind3(),
+    presetIcons({ cdn: 'https://esm.sh/' })
+  ],
 })
 ```
 

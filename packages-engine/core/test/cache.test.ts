@@ -2,7 +2,18 @@ import { createGenerator } from '@unocss/core'
 import { expect, it } from 'vitest'
 
 it('preserves cache query ordering, misses, aliases, invalidation, and config reset', async () => {
-  const uno = await createGenerator({ rules: [['a', { color: 'red' }], ['b', { color: 'red' }]] })
+  const uno = await createGenerator({
+    rules: [
+      [
+        'a',
+        { color: 'red' },
+      ],
+      [
+        'b',
+        { color: 'red' },
+      ],
+    ],
+  })
   await uno.parseToken('b')
   await uno.parseToken('missing')
   await uno.parseToken('a')

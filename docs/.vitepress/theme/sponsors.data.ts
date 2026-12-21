@@ -42,14 +42,22 @@ async function resolveWebsiteUrl(login: string, fallbackLink: string): Promise<s
       return fallbackLink
     const data = await response.json()
     if (data.blog) {
-      return data.blog.startsWith('http') ? data.blog : `https://${data.blog}`
+      return data.blog.startsWith('http')
+        ? data.blog
+        : `https://${data.blog}`
     }
   }
   catch {}
   return fallbackLink
 }
 
-const TIER_ORDER = ['Special Sponsor', 'Platinum Sponsors', 'Gold Sponsors', 'Silver Sponsors', 'Sponsors']
+const TIER_ORDER = [
+  'Special Sponsor',
+  'Platinum Sponsors',
+  'Gold Sponsors',
+  'Silver Sponsors',
+  'Sponsors',
+]
 
 export default {
   async load(): Promise<SponsorTier[]> {

@@ -2,13 +2,19 @@ import { readFile, writeFile } from 'node:fs/promises'
 import { dirname, join } from 'path'
 import { fileURLToPath } from 'url'
 
-const dir = typeof __dirname === 'string' ? __dirname : dirname(fileURLToPath(import.meta.url))
+const dir = typeof __dirname === 'string'
+  ? __dirname
+  : dirname(fileURLToPath(import.meta.url))
 export const vscodeRoot = dirname(dir)
 
 export async function readPackage() {
   const pkgPath = join(vscodeRoot, 'package.json')
   const rawJSON = await readFile(pkgPath, 'utf-8')
-  return { pkgPath, rawJSON, pkg: JSON.parse(rawJSON) }
+  return {
+    pkgPath,
+    rawJSON,
+    pkg: JSON.parse(rawJSON),
+  }
 }
 
 export async function withTempName<T>(rawJSON: string, fn: () => Promise<T>): Promise<T> {

@@ -117,17 +117,19 @@ export function createPlugin(options: UnoPostcssPluginOptions) {
       })
     }
 
-    const entries = [...new Set(
-      isScanTarget
-        ? (await Promise.all([
-            globEntries(globGroups.regular, nodeModulesGlobIgnore),
-            globEntries(globGroups.nodeModules),
-          ])).flat()
-        : await globEntries(
-            [from],
-            globGroups.nodeModules.length ? undefined : nodeModulesGlobIgnore,
-          ),
-    )]
+    const entries = [
+      ...new Set(
+        isScanTarget
+          ? (await Promise.all([
+              globEntries(globGroups.regular, nodeModulesGlobIgnore),
+              globEntries(globGroups.nodeModules),
+            ])).flat()
+          : await globEntries(
+              [from],
+              globGroups.nodeModules.length ? undefined : nodeModulesGlobIgnore,
+            ),
+      ),
+    ]
 
     await parseApply(root, uno, directiveMap.apply)
     await parseTheme(root, uno)
@@ -214,7 +216,9 @@ export function createPlugin(options: UnoPostcssPluginOptions) {
 
         if (includeLayers.length > 0) {
           result = includeLayers
-            .map(i => (i === 'all' ? c.getLayers() : c.getLayer(i)) || '')
+            .map(i => (i === 'all'
+              ? c.getLayers()
+              : c.getLayer(i)) || '')
             .filter(Boolean)
             .join('\n')
           excludes.push(...includeLayers)

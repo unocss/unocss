@@ -12,8 +12,14 @@ export default defineConfig({
     }),
   ], // presets: [] -  disable default presets - includes preflight layer
   rules: [
-    ['h-1', { 'font-size': '20px', 'color': '#daa420' }],
-    [/^m-([.\d]+)$/, ([_, num]) => ({ margin: `${num}px` })],
+    [
+      'h-1',
+      { 'font-size': '20px', 'color': '#daa420' },
+    ],
+    [
+      /^m-([.\d]+)$/,
+      ([_, num]) => ({ margin: `${num}px` }),
+    ],
   ],
   cli: {
     entry: {

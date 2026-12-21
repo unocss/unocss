@@ -5,11 +5,27 @@ it('preserves dynamic rule precedence and the order seen by configResolved', asy
   let order: (number | undefined)[] = []
   const uno = await createGenerator({
     rules: [
-      [/^x$/, () => ({ color: 'red' })],
-      ['fixed', { display: 'block' }],
-      [/^x$/, () => ({ color: 'blue' })],
-      [/^x$/, () => undefined],
-      [/^x$/, () => ({ color: 'green' }), { prefix: 'p-' }],
+      [
+        /^x$/,
+        () => ({ color: 'red' }),
+      ],
+      [
+        'fixed',
+        { display: 'block' },
+      ],
+      [
+        /^x$/,
+        () => ({ color: 'blue' }),
+      ],
+      [
+        /^x$/,
+        () => undefined,
+      ],
+      [
+        /^x$/,
+        () => ({ color: 'green' }),
+        { prefix: 'p-' },
+      ],
     ],
     configResolved: (config) => { order = config.rulesDynamic.map(rule => rule[2]?.__index) },
   })

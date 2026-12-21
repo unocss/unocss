@@ -36,7 +36,9 @@ export default createRule({
           messageId: 'in-blocklist',
           data: {
             name,
-            reason: meta?.message ? `: ${meta.message}` : '',
+            reason: meta?.message
+              ? `: ${meta.message}`
+              : '',
           },
         })
       })
@@ -85,7 +87,9 @@ export default createRule({
               messageId: 'in-blocklist',
               data: {
                 name,
-                reason: meta?.message ? `: ${meta.message}` : '',
+                reason: meta?.message
+                  ? `: ${meta.message}`
+                  : '',
               },
             })
           })

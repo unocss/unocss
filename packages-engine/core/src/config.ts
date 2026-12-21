@@ -115,8 +115,16 @@ function mergeContentOptions(optionsArray: ContentOptions[]): ContentOptions {
     // an explicit `[]` is meaningful and must not become the defaults (#5414).
     if (pipelineIncludesDeclared || pipelineExcludesDeclared) {
       mergedContent.pipeline = {
-        ...(pipelineIncludesDeclared ? { include: uniq(mergeFilterPatterns(...pipelineIncludes)) } : {}),
-        ...(pipelineExcludesDeclared ? { exclude: uniq(mergeFilterPatterns(...pipelineExcludes)) } : {}),
+        ...(pipelineIncludesDeclared
+          ? {
+              include: uniq(mergeFilterPatterns(...pipelineIncludes)),
+            }
+          : {}),
+        ...(pipelineExcludesDeclared
+          ? {
+              exclude: uniq(mergeFilterPatterns(...pipelineExcludes)),
+            }
+          : {}),
       }
     }
   }
@@ -163,7 +171,9 @@ export async function resolveConfig<Theme extends object = object>(
 
   const singleSource = !hasPresets
   const layers = singleSource
-    ? (config.layers ? Object.assign({}, DEFAULT_LAYERS, config.layers) : { ...DEFAULT_LAYERS })
+    ? (config.layers
+        ? Object.assign({}, DEFAULT_LAYERS, config.layers)
+        : { ...DEFAULT_LAYERS })
     : Object.assign({}, DEFAULT_LAYERS, ...sources.map(i => i.layers))
 
   function getMerged<T extends 'rules' | 'blocklist' | 'variants' | 'extractors' | 'shortcuts' | 'preflights' | 'preprocess' | 'postprocess' | 'extendTheme' | 'safelist' | 'separators' | 'content' | 'transformers' | 'processors'>(key: T): ToArray<Required<UserConfig<Theme>>[T]> {
@@ -177,8 +187,11 @@ export async function resolveConfig<Theme extends object = object>(
           return [] as any
         if (len === 1)
           return [val[0]] as any
-        if (len === 2)
-          return (val[0] === val[1] ? [val[0]] : [val[0], val[1]]) as any
+        if (len === 2) {
+          return (val[0] === val[1]
+            ? [val[0]]
+            : [val[0], val[1]]) as any
+        }
         return uniq(val) as any
       }
       return [val] as any
@@ -250,7 +263,9 @@ export async function resolveConfig<Theme extends object = object>(
     separators = [':', '-']
 
   const contents = getMerged('content')
-  const content = contents.length ? mergeContentOptions(contents) : {}
+  const content = contents.length
+    ? mergeContentOptions(contents)
+    : {}
 
   const rawVariants = getMerged('variants')
   const variants = rawVariants.length
@@ -258,16 +273,24 @@ export async function resolveConfig<Theme extends object = object>(
     : []
 
   const rawShortcuts = getMerged('shortcuts')
-  const shortcuts = rawShortcuts.length ? resolveShortcuts(rawShortcuts).reverse() : []
+  const shortcuts = rawShortcuts.length
+    ? resolveShortcuts(rawShortcuts).reverse()
+    : []
 
   const rawTransformers = getMerged('transformers')
-  const transformers = rawTransformers.length > 1 ? uniqueBy(rawTransformers, (a, b) => a.name === b.name) : rawTransformers
+  const transformers = rawTransformers.length > 1
+    ? uniqueBy(rawTransformers, (a, b) => a.name === b.name)
+    : rawTransformers
 
   const rawProcessors = getMerged('processors')
-  const processors = rawProcessors.length > 1 ? uniqueBy(rawProcessors, (a, b) => a.name === b.name) : rawProcessors
+  const processors = rawProcessors.length > 1
+    ? uniqueBy(rawProcessors, (a, b) => a.name === b.name)
+    : rawProcessors
 
   const theme = singleSource
-    ? (config.theme ? clone(config.theme) : {} as Theme)
+    ? (config.theme
+        ? clone(config.theme)
+        : {} as Theme)
     : mergeThemes(sources.map(p => p.theme))
 
   const resolved: ResolvedConfig<Theme> = {
@@ -322,7 +345,9 @@ export function mergeConfigs<Theme extends object = object>(
   const config = configs.map(config => Object.entries(config)
     .reduce<UserConfig<Theme>>((acc, [key, value]) => ({
       ...acc,
-      [key]: maybeArrays.includes(key) ? toArray(value) : value,
+      [key]: maybeArrays.includes(key)
+        ? toArray(value)
+        : value,
     }), {}))
     .reduce<UserConfig<Theme>>(({ theme: themeA, content: contentA, ...a }, { theme: themeB, content: contentB, ...b }) => {
       const c = mergeDeep<UserConfig<Theme>>(a, b, true)
@@ -339,7 +364,9 @@ export function mergeConfigs<Theme extends object = object>(
 }
 
 function mergeThemes<Theme extends object = object>(themes: (Theme | undefined)[]): Theme {
-  return themes.map(theme => theme ? clone(theme) : {}).reduce<Theme>((a, b) => mergeDeep(a, b), {} as Theme)
+  return themes.map(theme => theme
+    ? clone(theme)
+    : {}).reduce<Theme>((a, b) => mergeDeep(a, b), {} as Theme)
 }
 
 function mergeAutocompleteShorthands(shorthands: Record<string, string | string[]>[]) {

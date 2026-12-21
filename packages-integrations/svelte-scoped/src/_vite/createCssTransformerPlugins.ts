@@ -9,7 +9,9 @@ export function createCssTransformerPlugins(context: UnocssPluginContext, cssTra
   const enforces = ['default', 'pre', 'post'] as const
   return enforces.map((enforce): Plugin => ({
     name: `unocss:svelte-scoped-transformers:${enforce}`,
-    enforce: enforce === 'default' ? undefined : enforce,
+    enforce: enforce === 'default'
+      ? undefined
+      : enforce,
 
     async transform(code, id) {
       if (!cssIdRE.test(id) || svelteIdRE.test(id))

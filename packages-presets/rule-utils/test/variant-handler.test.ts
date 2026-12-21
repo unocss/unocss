@@ -6,7 +6,10 @@ describe('variants', () => {
   it('variant context is propagated', async () => {
     const uno = await createGenerator({
       rules: [
-        ['foo', { name: 'bar' }],
+        [
+          'foo',
+          { name: 'bar' },
+        ],
       ],
       variants: [
         {
@@ -44,7 +47,10 @@ describe('variants', () => {
   it('selector section is merged in order', async () => {
     const uno = await createGenerator({
       rules: [
-        ['foo', { name: 'bar' }],
+        [
+          'foo',
+          { name: 'bar' },
+        ],
       ],
       variants: [
         variantMatcher('pre', () => ({ prefix: '.prefix ' })),
@@ -67,7 +73,10 @@ describe('variants', () => {
   it('variant can stack', async () => {
     const uno = await createGenerator({
       rules: [
-        ['foo', { name: 'bar' }],
+        [
+          'foo',
+          { name: 'bar' },
+        ],
       ],
       variants: [
         {
@@ -118,7 +127,10 @@ describe('variants', () => {
   it('noMerge on variant', async () => {
     const uno = await createGenerator({
       rules: [
-        ['foo', { name: 'bar' }],
+        [
+          'foo',
+          { name: 'bar' },
+        ],
       ],
       variants: [
         {
@@ -152,7 +164,10 @@ describe('variants', () => {
   it('noMerge variant with shortcut', async () => {
     const uno = await createGenerator({
       rules: [
-        ['foo', { name: 'bar' }],
+        [
+          'foo',
+          { name: 'bar' },
+        ],
       ],
       shortcuts: [
         ['bar', 'var-a:foo var-b:foo var-c:foo'],
@@ -186,7 +201,10 @@ describe('variants', () => {
   it('selector match can be ordered', async () => {
     const uno = await createGenerator({
       rules: [
-        ['foo', { name: 'bar' }],
+        [
+          'foo',
+          { name: 'bar' },
+        ],
       ],
       variants: [
         variantMatcher('pre', () => ({ selector: '.gone' })),
@@ -207,7 +225,10 @@ describe('variants', () => {
   it('multiple handlers for single variant', async () => {
     const uno = await createGenerator({
       rules: [
-        ['foo', { name: 'bar' }],
+        [
+          'foo',
+          { name: 'bar' },
+        ],
       ],
       variants: [
         variantMatcher('pre', [

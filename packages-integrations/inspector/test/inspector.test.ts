@@ -76,7 +76,9 @@ describe('inspector rpc', () => {
     const [, getModuleInfo] = createRpcFunctions(ctx)
     const dump = await (getModuleInfo.dump as any)()
 
-    expect(dump.inputs).toEqual([[MODULE_ID]])
+    expect(dump.inputs).toEqual([
+      [MODULE_ID],
+    ])
     expect(dump.fallback).toBeNull()
   })
 
@@ -134,7 +136,12 @@ describe('inspector rpc', () => {
   })
 
   it('identifies collections for default icon syntax', async () => {
-    const ctx = createContext({ presets: [presetIcons(), presetWind3()] })
+    const ctx = createContext({
+      presets: [
+        presetIcons(),
+        presetWind3(),
+      ],
+    })
     await ctx.ready
     await ctx.extract('<div class="i-mdi-home i-carbon-sun i-vscode-icons:file-type-light-pnpm" />', MODULE_ID)
     await ctx.flushTasks()
@@ -149,7 +156,10 @@ describe('inspector rpc', () => {
 
   it('does not assign one collection to a shortcut containing multiple icons', async () => {
     const ctx = createContext({
-      presets: [presetIcons(), presetWind3()],
+      presets: [
+        presetIcons(),
+        presetWind3(),
+      ],
       shortcuts: { logos: 'i-carbon-sun i-mdi-home' },
     })
     await ctx.ready
@@ -161,7 +171,13 @@ describe('inspector rpc', () => {
   })
 
   it('aggregates utilities, colors, and icon variants across modules', async () => {
-    const ctx = createContext({ details: true, presets: [presetIcons(), presetWind3()] })
+    const ctx = createContext({
+      details: true,
+      presets: [
+        presetIcons(),
+        presetWind3(),
+      ],
+    })
     const secondModule = '/root/playground/Other.vue'
     await ctx.ready
     await ctx.extract('<div class="text-red-500 i-mdi-home hover:i-mdi-home" />', MODULE_ID)
@@ -177,7 +193,12 @@ describe('inspector rpc', () => {
   })
 
   it('does not count safelisted tokens once per module', async () => {
-    const ctx = createContext({ presets: [presetWind3()], safelist: ['p-2', 'mb-4'] })
+    const ctx = createContext({
+      presets: [
+        presetWind3(),
+      ],
+      safelist: ['p-2', 'mb-4'],
+    })
     const secondModule = '/root/playground/Other.vue'
     await ctx.ready
     await ctx.extract('<div class="p-2 m-4" />', MODULE_ID)
@@ -192,7 +213,11 @@ describe('inspector rpc', () => {
   })
 
   it('exposes declarations that tell aliases apart from utilities sharing a value', async () => {
-    const ctx = createContext({ presets: [presetWind3()] })
+    const ctx = createContext({
+      presets: [
+        presetWind3(),
+      ],
+    })
     await ctx.ready
     await ctx.extract('<div class="z-2 mb-2 md:mb-2 m-b-2 hover:mb-2" />', MODULE_ID)
     await ctx.flushTasks()
@@ -216,7 +241,10 @@ describe('inspector docs', () => {
         presetWind3(),
       ],
       rules: [
-        [/^brand-(\d+)$/, ([, d]) => ({ 'letter-spacing': `${d}px` })],
+        [
+          /^brand-(\d+)$/,
+          ([, d]) => ({ 'letter-spacing': `${d}px` }),
+        ],
       ],
       shortcuts: {
         'btn-primary': 'px-4 py-2 rounded bg-blue-500 text-white',
@@ -253,7 +281,9 @@ describe('inspector docs', () => {
     const handler = await resolveHandler(getDocsItem)
 
     const custom: DocsItem = await handler('brand-4')
-    expect(custom.rules).toEqual([{ matcher: '/^brand-(\\d+)$/', static: false, preset: undefined }])
+    expect(custom.rules).toEqual([
+      { matcher: '/^brand-(\\d+)$/', static: false, preset: undefined },
+    ])
     expect(custom.properties).toEqual(['letter-spacing'])
 
     const preset: DocsItem = await handler('text-red-500')
@@ -266,7 +296,9 @@ describe('inspector docs', () => {
     expect(variant.variants.map(i => i.result)).toEqual(['hover:p-2', 'p-2'])
 
     const shortcut: DocsItem = await handler('btn-primary')
-    expect(shortcut.shortcuts).toEqual([{ from: 'btn-primary', to: 'px-4 py-2 rounded bg-blue-500 text-white' }])
+    expect(shortcut.shortcuts).toEqual([
+      { from: 'btn-primary', to: 'px-4 py-2 rounded bg-blue-500 text-white' },
+    ])
 
     // Aliases come from utilities the engine has already seen
     await handler('m-b-2')
@@ -303,14 +335,20 @@ describe('inspector docs', () => {
     // Fallbacks may nest parentheses and further variables
     expect(extractColors('.a{color:var(--x, rgb(0 0 0));}')).toEqual(['rgb(0 0 0)'])
     expect(resolveVariables('rgb(0 0 0 / var(--a, var(--b, calc(1 - .5))))', new Map())).toBe('rgb(0 0 0 / calc(1 - .5))')
-    expect(resolveVariables('var(--a, red)', new Map([['--a', 'blue']]))).toBe('blue')
+    expect(resolveVariables('var(--a, red)', new Map([
+      ['--a', 'blue'],
+    ]))).toBe('blue')
     // A cycle never resolves
-    expect(resolveVariables('var(--a)', new Map([['--a', 'var(--a)']]))).toBeUndefined()
+    expect(resolveVariables('var(--a)', new Map([
+      ['--a', 'var(--a)'],
+    ]))).toBeUndefined()
   })
 
   it('resolves theme variables and skips @property descriptors', async () => {
     const ctx = createContext({
-      presets: [presetWind4()],
+      presets: [
+        presetWind4(),
+      ],
       shortcuts: { tinted: 'bg-red-500/8' },
     })
     await ctx.ready
@@ -342,8 +380,12 @@ describe('inspector devframe', () => {
       const inspector = await createStandaloneInspectorDevframe({
         root,
         config: {
-          presets: [presetWind3()],
-          transformers: [transformerVariantGroup()],
+          presets: [
+            presetWind3(),
+          ],
+          transformers: [
+            transformerVariantGroup(),
+          ],
         },
         patterns: ['*.vue'],
       })
@@ -353,7 +395,11 @@ describe('inspector devframe', () => {
         scope: () => ({
           rpc: {
             register: (fn: any) => functions.set(fn.name, fn),
-            sharedState: async () => ({ mutate: () => {}, value: () => ({}), on: () => {} }),
+            sharedState: async () => ({
+              mutate: () => {},
+              value: () => ({}),
+              on: () => {},
+            }),
           },
         }),
       } as any)
@@ -388,7 +434,11 @@ describe('inspector devframe', () => {
             register: (fn: any) => {
               registered.push(fn.name)
             },
-            sharedState: async () => ({ mutate: () => {}, value: () => ({}), on: () => {} }),
+            sharedState: async () => ({
+              mutate: () => {},
+              value: () => ({}),
+              on: () => {},
+            }),
           },
         }
       },

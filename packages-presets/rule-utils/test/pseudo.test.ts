@@ -21,7 +21,10 @@ const utils: PseudoVariantUtilities = {
     const endIndex = str.indexOf(close, startIndex + 1)
     if (endIndex === -1)
       return undefined
-    return [str.slice(startIndex + 1, endIndex), str.slice(endIndex + 1)]
+    return [
+      str.slice(startIndex + 1, endIndex),
+      str.slice(endIndex + 1),
+    ]
   },
   h: h as unknown as PseudoVariantUtilities['h'],
   variantGetBracket,
@@ -34,7 +37,10 @@ it('pseudo variant order', async () => {
       ...createPseudoClassesAndElements(utils),
     ],
     rules: [
-      [/^foo-(\d)$/, ([_, a]) => ({ text: `foo-${a}` })],
+      [
+        /^foo-(\d)$/,
+        ([_, a]) => ({ text: `foo-${a}` }),
+      ],
     ],
   })
 
@@ -81,7 +87,10 @@ it('focus-visible variant', async () => {
       ...createPseudoClassesAndElements(utils),
     ],
     rules: [
-      [/^foo-(\d)$/, ([_, a]) => ({ text: `foo-${a}` })],
+      [
+        /^foo-(\d)$/,
+        ([_, a]) => ({ text: `foo-${a}` }),
+      ],
     ],
   })
 
@@ -112,7 +121,10 @@ it('nested named groups containing hyphens', async () => {
       ...createTaggedPseudoClasses({}, utils),
     ],
     rules: [
-      [/^foo-(\d)$/, ([_, a]) => ({ text: `foo-${a}` })],
+      [
+        /^foo-(\d)$/,
+        ([_, a]) => ({ text: `foo-${a}` }),
+      ],
     ],
   })
 
@@ -142,7 +154,10 @@ it('arbitrary tagged pseudo variant order', async () => {
       ...createTaggedPseudoClasses({}, utils),
     ],
     rules: [
-      [/^foo-(\d)$/, ([_, a]) => ({ text: `foo-${a}` })],
+      [
+        /^foo-(\d)$/,
+        ([_, a]) => ({ text: `foo-${a}` }),
+      ],
     ],
   })
 
@@ -177,7 +192,15 @@ it('arbitrary tagged pseudo variant keeps the rule sort', async () => {
     rules: [
       // the declared sorts are the reverse of the alphabetical order of the tokens,
       // so only a rule sort that survives the variant can produce `foo-b` first
-      [/^foo-(\w)$/, ([_, a]) => ({ [symbols.sort]: a === 'a' ? 20 : 10, color: `foo-${a}` })],
+      [
+        /^foo-(\w)$/,
+        ([_, a]) => ({
+          [symbols.sort]: a === 'a'
+            ? 20
+            : 10,
+          color: `foo-${a}`,
+        }),
+      ],
     ],
   })
 
@@ -201,7 +224,15 @@ it('colon-only pseudo class sorts by its own index', async () => {
       ...createPseudoClassesAndElements(utils),
     ],
     rules: [
-      [/^foo-(\w)$/, ([_, a]) => ({ [symbols.sort]: a === 'a' ? 20 : 10, color: `foo-${a}` })],
+      [
+        /^foo-(\w)$/,
+        ([_, a]) => ({
+          [symbols.sort]: a === 'a'
+            ? 20
+            : 10,
+          color: `foo-${a}`,
+        }),
+      ],
     ],
   })
 
@@ -227,7 +258,10 @@ it('pseudo class functions', async () => {
       createPseudoClassFunctions(utils),
     ],
     rules: [
-      [/^foo-(\d)$/, ([_, a]) => ({ text: `foo-${a}` })],
+      [
+        /^foo-(\d)$/,
+        ([_, a]) => ({ text: `foo-${a}` }),
+      ],
     ],
   })
 
@@ -264,7 +298,10 @@ it('pseudo elements', async () => {
       ...createPseudoClassesAndElements(utils),
     ],
     rules: [
-      [/^foo-(\d)$/, ([_, a]) => ({ content: `"foo-${a}"` })],
+      [
+        /^foo-(\d)$/,
+        ([_, a]) => ({ content: `"foo-${a}"` }),
+      ],
     ],
   })
 
@@ -301,7 +338,10 @@ it('part classes', async () => {
       createPartClasses(),
     ],
     rules: [
-      [/^foo-(\d)$/, ([_, a]) => ({ color: `foo-${a}` })],
+      [
+        /^foo-(\d)$/,
+        ([_, a]) => ({ color: `foo-${a}` }),
+      ],
     ],
   })
 
@@ -333,7 +373,10 @@ it('part classes after another variant', async () => {
       variantMatcher('dark', input => ({ prefix: `.dark $$ ${input.prefix}` })),
     ],
     rules: [
-      [/^foo-(\d)$/, ([_, a]) => ({ color: `foo-${a}` })],
+      [
+        /^foo-(\d)$/,
+        ([_, a]) => ({ color: `foo-${a}` }),
+      ],
     ],
   })
 
@@ -361,7 +404,10 @@ it('tagged pseudo classes with attributify', async () => {
       ...createTaggedPseudoClasses({ attributifyPseudo: true }, utils),
     ],
     rules: [
-      [/^foo-(\d)$/, ([_, a]) => ({ text: `foo-${a}` })],
+      [
+        /^foo-(\d)$/,
+        ([_, a]) => ({ text: `foo-${a}` }),
+      ],
     ],
   })
 
@@ -392,7 +438,10 @@ it('tagged pseudo classes with prefix', async () => {
       ...createTaggedPseudoClasses({ prefix: 'tw-' }, utils),
     ],
     rules: [
-      [/^foo-(\d)$/, ([_, a]) => ({ text: `foo-${a}` })],
+      [
+        /^foo-(\d)$/,
+        ([_, a]) => ({ text: `foo-${a}` }),
+      ],
     ],
   })
 
@@ -429,7 +478,10 @@ it('nth-child with bracket notation', async () => {
       ...createPseudoClassesAndElements(utils),
     ],
     rules: [
-      [/^foo-(\d)$/, ([_, a]) => ({ order: a })],
+      [
+        /^foo-(\d)$/,
+        ([_, a]) => ({ order: a }),
+      ],
     ],
   })
 
@@ -439,7 +491,12 @@ it('nth-child with bracket notation', async () => {
       'nth{}-[2n+1_of_li.foo]:foo-1',
       'nth{}-[odd]:foo-2',
       'nth{}-[3]:foo-3',
-    ].flatMap(template => ['', '-last', '-last-of-type', '-of-type']
+    ].flatMap(template => [
+      '',
+      '-last',
+      '-last-of-type',
+      '-of-type',
+    ]
       .map(suffix => template.replace('{}', suffix))),
   )
 
@@ -493,8 +550,14 @@ it('nth-child simple cases', async () => {
       ...createPseudoClassesAndElements(utils),
     ],
     rules: [
-      [/^bg-(\w+)$/, ([_, color]) => ({ 'background-color': color })],
-      [/^text-(\w+)$/, ([_, color]) => ({ color })],
+      [
+        /^bg-(\w+)$/,
+        ([_, color]) => ({ 'background-color': color }),
+      ],
+      [
+        /^text-(\w+)$/,
+        ([_, color]) => ({ color }),
+      ],
     ],
   })
 
@@ -531,7 +594,10 @@ it('multi pseudo classes', async () => {
       ...createPseudoClassesAndElements(utils),
     ],
     rules: [
-      [/^foo-(\d)$/, ([_, a]) => ({ content: `"${a}"` })],
+      [
+        /^foo-(\d)$/,
+        ([_, a]) => ({ content: `"${a}"` }),
+      ],
     ],
   })
 
@@ -565,7 +631,9 @@ it('tagged pseudo classes keep the written prefix order in both variant apply or
       variantApplyOrder,
       variants: [
         ...createTaggedPseudoClasses({}, utils),
-        variantMatcher('dark', (input, ctx) => ({ prefix: variantPrefix(input, '.dark $$ ', ctx) })),
+        variantMatcher('dark', (input, ctx) => ({
+          prefix: variantPrefix(input, '.dark $$ ', ctx),
+        })),
         // a third-party variant replacing the entries array
         {
           name: 'copy',
@@ -602,9 +670,14 @@ it('tagged pseudo classes keep the written prefix order in both variant apply or
         },
       ],
       rules: [
-        [/^foo-(\d+)$/, ([_, a]) => ({ text: `foo-${a}` })],
+        [
+          /^foo-(\d+)$/,
+          ([_, a]) => ({ text: `foo-${a}` }),
+        ],
       ],
-      shortcuts: [['sc', 'group-focus:foo-14']],
+      shortcuts: [
+        ['sc', 'group-focus:foo-14'],
+      ],
     })
 
     const { css } = await uno.generate([
@@ -678,7 +751,12 @@ it('only merges the segments appended by tagged pseudo classes of the same utili
     ],
     // a static rule shares its entries array between all the utilities using it
     rules: [
-      ['bar', [['text', 'bar']]],
+      [
+        'bar',
+        [
+          ['text', 'bar'],
+        ],
+      ],
     ] as Rule[],
   }
   const uno = await createGenerator(config)

@@ -7,12 +7,16 @@ it('should rules in preset-wind should have same order as preset-mini', () => {
   let diff = 0
 
   for (const [i, rule] of rulesMini.entries()) {
-    const rulePattern = typeof rule[0] === 'string' ? rule[0] : rule[0].toString()
+    const rulePattern = typeof rule[0] === 'string'
+      ? rule[0]
+      : rule[0].toString()
 
     const indexWind = rulesWind.findIndex((r, idx) => {
       if (idx <= lastFoundIndex)
         return false
-      const windPattern = typeof r[0] === 'string' ? r[0] : r[0].toString()
+      const windPattern = typeof r[0] === 'string'
+        ? r[0]
+        : r[0].toString()
       return windPattern === rulePattern
     })
 

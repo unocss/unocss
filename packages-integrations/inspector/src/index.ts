@@ -112,7 +112,11 @@ export default function UnocssInspector(ctx: UnocssPluginContext): Plugin[] {
           // hosts (no `httpServer`, e.g. Nuxt) get a side-car socket instead.
           // Vite's union includes https/http2 servers — devframe only binds an
           // `upgrade` listener, which all of them emit, so narrow the type.
-          ...(server.httpServer ? { server: server.httpServer as Server } : { ws: { sidecar: true } }),
+          ...(server.httpServer
+            ? { server: server.httpServer as Server }
+            : {
+                ws: { sidecar: true },
+              }),
           allowedOrigins: false,
         })
         server.middlewares.use(created.nodeMiddleware)

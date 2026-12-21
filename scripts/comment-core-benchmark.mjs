@@ -36,7 +36,9 @@ export default async function commentCoreBenchmark({ github, context, core, dire
   if (!metadata) {
     // A checkout failure or runner timeout can prevent any artifact upload.
     // Only use GitHub's association when the run identifies exactly one PR.
-    const related = run.pull_requests?.length === 1 ? run.pull_requests[0] : undefined
+    const related = run.pull_requests?.length === 1
+      ? run.pull_requests[0]
+      : undefined
     if (!related?.head?.sha || !related?.base?.sha) {
       core.info('No artifact or unambiguous PR association; skipping failure comment')
       return
@@ -92,7 +94,11 @@ export default async function commentCoreBenchmark({ github, context, core, dire
         '',
         formatBenchmarkContext(metadata),
         '',
-        `**${run.conclusion === 'timed_out' ? 'Benchmark timed out' : 'Benchmark failed'}${failedSteps[metadata.failedStep] ? `: ${failedSteps[metadata.failedStep]}` : ''}.**`,
+        `**${run.conclusion === 'timed_out'
+          ? 'Benchmark timed out'
+          : 'Benchmark failed'}${failedSteps[metadata.failedStep]
+          ? `: ${failedSteps[metadata.failedStep]}`
+          : ''}.**`,
         '',
         'No comparison is available for this run. Open the run logs above to inspect the failure and rerun the benchmark.',
         '',

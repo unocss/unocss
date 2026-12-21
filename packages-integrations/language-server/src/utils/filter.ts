@@ -15,7 +15,9 @@ export function toCanonicalPath(file: string): string {
   }
   catch {
     const parent = path.dirname(resolved)
-    return parent === resolved ? resolved : path.join(toCanonicalPath(parent), path.basename(resolved))
+    return parent === resolved
+      ? resolved
+      : path.join(toCanonicalPath(parent), path.basename(resolved))
   }
 }
 
@@ -39,8 +41,11 @@ function createLiteralMatcher(target: string, directoryOnly: boolean): RegExp {
 function createBareLiteralMatchers(name: string, roots: string[], directoryOnly: boolean): RegExp[] {
   const escapedName = escapeRegExp(name)
   const suffix = directoryOnly ? '/' : '(?:/|$)'
-  if (!roots.length)
-    return [new RegExp(`(?:^|/)${escapedName}${suffix}`)]
+  if (!roots.length) {
+    return [
+      new RegExp(`(?:^|/)${escapedName}${suffix}`),
+    ]
+  }
   return roots.map((root) => {
     const prefix = escapeRegExp(toPosixPath(root))
     return new RegExp(`^${prefix}/(?:.*/)?${escapedName}${suffix}`)
@@ -77,18 +82,46 @@ function expandPattern(
 
   if (GLOB_MAGIC_RE.test(normalized)) {
     if (isBare && !normalized.startsWith('**')) {
-      if (trailingSlash)
-        return { negated, patterns: [roots.length ? `./**/${normalized}/**` : `**/${normalized}/**`] }
-      return { negated, patterns: [`**/${normalized}`] }
+      if (trailingSlash) {
+        return {
+          negated,
+          patterns: [
+            roots.length
+              ? `./**/${normalized}/**`
+              : `**/${normalized}/**`,
+          ],
+        }
+      }
+      return {
+        negated,
+        patterns: [`**/${normalized}`],
+      }
     }
-    return { negated, patterns: [trailingSlash ? `${normalized}/**` : normalized] }
+    return {
+      negated,
+      patterns: [
+        trailingSlash
+          ? `${normalized}/**`
+          : normalized,
+      ],
+    }
   }
 
-  if (isAbs)
-    return { negated, patterns: [createLiteralMatcher(toCanonicalPath(normalized), trailingSlash)] }
+  if (isAbs) {
+    return {
+      negated,
+      patterns: [
+        createLiteralMatcher(toCanonicalPath(normalized), trailingSlash),
+      ],
+    }
+  }
 
-  if (isBare)
-    return { negated, patterns: createBareLiteralMatchers(normalized, roots, trailingSlash) }
+  if (isBare) {
+    return {
+      negated,
+      patterns: createBareLiteralMatchers(normalized, roots, trailingSlash),
+    }
+  }
 
   return {
     negated,
@@ -104,7 +137,11 @@ function createPatternMatcher(
   if (!entries.length)
     return undefined
 
-  const filterBases = roots.length ? roots : [process.cwd()]
+  const filterBases = roots.length
+    ? roots
+    : [
+        process.cwd(),
+      ]
   const positive: (string | RegExp)[] = []
   const negated: (string | RegExp)[] = []
 
