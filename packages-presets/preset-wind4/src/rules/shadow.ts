@@ -21,7 +21,7 @@ export const shadowProperties = {
   insetRingShadow: defineProperty('--un-inset-ring-shadow', { initialValue: '0 0 #0000' }),
   ringInset: defineProperty('--un-ring-inset'),
   ringOffsetWidth: defineProperty('--un-ring-offset-width', { syntax: '<length>', initialValue: '0px' }),
-  ringOffsetColor: defineProperty('--un-ring-offset-color'),
+  ringOffsetColor: defineProperty('--un-ring-offset-color', { initialValue: '#fff' }),
   ringOffsetShadow: defineProperty('--un-ring-offset-shadow', { initialValue: '0 0 #0000' }),
 }
 

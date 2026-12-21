@@ -1984,7 +1984,7 @@ describe('important', () => {
       @property --un-inset-shadow-color{syntax:"*";inherits:false;}
       @property --un-ring-color{syntax:"*";inherits:false;}
       @property --un-ring-inset{syntax:"*";inherits:false;}
-      @property --un-ring-offset-color{syntax:"*";inherits:false;}
+      @property --un-ring-offset-color{syntax:"*";inherits:false;initial-value:#fff;}
       @property --un-ring-offset-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000;}
       @property --un-ring-offset-width{syntax:"<length>";inherits:false;initial-value:0px;}
       @property --un-ring-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000;}
