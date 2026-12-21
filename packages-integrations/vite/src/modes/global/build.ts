@@ -13,6 +13,15 @@ import { applyTransformers } from '#integration/transformers'
 import { getPath } from '#integration/utils'
 import { MESSAGE_UNOCSS_ENTRY_NOT_FOUND } from './shared'
 
+function getCssTransformOptions(id: string) {
+  return {
+    moduleType: 'css',
+    rawId: id,
+    attributes: {},
+    phase: 'evaluation',
+  } as const
+}
+
 export function GlobalModeBuildPlugin(ctx: UnocssPluginContext<VitePluginConfig>): Plugin[] {
   const { ready, extract, tokens, filter, getConfig, tasks, flushTasks } = ctx
   const vfsLayers = new Map<string, Map<string, string>>()
@@ -38,7 +47,7 @@ export function GlobalModeBuildPlugin(ctx: UnocssPluginContext<VitePluginConfig>
       ? cssPlugin.transform.handler
       : cssPlugin.transform!
     // @ts-expect-error without this context absolute assets will throw an error
-    const result = await cssPluginTransformHandler.call(ctx, css, id, { moduleType: 'css', rawId: id, attributes: {} })
+    const result = await cssPluginTransformHandler.call(ctx, css, id, getCssTransformOptions(id))
     if (!result)
       return css
     if (typeof result === 'string')
@@ -266,7 +275,7 @@ export function GlobalModeBuildPlugin(ctx: UnocssPluginContext<VitePluginConfig>
                 resolveContexts.get(id) || this,
               )
               if (cssPostTransformHandler) {
-                const transformed = await cssPostTransformHandler.call(this as Rollup.TransformPluginContext, css, id, { moduleType: 'css', rawId: id, attributes: {} })
+                const transformed = await cssPostTransformHandler.call(this as Rollup.TransformPluginContext, css, id, getCssTransformOptions(id))
                 if (/[?&]inline\b/.test(id)) {
                   const code = typeof transformed === 'string'
                     ? transformed
