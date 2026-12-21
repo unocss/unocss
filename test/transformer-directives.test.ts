@@ -1722,6 +1722,7 @@ describe('wind4', () => {
         @property --un-ring-offset-color {
           syntax: "*";
           inherits: false;
+          initial-value: #fff;
         }
         @property --un-ring-offset-shadow {
           syntax: "*";
