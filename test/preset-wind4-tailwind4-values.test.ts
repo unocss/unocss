@@ -142,6 +142,22 @@ describe('wind4 / Tailwind values and nested utilities', () => {
     }
   })
 
+  it.each([
+    ['-bg-linear-45', 'linear', 'calc(45deg * -1) in oklab', 'calc(45deg * -1)'],
+    ['-bg-conic-180', 'conic', 'from calc(180deg * -1) in oklab', 'from calc(180deg * -1) in oklab'],
+  ])('%s negates the gradient angle', async (candidate, mode, windPosition, tailwindPosition) => {
+    const { wind, tailwind } = await generate(candidate)
+    expect(declarations(wind, candidate)['--un-gradient-position']).toBe(windPosition)
+    expect(declarations(wind, candidate)['background-image']).toBe(`${mode}-gradient(var(--un-gradient-stops))`)
+    expect(declarations(tailwind, candidate)['--tw-gradient-position']).toBe(tailwindPosition)
+  })
+
+  it('negative gradient angles keep the bracketed and var() forms', async () => {
+    const { wind } = await generate(['-bg-linear-[45deg]', '-bg-linear-(--angle)'])
+    expect(declarations(wind, '-bg-linear-[45deg]')['--un-gradient-position']).toBe('-45deg')
+    expect(declarations(wind, '-bg-linear-(--angle)')['--un-gradient-position']).toBe('calc(var(--angle) * -1)')
+  })
+
   it.each(['linear', 'radial', 'conic'])('mask-%s from/to positions feed its gradient', async (gradient) => {
     const tokens = [`mask-${gradient}-from-[13px]`, `mask-${gradient}-to-[37px]`]
     const { wind, tailwind } = await generate(tokens)
