@@ -1322,8 +1322,10 @@ unocss .scope-\[unocss\]\:block{display:block;}
 .justify-center-safe{justify-content:safe center;}
 .justify-end-safe{justify-content:safe flex-end;}
 .justify-normal{justify-content:normal;}
+.justify-baseline{justify-content:baseline;}
 .justify-inherit{justify-content:inherit;}
 .justify-items-end{justify-items:end;}
+.justify-items-normal{justify-items:normal;}
 .justify-items-center-safe{justify-items:safe center;}
 .justify-items-end-safe{justify-items:safe flex-end;}
 .justify-items-unset{justify-items:unset;}

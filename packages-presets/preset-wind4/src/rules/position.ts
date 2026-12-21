@@ -76,6 +76,10 @@ export const justifies: StaticRule[] = [
     'justify-normal',
     { 'justify-content': 'normal' },
   ],
+  [
+    'justify-baseline',
+    { 'justify-content': 'baseline' },
+  ],
   ...makeGlobalStaticRules('justify', 'justify-content'),
 
   // items
@@ -94,6 +98,10 @@ export const justifies: StaticRule[] = [
   [
     'justify-items-stretch',
     { 'justify-items': 'stretch' },
+  ],
+  [
+    'justify-items-normal',
+    { 'justify-items': 'normal' },
   ],
   [
     'justify-items-center-safe',
