@@ -136,7 +136,13 @@ export default function transformerCompileClass(options: CompileClassOptions = {
             hasChanges = true
           }
           replacements.unshift(className)
-          const shortcut: Shortcut = [className, body, options.layer ? { layer: options.layer } : undefined]
+          const shortcut: Shortcut = [
+            className,
+            body,
+            options.layer
+              ? { layer: options.layer }
+              : undefined,
+          ]
           const shortcutIndex = uno.config.shortcuts.findIndex(i => i[0] === className)
           if (shortcutIndex >= 0)
             uno.config.shortcuts.splice(shortcutIndex, 1, shortcut)

@@ -9,9 +9,18 @@ describe('blocklist', () => {
         'string-rule',
         /^regexp-/,
         token => token === 'function-rule',
-        ['tuple-string', { message: 'string metadata' }],
-        [/^tuple-regexp-/, { message: 'regexp metadata' }],
-        [token => token === 'tuple-function', { message: 'function metadata' }],
+        [
+          'tuple-string',
+          { message: 'string metadata' },
+        ],
+        [
+          /^tuple-regexp-/,
+          { message: 'regexp metadata' },
+        ],
+        [
+          token => token === 'tuple-function',
+          { message: 'function metadata' },
+        ],
       ],
     })
 

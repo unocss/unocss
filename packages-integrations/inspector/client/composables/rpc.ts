@@ -33,7 +33,9 @@ async function connect(): Promise<DevframeRpcClient> {
     // The inspector renders its own auth screen (see AuthGate.vue)
     simpleAuth: false,
     baseURL: devBase || undefined,
-    connectionMeta: devMeta ? JSON.parse(devMeta) : undefined,
+    connectionMeta: devMeta
+      ? JSON.parse(devMeta)
+      : undefined,
   })
   client = rpc
 

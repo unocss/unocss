@@ -118,17 +118,19 @@ export function createPlugin(options: UnoPostcssPluginOptions) {
       })
     }
 
-    const entries = [...new Set(
-      isScanTarget
-        ? (await Promise.all([
-            globEntries(globGroups.regular, nodeModulesGlobIgnore),
-            globEntries(globGroups.nodeModules),
-          ])).flat()
-        : await globEntries(
-            [from],
-            globGroups.nodeModules.length ? undefined : nodeModulesGlobIgnore,
-          ),
-    )]
+    const entries = [
+      ...new Set(
+        isScanTarget
+          ? (await Promise.all([
+              globEntries(globGroups.regular, nodeModulesGlobIgnore),
+              globEntries(globGroups.nodeModules),
+            ])).flat()
+          : await globEntries(
+              [from],
+              globGroups.nodeModules.length ? undefined : nodeModulesGlobIgnore,
+            ),
+      ),
+    ]
 
     await parseApply(root, uno, directiveMap.apply)
     await parseTheme(root, uno)

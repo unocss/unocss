@@ -3,7 +3,11 @@ import extractorSvelte from '@unocss/extractor-svelte'
 import { expect, it } from 'vitest'
 
 it('extractorSvelte extracts static unquoted class attributes only in .svelte files', async () => {
-  const uno = await createGenerator({ extractors: [extractorSvelte()] })
+  const uno = await createGenerator({
+    extractors: [
+      extractorSvelte(),
+    ],
+  })
   const regular = await createGenerator()
   for (const code of [
     '<div class=text-red-500>',
@@ -24,7 +28,11 @@ it('extractorSvelte extracts static unquoted class attributes only in .svelte fi
 })
 
 it('extractorSvelte preserves slashes in unquoted values', async () => {
-  const uno = await createGenerator({ extractors: [extractorSvelte()] })
+  const uno = await createGenerator({
+    extractors: [
+      extractorSvelte(),
+    ],
+  })
   for (const code of ['<div class=foo//>', '<div class=foo/ >', '<div class=foo/']) {
     const extracted = await uno.applyExtractors(code, 'file.svelte')
     expect(extracted).toContain('foo/')
@@ -36,7 +44,11 @@ it('extractorSvelte preserves slashes in unquoted values', async () => {
 })
 
 it('extractorSvelte does not extract partial or unrelated attribute values', async () => {
-  const uno = await createGenerator({ extractors: [extractorSvelte()] })
+  const uno = await createGenerator({
+    extractors: [
+      extractorSvelte(),
+    ],
+  })
   for (const code of [
     '<div class=foo=bar>',
     '<div class=foo/bar=baz>',
@@ -60,8 +72,15 @@ it('extractorSvelte does not extract partial or unrelated attribute values', asy
 
 it('extractorSvelte generates CSS for static unquoted classes', async () => {
   const uno = await createGenerator({
-    extractors: [extractorSvelte()],
-    rules: [['test-unquoted', { display: 'block' }]],
+    extractors: [
+      extractorSvelte(),
+    ],
+    rules: [
+      [
+        'test-unquoted',
+        { display: 'block' },
+      ],
+    ],
   })
   const unquoted = await uno.generate('<div class=test-unquoted />', { id: 'file.svelte' })
   const quoted = await uno.generate('<div class="test-unquoted" />', { id: 'file.svelte' })
@@ -87,10 +106,18 @@ it.each([
   '<div id={object. /* { */ return / count} class=test-unquoted />',
 ])('extractorSvelte continues extracting after component names and expressions: %s', async (code) => {
   const uno = await createGenerator({
-    extractors: [extractorSvelte()],
+    extractors: [
+      extractorSvelte(),
+    ],
     rules: [
-      ['test-unquoted', { display: 'block' }],
-      ['test-following', { display: 'flex' }],
+      [
+        'test-unquoted',
+        { display: 'block' },
+      ],
+      [
+        'test-following',
+        { display: 'flex' },
+      ],
     ],
   })
   const result = await uno.generate(`${code}<span class=test-following />`, { id: 'file.svelte' })

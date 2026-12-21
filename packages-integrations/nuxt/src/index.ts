@@ -54,7 +54,9 @@ export default defineNuxtModule<UnocssNuxtOptions>({
         filename: 'unocss.mjs',
         getContents: () => {
           const lines = [
-            InjectModes.includes(options.mode) ? 'import \'uno.css\'' : '',
+            InjectModes.includes(options.mode)
+              ? 'import \'uno.css\''
+              : '',
             'import { defineNuxtPlugin } from \'#imports\'; export default defineNuxtPlugin(() => {})',
           ]
           if (options.preflight)
@@ -108,13 +110,18 @@ export default mergeConfigs([${configPaths.map((_, index) => `cfg${index}`).join
         && unoConfig.transformers?.some(t => t.name === '@unocss/transformer-directives' && t.enforce !== 'pre')
       ) {
         const preset = nuxt.options.postcss.plugins.cssnano.preset
-        const presetOptions = Array.isArray(preset) ? preset : undefined
+        const presetOptions = Array.isArray(preset)
+          ? preset
+          : undefined
         nuxt.options.postcss.plugins.cssnano = {
-          preset: [presetOptions?.[0] || 'default', Object.assign(
+          preset: [
+            presetOptions?.[0] || 'default',
+            Object.assign(
             // Following optimizations result in invalid CSS if the directives not transformed yet
-            { mergeRules: false, normalizeWhitespace: false, discardComments: false },
-            presetOptions?.[1],
-          )],
+              { mergeRules: false, normalizeWhitespace: false, discardComments: false },
+              presetOptions?.[1],
+            ),
+          ],
         }
       }
 

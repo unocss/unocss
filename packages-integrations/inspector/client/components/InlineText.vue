@@ -7,7 +7,16 @@ defineProps<{
   split?: InlineClampSplit
 }>()
 
-const fileExtensions = ['.ts', '.js', '.vue', '.svelte', '.jsx', '.tsx', '.mjs', '.cjs']
+const fileExtensions = [
+  '.ts',
+  '.js',
+  '.vue',
+  '.svelte',
+  '.jsx',
+  '.tsx',
+  '.mjs',
+  '.cjs',
+]
 function splitFileText(text: string) {
   const extension = fileExtensions.find(candidate => text.toLowerCase().endsWith(candidate))
 

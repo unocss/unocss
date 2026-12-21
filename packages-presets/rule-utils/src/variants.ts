@@ -7,8 +7,11 @@ const reLengthSize = /^(\d+(?:\.\d+)?|\.\d+)(px|r?em)$/
 
 function sizeToPx(size: string) {
   const match = size.match(reLengthSize)
-  if (match)
-    return Number(match[1]) * (match[2] === 'px' ? 1 : 16)
+  if (match) {
+    return Number(match[1]) * (match[2] === 'px'
+      ? 1
+      : 16)
+  }
 }
 
 function arbitraryBreakpointOrder(type: string, size: string, breakpoints: { size: string }[]) {
@@ -23,10 +26,14 @@ function arbitraryBreakpointOrder(type: string, size: string, breakpoints: { siz
       continue
     if (breakpointPx === px && type === 'max')
       continue
-    offset = breakpointPx === px ? index + 1 : index + fraction
+    offset = breakpointPx === px
+      ? index + 1
+      : index + fraction
     break
   }
-  return type === 'min' ? 3000 + offset : 3000 - offset
+  return type === 'min'
+    ? 3000 + offset
+    : 3000 - offset
 }
 
 export function variantBreakpoints(themeKey: 'breakpoint' | 'breakpoints' = 'breakpoints'): VariantObject {
@@ -63,8 +70,12 @@ export function variantBreakpoints(themeKey: 'breakpoint' | 'breakpoints' = 'bre
           matcher: remainingMatcher,
           handle: (input, next) => next({
             ...input,
-            parent: `${input.parent ? `${input.parent} $$ ` : ''}@media (${match[1]}-width: ${match[2]})`,
-            ...(parentOrder == null ? {} : { parentOrder }),
+            parent: `${input.parent
+              ? `${input.parent} $$ `
+              : ''}@media (${match[1]}-width: ${match[2]})`,
+            ...(parentOrder == null
+              ? {}
+              : { parentOrder }),
           }),
         }
       }
@@ -102,15 +113,21 @@ export function variantBreakpoints(themeKey: 'breakpoint' | 'breakpoints' = 'bre
 
         const isLtPrefix = matchedPrefix.startsWith('lt-') || matchedPrefix.startsWith('<') || matchedPrefix.startsWith('max-')
         const isAtPrefix = matchedPrefix.startsWith('at-') || matchedPrefix.startsWith('~')
-        const prefix = isLtPrefix ? 'lt' : isAtPrefix ? 'at' : undefined
+        const prefix = isLtPrefix
+          ? 'lt'
+          : isAtPrefix ? 'at' : undefined
         const mediaQuery = generateBreakpointMediaQuery(size, prefix, breakpoints[index + 1]?.size)
-        const parentOrder = 3000 + (isLtPrefix ? -(index + 1) : index + 1)
+        const parentOrder = 3000 + (isLtPrefix
+          ? -(index + 1)
+          : index + 1)
 
         return {
           matcher: remainingMatcher,
           handle: (input, next) => next({
             ...input,
-            parent: `${input.parent ? `${input.parent} $$ ` : ''}@media ${mediaQuery}`,
+            parent: `${input.parent
+              ? `${input.parent} $$ `
+              : ''}@media ${mediaQuery}`,
             parentOrder,
           }),
         }
@@ -193,7 +210,9 @@ export function variantParentMatcher<T extends object = object>(name: string, pa
             matcher: input.slice(nameLen + sep.length),
             handle: (input, next) => next({
               ...input,
-              parent: `${input.parent ? `${input.parent} $$ ` : ''}${parent}`,
+              parent: `${input.parent
+                ? `${input.parent} $$ `
+                : ''}${parent}`,
             }),
           }
         }
@@ -210,8 +229,13 @@ export function variantGetBracket(prefix: string, matcher: string, separators: s
     if (match && rest) {
       for (let i = 0; i < separators.length; i++) {
         const separator = separators[i]
-        if (rest.startsWith(separator))
-          return [match, rest.slice(separator.length), separator]
+        if (rest.startsWith(separator)) {
+          return [
+            match,
+            rest.slice(separator.length),
+            separator,
+          ]
+        }
       }
       return [match, rest, '']
     }
@@ -238,7 +262,9 @@ function matchParameterPrefix(p: string, matcher: string, separators: string[]):
       return [
         matcher.slice(pLen, unlabelled ? pos : labelPos),
         matcher.slice(pos + separator.length),
-        unlabelled ? '' : matcher.slice(labelPos + 1, pos),
+        unlabelled
+          ? ''
+          : matcher.slice(labelPos + 1, pos),
       ]
     }
   }

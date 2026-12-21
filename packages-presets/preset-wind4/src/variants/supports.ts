@@ -32,7 +32,9 @@ export const variantSupports: VariantObject<Theme> = {
           matcher: rest,
           handle: (input, next) => next({
             ...input,
-            parent: `${input.parent ? `${input.parent} $$ ` : ''}@supports ${supports}`,
+            parent: `${input.parent
+              ? `${input.parent} $$ `
+              : ''}@supports ${supports}`,
           }),
         }
       }

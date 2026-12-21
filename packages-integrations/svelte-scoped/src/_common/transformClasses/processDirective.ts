@@ -23,7 +23,9 @@ export async function processDirective(
     : generatedClassName
 
   return {
-    rulesToGenerate: { [generatedClassName]: [token] },
+    rulesToGenerate: {
+      [generatedClassName]: [token],
+    },
     codeUpdate: { content, start, end },
   }
 }

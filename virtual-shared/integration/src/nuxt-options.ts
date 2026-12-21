@@ -96,7 +96,9 @@ export function resolveNuxtOptions(options: NuxtUnoConfig) {
     for (const [key, preset] of Object.entries(presetMap)) {
       const option = options[key as keyof NuxtUnoConfig]
       if (option) {
-        options.presets.push(preset(typeof option === 'boolean' ? {} as any : option))
+        options.presets.push(preset(typeof option === 'boolean'
+          ? {} as any
+          : option))
       }
     }
   }

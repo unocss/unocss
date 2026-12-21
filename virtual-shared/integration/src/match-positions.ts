@@ -221,7 +221,9 @@ export async function getMatchedPositionsFromCode(
   }
 
   const { pug, code: pugCode } = await isPug(uno, s.toString(), id)
-  const result = await uno.generate(pug ? pugCode : s.toString(), { preflights: false })
+  const result = await uno.generate(pug
+    ? pugCode
+    : s.toString(), { preflights: false })
   return getMatchedPositions(code, [...result.matched], annotations, {
     isPug: pug,
     ...options,

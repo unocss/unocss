@@ -13,8 +13,8 @@
   },
   "devDependencies": {
     "@iconify-json/logos": "^1.2.4",
-    "@types/node": "^25.9.12",
-    "@types/react": "^19.3.3",
+    "@types/node": "^25.9.13",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "@unocss/next": "link:../../packages-integrations/next",
     "typescript": "^6.0.3",

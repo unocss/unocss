@@ -458,7 +458,9 @@ export default defineConfig({
   plugins: [
     vue(),
     Unocss({
-      presets: [presetWind3()],
+      presets: [
+        presetWind3()
+      ],
       legacy: {
         renderModernChunks: false,
       },

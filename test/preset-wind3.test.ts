@@ -166,7 +166,10 @@ it('containers', async () => {
   const nonTargets = [
     '__container',
   ]
-  const { css, matched } = await uno.generate(new Set([...targets, ...nonTargets]), { preflights: false })
+  const { css, matched } = await uno.generate(new Set([
+    ...targets,
+    ...nonTargets,
+  ]), { preflights: false })
 
   expect(matched).toEqual(new Set(targets))
   await expect(css).toMatchFileSnapshot('./assets/output/preset-wind3-containers.css')
@@ -275,7 +278,9 @@ describe('important', () => {
 it('respects variant order around `*` child combinator', async () => {
   const uno = await createGenerator({
     mergeSelectors: false,
-    presets: [presetWind3()],
+    presets: [
+      presetWind3(),
+    ],
   })
 
   const { css } = await uno.generate([
@@ -298,7 +303,9 @@ it('respects variant order around `*` child combinator', async () => {
 describe('custom separators', () => {
   it('supports separators: [\':\'] for space, divide, and placeholder modifier', async () => {
     const uno = await createGenerator({
-      presets: [presetWind3()],
+      presets: [
+        presetWind3(),
+      ],
       separators: [':'],
     })
 
@@ -318,7 +325,9 @@ describe('custom separators', () => {
 
   it('supports separators: [\'__\'] for literal colon variants and separator-dependent variants', async () => {
     const uno = await createGenerator({
-      presets: [presetWind3()],
+      presets: [
+        presetWind3(),
+      ],
       separators: ['__'],
     })
 
@@ -354,11 +363,17 @@ describe('custom separators', () => {
   })
 
   it.each([
-    [['-']],
-    [['__', '-']],
+    [
+      ['-'],
+    ],
+    [
+      ['__', '-'],
+    ],
   ])('supports separators: %j end-to-end', async (separators) => {
     const uno = await createGenerator({
-      presets: [presetWind3()],
+      presets: [
+        presetWind3(),
+      ],
       separators,
     })
 
@@ -382,7 +397,9 @@ describe('custom separators', () => {
 
   it('falls back to default separators when separators: []', async () => {
     const uno = await createGenerator({
-      presets: [presetWind3()],
+      presets: [
+        presetWind3(),
+      ],
       separators: [],
     })
 
@@ -404,7 +421,9 @@ describe('custom separators', () => {
 
 it('does not merge arbitrary vendor-prefixed pseudo selectors across engines (#4872)', async () => {
   const uno = await createGenerator({
-    presets: [presetWind3()],
+    presets: [
+      presetWind3(),
+    ],
   })
 
   const { css } = await uno.generate([

@@ -29,7 +29,9 @@ export class ContextManager {
   private discoveredConfigs = new Set<string>()
   private cacheGeneration = 0
   private readonly defaultUnocssConfig: UserConfigDefaults = {
-    presets: [presetWind3()],
+    presets: [
+      presetWind3(),
+    ],
   }
 
   private readonly workspaceRoots: string[]
@@ -51,7 +53,9 @@ export class ContextManager {
     private connection: Connection,
     workspaceRoots: string[] = [cwd],
   ) {
-    this.workspaceRoots = Array.from(new Set((workspaceRoots.length ? workspaceRoots : [cwd]).map(toCanonicalPath)))
+    this.workspaceRoots = Array.from(new Set((workspaceRoots.length
+      ? workspaceRoots
+      : [cwd]).map(toCanonicalPath)))
     this.roots = this.workspaceRoots
     this.ready = this.reload()
   }
@@ -86,7 +90,9 @@ export class ContextManager {
   }
 
   async setRoots(roots: string[]) {
-    const nextRoots = Array.from(new Set(roots.length ? roots.map(toCanonicalPath) : this.workspaceRoots))
+    const nextRoots = Array.from(new Set(roots.length
+      ? roots.map(toCanonicalPath)
+      : this.workspaceRoots))
     const currentRoots = Array.from(this.contextsMap.keys())
     this.roots = nextRoots
     this.updateFileFilter()
@@ -212,7 +218,9 @@ export class ContextManager {
             'iles.config',
           ],
           targetModule: 'unocss/vite',
-          parameters: [{ command: 'serve', mode: 'development' }],
+          parameters: [
+            { command: 'serve', mode: 'development' },
+          ],
         }),
         sourcePluginFactory({
           files: [
@@ -239,7 +247,9 @@ export class ContextManager {
     catch (e: any) {
       this.warn(`⚠️ Error on loading config. Config directory: ${dir}`)
       this.warn(String(e.stack ?? e))
-      return this.isWithinRoots(dir) ? this.finishLoading(dir, null) : null
+      return this.isWithinRoots(dir)
+        ? this.finishLoading(dir, null)
+        : null
     }
 
     if (!this.isWithinRoots(dir))
@@ -432,7 +442,10 @@ export class ContextManager {
   }
 
   private getWorkspaceBoundary(dir: string): string | undefined {
-    return [...this.roots, ...this.contextsMap.keys()]
+    return [
+      ...this.roots,
+      ...this.contextsMap.keys(),
+    ]
       .filter(root => root === dir || isSubdir(root, dir))
       .sort((a, b) => b.length - a.length)[0]
   }

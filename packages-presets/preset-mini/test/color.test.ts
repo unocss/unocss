@@ -64,7 +64,12 @@ describe('preset-mini color utils', () => {
       currentSelector: '',
       generator: await createGenerator(),
       variantHandlers: [],
-      variantMatch: ['', '', [], new Set()],
+      variantMatch: [
+        '',
+        '',
+        [],
+        new Set(),
+      ],
       constructCSS: () => '',
     }
 

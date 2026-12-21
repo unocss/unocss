@@ -15,14 +15,20 @@ const name = computed(() => {
     : props.item.name
 })
 
-const categoryLabel = computed(() => props.item.category === 'icons' ? 'Icon' : 'Utility')
+const categoryLabel = computed(() => props.item.category === 'icons'
+  ? 'Icon'
+  : 'Utility')
 
 const usageSummary = computed(() => {
   const files = props.item.modules.length
-  const fileLabel = `${files} ${files === 1 ? 'file' : 'files'}`
+  const fileLabel = `${files} ${files === 1
+    ? 'file'
+    : 'files'}`
   if (props.item.count < 0)
     return fileLabel
-  return `${props.item.count} ${props.item.count === 1 ? 'use' : 'uses'} · ${fileLabel}`
+  return `${props.item.count} ${props.item.count === 1
+    ? 'use'
+    : 'uses'} · ${fileLabel}`
 })
 
 const aliases = computed(() => Object.entries(props.item.alias || {}))

@@ -35,14 +35,26 @@ export function createGoogleCompatibleProvider(name: WebFontsProviders, host: st
            * @example ital, opsz, slnt, wdth, wght
            */
           const axisValues: FontAxis[] = []
-          if (i.italic)
-            axisValues.push({ axis: 'ital', values: ['0', '1'] })
+          if (i.italic) {
+            axisValues.push({
+              axis: 'ital',
+              values: ['0', '1'],
+            })
+          }
 
-          if (i.widths?.length)
-            axisValues.push({ axis: 'wdth', values: i.widths.map(w => w.toString()) })
+          if (i.widths?.length) {
+            axisValues.push({
+              axis: 'wdth',
+              values: i.widths.map(w => w.toString()),
+            })
+          }
 
-          if (i.weights?.length)
-            axisValues.push({ axis: 'wght', values: i.weights.map(w => w.toString()) })
+          if (i.weights?.length) {
+            axisValues.push({
+              axis: 'wght',
+              values: i.weights.map(w => w.toString()),
+            })
+          }
 
           if (axisValues.length) {
             name += ':'

@@ -25,7 +25,11 @@ export async function parseApply(root: Root, uno: UnoGenerator, directiveName: s
         .filter(notNull)
         .flat()
         .sort((a, b) => a[0] - b[0])
-        .sort((a, b) => (a[3] ? uno.getParentOrder(a[3]) ?? 0 : 0) - (b[3] ? uno.getParentOrder(b[3]) ?? 0 : 0))
+        .sort((a, b) => (a[3]
+          ? uno.getParentOrder(a[3]) ?? 0
+          : 0) - (b[3]
+          ? uno.getParentOrder(b[3]) ?? 0
+          : 0))
         .reduce((acc, item) => {
           // `@property` registrations are emitted at the root, not merged into the rule.
           if (item[4]?.layer === 'properties') {

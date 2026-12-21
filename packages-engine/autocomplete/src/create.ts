@@ -83,7 +83,9 @@ export function createAutocomplete(uno: UnoGenerator, options: AutocompleteOptio
     const matched = await uno.matchVariants(_input)
 
     let result = (await Promise.all(matched.map(async ([, processed]) => {
-      let idx = processed ? input.search(escapeRegExp(processed)) : input.length
+      let idx = processed
+        ? input.search(escapeRegExp(processed))
+        : input.length
       // This input contains variants that modifies the processed part,
       // autocomplete will need to reverse it which is not possible
       if (idx === -1)
@@ -121,7 +123,9 @@ export function createAutocomplete(uno: UnoGenerator, options: AutocompleteOptio
     const byExtractor = await searchUsageByExtractor(content, cursor)
     if (byExtractor) {
       const suggestions = await suggest(byExtractor.extracted, isInsideAttrValue)
-      const formatted = byExtractor.transformSuggestions ? byExtractor.transformSuggestions(suggestions) : suggestions
+      const formatted = byExtractor.transformSuggestions
+        ? byExtractor.transformSuggestions(suggestions)
+        : suggestions
       return {
         suggestions: suggestions.map((v, i) => [v, formatted[i]] as [string, string]),
         resolveReplacement: byExtractor.resolveReplacement,
@@ -160,7 +164,9 @@ export function createAutocomplete(uno: UnoGenerator, options: AutocompleteOptio
 
   async function suggestSelf(input: string) {
     const i = await uno.parseToken(input, '-')
-    return i ? [input] : []
+    return i
+      ? [input]
+      : []
   }
 
   async function suggestStatic(input: string) {
@@ -178,7 +184,9 @@ export function createAutocomplete(uno: UnoGenerator, options: AutocompleteOptio
       Array.from(templateCache.values()).flatMap(({ suggest }) => suggest(input, matchType) ?? []),
       ...templates.filter(fn => typeof fn === 'function').map(fn => fn(input)),
     ])
-    return ps.flatMap(i => i.status === 'fulfilled' ? i.value : [])
+    return ps.flatMap(i => i.status === 'fulfilled'
+      ? i.value
+      : [])
   }
 
   function reset() {
@@ -226,8 +234,11 @@ export function createAutocomplete(uno: UnoGenerator, options: AutocompleteOptio
       .sort((a, b) => {
         const aHasDigit = /\d/.test(a)
         const bHasDigit = /\d/.test(b)
-        if (aHasDigit !== bHasDigit)
-          return aHasDigit ? 1 : -1
+        if (aHasDigit !== bHasDigit) {
+          return aHasDigit
+            ? 1
+            : -1
+        }
         return collator.compare(a, b)
       })
       .map(i => prefix + i + suffix)

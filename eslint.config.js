@@ -96,7 +96,12 @@ export default antfu(
       '**/*.test.ts',
     ],
     rules: {
-      'antfu/indent-unindent': ['error', { tags: ['$', 'html'] }],
+      'antfu/indent-unindent': [
+        'error',
+        {
+          tags: ['$', 'html'],
+        },
+      ],
     },
   },
   {

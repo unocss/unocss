@@ -113,7 +113,9 @@ export function resolveBreakpoints({ theme, generator }: BreakpointsContext, the
   const resolvedTheme = theme as BreakpointsTheme
   const userTheme = generator?.userConfig?.theme as BreakpointsTheme | undefined
   // Directives detect the key from the theme, while presets select their own key.
-  const selectedKey = themeKey ?? (resolvedTheme.breakpoint != null ? 'breakpoint' : 'breakpoints')
+  const selectedKey = themeKey ?? (resolvedTheme.breakpoint != null
+    ? 'breakpoint'
+    : 'breakpoints')
   const breakpoints = userTheme?.[selectedKey] || resolvedTheme[selectedKey]
 
   if (!breakpoints)
@@ -134,7 +136,9 @@ export function resolveBreakpoints({ theme, generator }: BreakpointsContext, the
 
 export function resolveVerticalBreakpoints(context: BreakpointsContext) {
   const theme = context.theme as BreakpointsTheme
-  return resolveBreakpoints(context, theme.verticalBreakpoint != null ? 'verticalBreakpoint' : 'verticalBreakpoints')
+  return resolveBreakpoints(context, theme.verticalBreakpoint != null
+    ? 'verticalBreakpoint'
+    : 'verticalBreakpoints')
 }
 
 export function generateBreakpointMediaQuery(size: string, prefix?: 'lt' | 'at', nextSize?: string) {

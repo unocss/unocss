@@ -5,7 +5,9 @@ import { applyTransformers } from '#integration/transformers'
 export function createTransformerPlugins(ctx: UnocssPluginContext): Plugin[] {
   const orders = ['default', 'pre', 'post'] as const
   return orders.map((_order): Plugin => {
-    const order = _order === 'default' ? undefined : _order
+    const order = _order === 'default'
+      ? undefined
+      : _order
     const htmlHandler = (code: string) => {
       return applyTransformers(ctx, code, 'index.html', order)
         .then(t => t?.code)
