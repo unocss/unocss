@@ -26,6 +26,7 @@ afterEach(async () => {
 async function startServer(
   register: (index: number) => 'accept' | 'reject' | 'hang' = () => 'accept',
   initialSettings: Record<string, unknown> = {},
+  waitForInitialized = true,
 ) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'unocss-language-server-'))
   await writeFile(path.join(root, 'uno.config.mjs'), `export default { rules: [['probe', { color: '#ff0000' }], ['zorblet', { color: '#0000ff' }]] }\n`)
@@ -89,7 +90,8 @@ async function startServer(
     },
   })
   await client.sendNotification('initialized', {})
-  await vi.waitFor(() => expect(watchers.total).toBeGreaterThan(0), { timeout: 10_000 })
+  if (waitForInitialized)
+    await vi.waitFor(() => expect(watchers.total).toBeGreaterThan(0), { timeout: 10_000 })
 
   return { client, root, watchers }
 }
@@ -116,6 +118,34 @@ it('recomputes matched positions after settings change', async () => {
   })
 
   await vi.waitFor(async () => expect(await positions()).toBe(1), { timeout: 5000 })
+})
+
+it.each([
+  { colorPreview: true, colors: 2 },
+  { colorPreview: false, colors: 0 },
+])('answers requests sent while the config is still loading (colorPreview: $colorPreview)', async ({ colorPreview, colors }) => {
+  const { client, root } = await startServer(undefined, { colorPreview }, false)
+  const uri = pathToFileURL(path.join(root, 'view.tsx')).href
+  await client.sendNotification('textDocument/didOpen', {
+    textDocument: {
+      uri,
+      languageId: 'typescriptreact',
+      version: 1,
+      text: 'export const view = <div className="probe zorblet" />\n',
+    },
+  })
+
+  // The editor only sends these once for a file that is already open on startup
+  const [positions, count, documentColors] = await Promise.all([
+    client.sendRequest<{ positions: unknown[] }>('unocss/getMatchedPositions', { uri }),
+    client.sendRequest<{ count: number }>('unocss/getMatchedCount', { uri }),
+    client.sendRequest<unknown[]>('textDocument/documentColor', {
+      textDocument: { uri },
+    }),
+  ])
+  expect(positions.positions).toHaveLength(2)
+  expect(count.count).toBe(2)
+  expect(documentColors).toHaveLength(colors)
 })
 
 it('keeps one config watcher registration when settings change twice', async () => {
