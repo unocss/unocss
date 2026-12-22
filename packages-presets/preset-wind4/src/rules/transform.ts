@@ -40,6 +40,15 @@ export const transformBase = {
 }
 
 export const transforms: Rule<Theme>[] = [
+  [
+    /^transform-(.+)$/,
+    ([, v], { theme }) => {
+      const value = h.bracket.cssvar(v, theme)
+      if (value != null)
+        return { transform: value }
+    },
+  ],
+
   // origins
   [
     /^(?:transform-)?origin-(.+)$/,

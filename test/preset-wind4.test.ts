@@ -2482,3 +2482,45 @@ describe('tailwind v4 not-aria variants', () => {
     expect(css).toContain('&:is(:where(.group\\/foo):not([aria-checked="true"]) *){display:flex;}')
   })
 })
+
+describe('transform arbitrary values', () => {
+  it.each([
+    ['transform-[rotate(-90deg)_translate(50%)]', 'transform:rotate(-90deg) translate(50%);'],
+    ['transform-[scaleZ(2)_rotateY(45deg)]', 'transform:scaleZ(2) rotateY(45deg);'],
+    ['transform-(--my-transform)', 'transform:var(--my-transform);'],
+    ['transform-$my-transform', 'transform:var(--my-transform);'],
+  ])('supports %s', async (utility, declaration) => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+    const { css } = await uno.generate(utility, { preflights: false })
+    expect(css).toContain(`.${escapeSelector(utility)}{${declaration}}`)
+  })
+
+  it.each([
+    ['transform-origin-[center]', 'transform-origin:center;'],
+    ['transform-origin-$o', 'transform-origin:var(--o);'],
+  ])('keeps named transform utilities ahead of the broad rule: %s', async (utility, declaration) => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+    const { css } = await uno.generate(utility, { preflights: false })
+    expect(css).toContain(`.${escapeSelector(utility)}{${declaration}}`)
+  })
+
+  it('leaves unmatched transform tokens and named utilities unchanged', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+    const { css } = await uno.generate(['transform-foo', 'transform-none', 'transform-gpu'], { preflights: false })
+    expect(css).not.toContain('transform-foo')
+    expect(css).toContain(`.${escapeSelector('transform-none')}{transform:none;}`)
+    expect(css).toContain(`.${escapeSelector('transform-gpu')}{transform:translateZ(0) var(--un-rotate-x) var(--un-rotate-y) var(--un-rotate-z) var(--un-skew-x) var(--un-skew-y);}`)
+  })
+})
