@@ -283,9 +283,9 @@ describe('attributify', async () => {
 
     const extracted = await extractorAttributify().extract!({ code } as any)
     expect(Array.from(extracted ?? [])).toEqual([
-      '[gap~="var(--x, 14px)"]',
-      '[gap~="rgb(1 2 3 / 50%)"]',
-      '[gap~="calc(var(--x, 1px) + 2px)"]',
+      '[gap="var(--x, 14px)"]',
+      '[gap="rgb(1 2 3 / 50%)"]',
+      '[gap="calc(var(--x, 1px) + 2px)"]',
     ])
 
     const wind4 = await createGenerator({
@@ -309,5 +309,11 @@ describe('attributify', async () => {
 
     const extracted = await extractorAttributify().extract!({ code } as any)
     expect(Array.from(extracted ?? [])).toEqual([])
+  })
+
+  it('splits class names inside JavaScript helper calls', async () => {
+    const code = '<div className={clsx("flex", "grid")}></div>'
+    const extracted = await extractorAttributify().extract!({ code } as any)
+    expect(Array.from(extracted ?? [])).toEqual(['flex', 'grid'])
   })
 })

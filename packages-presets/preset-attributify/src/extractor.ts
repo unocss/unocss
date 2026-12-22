@@ -14,6 +14,44 @@ const valuedAttributeRE = /(\?|(?!\d|-{2}|-\d)[\w\u00A0-\uFFFF:!%.~<-]+)=?(?:"([
 
 export const defaultIgnoreAttributes = ['placeholder', 'fill', 'opacity', 'stroke-opacity']
 
+function splitClassValues(content: string) {
+  const quotedValues: string[] = []
+  let quote = ''
+  let current = ''
+  let escaped = false
+
+  for (const char of content) {
+    if (quote) {
+      if (escaped) {
+        escaped = false
+      }
+      else if (char === '\\') {
+        escaped = true
+      }
+      else if (char === quote) {
+        quotedValues.push(current)
+        current = ''
+        quote = ''
+        continue
+      }
+      current += char
+      continue
+    }
+
+    if (char === '\'' || char === '"' || char === '`') {
+      quote = char
+      current = ''
+      continue
+    }
+
+    current += char
+  }
+
+  return quotedValues.length
+    ? quotedValues.flatMap(splitAttributeValues)
+    : splitAttributeValues(content)
+}
+
 function splitAttributeValues(content: string) {
   const values: string[] = []
   let current = ''
@@ -116,7 +154,7 @@ export function extractorAttributify(options?: AttributifyOptions): Extractor {
           }
 
           if (['class', 'className'].includes(name)) {
-            return splitAttributeValues(content)
+            return splitClassValues(content)
               .filter(isValidSelector)
           }
           else if (elementRE.test(content)) {
@@ -129,7 +167,7 @@ export function extractorAttributify(options?: AttributifyOptions): Extractor {
 
             return splitAttributeValues(content)
               .filter(v => Boolean(v) && v !== ':')
-              .map(v => `[${name}~="${v}"]`)
+              .map(v => `[${name}${/\s/.test(v) ? '=' : '~='}"${v}"]`)
           }
         })
     },
