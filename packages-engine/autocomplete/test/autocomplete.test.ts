@@ -420,7 +420,11 @@ describe('use uno cache', async () => {
 })
 
 describe('autocomplete classAttributes', async () => {
-  const uno = await createGenerator({ presets: [presetWind3()] })
+  const uno = await createGenerator({
+    presets: [
+      presetWind3(),
+    ],
+  })
   const code = '<Box classes="text-red-'
 
   it('ignores unknown attributes by default', async () => {
@@ -429,7 +433,9 @@ describe('autocomplete classAttributes', async () => {
   })
 
   it('suggests inside configured attributes', async () => {
-    const ac = createAutocomplete(uno, { classAttributes: ['classes'] })
+    const ac = createAutocomplete(uno, {
+      classAttributes: ['classes'],
+    })
     const res = await ac.suggestInFile(code, code.length)
     expect(res?.suggestions.map(i => i[0])).toContain('text-red-500')
     expect(res?.resolveReplacement('text-red-500')).toEqual({
@@ -440,8 +446,15 @@ describe('autocomplete classAttributes', async () => {
   })
 
   it('takes precedence over the attributify extractor', async () => {
-    const uno = await createGenerator({ presets: [presetAttributify(), presetWind3()] })
-    const ac = createAutocomplete(uno, { classAttributes: ['classes'] })
+    const uno = await createGenerator({
+      presets: [
+        presetAttributify(),
+        presetWind3(),
+      ],
+    })
+    const ac = createAutocomplete(uno, {
+      classAttributes: ['classes'],
+    })
 
     const res = await ac.suggestInFile(code, code.length)
     expect(res?.suggestions.map(i => i[0])).toContain('text-red-500')
