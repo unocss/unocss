@@ -1,4 +1,4 @@
-import type { UnoGenerator } from '@unocss/core'
+import type { HighlightAnnotation, SourceCodeTransformer, UnoGenerator } from '@unocss/core'
 import { createGenerator } from '@unocss/core'
 import extractorPug from '@unocss/extractor-pug'
 import presetAttributify from '@unocss/preset-attributify'
@@ -615,5 +615,157 @@ describe('matched-positions-pug', async () => {
         ],
       ]
     `)
+  })
+})
+
+// https://github.com/unocss/unocss/issues/4358
+describe('matched-positions with custom transformers', async () => {
+  // Compiles `:uno:(a b)` into a single class name
+  function compileGroups(annotate = false, trigger = /:uno:\(([^)]*)\)/g): SourceCodeTransformer {
+    return {
+      name: 'custom-compile-groups',
+      enforce: 'pre',
+      transform(s, _id, { uno }) {
+        const highlightAnnotations: HighlightAnnotation[] = []
+        for (const match of s.original.matchAll(trigger)) {
+          const className = `compiled-${match.index}`
+          uno.config.shortcuts.push([
+            className,
+            match[1].trim(),
+          ])
+          highlightAnnotations.push({ offset: match.index, length: match[0].length, className })
+          s.overwrite(match.index, match.index + match[0].length, className)
+        }
+        if (annotate)
+          return { highlightAnnotations }
+      },
+    }
+  }
+
+  async function matchText(code: string, transformers: SourceCodeTransformer[]) {
+    const uno = await createGenerator({
+      presets: [
+        presetWind3(),
+      ],
+      transformers,
+    })
+    return (await match(uno, code)).map(([start, end, className]) => [
+      code.slice(start, end),
+      className,
+    ])
+  }
+
+  it('finds utilities in the code replaced by a transformer', async () => {
+    const code = '<div class=":uno:(min-w-1 opacity-10) :uno:( h-8 bg-[#155aa6]) :uno:(w-16) p-3 opacity-10">'
+    expect(await matchText(code, [
+      compileGroups(),
+    ])).toEqual([
+      ['min-w-1', 'min-w-1'],
+      ['opacity-10', 'opacity-10'],
+      ['h-8', 'h-8'],
+      ['bg-[#155aa6]', 'bg-[#155aa6]'],
+      ['w-16', 'w-16'],
+      ['p-3', 'p-3'],
+      ['opacity-10', 'opacity-10'],
+    ])
+  })
+
+  it('ignores unknown utilities and code that is not replaced', async () => {
+    const code = '<div class=":uno:(unknown w-16) other:(h-8 m-1)">'
+    expect(await matchText(code, [
+      compileGroups(),
+    ])).toEqual([
+      ['w-16', 'w-16'],
+    ])
+  })
+
+  it('prefers the annotations of the transformer', async () => {
+    const code = '<div class=":uno:(w-16 h-8)">'
+    expect(await matchText(code, [
+      compileGroups(true),
+    ])).toEqual([
+      [':uno:(w-16 h-8)', 'compiled-12'],
+    ])
+  })
+
+  it.each<[string, SourceCodeTransformer['transform']]>([
+    [
+      'overwrite',
+      (s) => { s.overwrite(12, 25, 'compiled') },
+    ],
+    [
+      'update',
+      (s) => { s.update(12, 25, 'compiled') },
+    ],
+    [
+      'negative index',
+      (s) => { s.overwrite(12, -2, 'compiled') },
+    ],
+    [
+      'replace',
+      (s) => { s.replace(/uno\(.*?\)/, 'compiled') },
+    ],
+    [
+      'replaceAll',
+      (s) => { s.replaceAll('uno(w-16 h-8)', 'compiled') },
+    ],
+    [
+      'remove and append',
+      (s) => { s.remove(12, 25).appendLeft(12, 'compiled') },
+    ],
+  ])('finds utilities replaced with %s', async (_, transform) => {
+    const code = '<div class="uno(w-16 h-8)">'
+    expect(await matchText(code, [
+      { name: 'custom', transform },
+    ])).toEqual([
+      ['w-16', 'w-16'],
+      ['h-8', 'h-8'],
+    ])
+  })
+
+  it('does not affect utilities next to inserted code', async () => {
+    const code = '<div class="w-16 unknown h-8">'
+    const insert: SourceCodeTransformer = {
+      name: 'custom',
+      transform(s) {
+        s.appendLeft(16, ' m-1')
+        s.prependRight(12, 'p-1 ')
+      },
+    }
+    expect(await matchText(code, [insert])).toEqual([
+      ['w-16', 'w-16'],
+      ['h-8', 'h-8'],
+    ])
+  })
+
+  it('works with other wrappers and quotes', async () => {
+    const code = `<div :class="[':uno:(w-16 h-8)', ':uno:(m-1)']">`
+    expect(await matchText(code, [
+      compileGroups(),
+    ])).toEqual([
+      ['w-16', 'w-16'],
+      ['h-8', 'h-8'],
+      ['m-1', 'm-1'],
+    ])
+    expect(await matchText('<div class="uno(w-16 h-8) uno(m-1)">', [
+      compileGroups(false, /uno\(([^)]*)\)/g),
+    ])).toEqual([
+      ['w-16', 'w-16'],
+      ['h-8', 'h-8'],
+      ['m-1', 'm-1'],
+    ])
+  })
+
+  it('works together with variant groups', async () => {
+    const code = '<div class="container:(w-16) hover:(h-8 m-1) uno(p-3)">'
+    expect(await matchText(code, [
+      transformerVariantGroup(),
+      compileGroups(false, /uno\(([^)]*)\)/g),
+    ])).toEqual([
+      ['w-16', 'container:w-16'],
+      ['h-8', 'hover:h-8'],
+      ['m-1', 'hover:m-1'],
+      ['p-3', 'p-3'],
+    ])
   })
 })
