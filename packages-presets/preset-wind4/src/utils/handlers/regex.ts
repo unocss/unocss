@@ -16,5 +16,7 @@ export const unitOnlyMap: Record<string, number> = {
 export const bracketTypeRe = /^\[(color|image|length|size|width|position|quoted|string|number|family):/i
 export const splitComma = /,(?![^()]*\))/g
 export const remRE = /(-?[.\d]+)rem/g
-export const cssVarsRE = /(?<!var\()--([\w.-]+)(\([^)]+\)|,[#.\s\w]+)?/g
+// After an operand, `---name` is a subtraction followed by `--name`, as in
+// `calc(100%---spacing(50))`, so the match starts at the second dash.
+export const cssVarsRE = /(?!(?<=[\w%)\]])---)(?<!var\()--([\w.-]+)(\([^)]+\)|,[#.\s\w]+)?/g
 //                                                          ^ There may not have been any other special cases matched; this needs further improvement.
