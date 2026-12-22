@@ -102,35 +102,26 @@ function handleWidth([, b]: string[], { theme }: RuleContext<Theme>): CSSObject 
   }
 }
 
-function handleFill(match: RegExpMatchArray, ctx: RuleContext<Theme>): CSSObject | (CSSValueInput | string)[] | undefined {
-  // Tailwind v4 assigns arbitrary `fill-*` values as they are, so a bracket
-  // value that is not a color (`fill-[4px]`, `fill-(length:--fs)`,
-  // `fill-[url(#grad)]`, `fill-[none]`) bypasses the color resolver instead of
-  // being dropped or wrapped in color-mix().
+// Tailwind v4 assigns arbitrary `fill-*`/`stroke-*` values as they are, so a
+// bracket value that is not a color (`fill-[4px]`, `stroke-[none]`,
+// `stroke-[url(#g)]`, `stroke-(--paint)`) bypasses the color resolver instead
+// of being dropped or wrapped in color-mix().
+function assignNonColorValue(prop: 'fill' | 'stroke', match: RegExpMatchArray, ctx: RuleContext<Theme>): CSSObject | undefined {
   const value = h.bracket.cssvar(match[1], ctx.theme)
   if (value != null && !hasParseableColor(value, ctx.theme)) {
     if (ctx.theme)
       detectThemeValue(value, ctx.theme)
-    return { fill: value }
+    return { [prop]: value }
   }
+}
 
-  return colorResolver('fill', 'fill')(match, ctx)
+function handleFill(match: RegExpMatchArray, ctx: RuleContext<Theme>): CSSObject | (CSSValueInput | string)[] | undefined {
+  return assignNonColorValue('fill', match, ctx) ?? colorResolver('fill', 'fill')(match, ctx)
 }
 
 function handleColorOrWidth(match: RegExpMatchArray, ctx: RuleContext<Theme>): CSSObject | (CSSValueInput | string)[] | undefined {
   if (isSize(match[1]))
     return handleWidth(match, ctx)
 
-  // Mirror `handleFill`: a bracket value that is not a color is a plain
-  // `stroke` value in Tailwind v4 (`stroke-[none]`, `stroke-[url(#g)]`,
-  // `stroke-(--paint)`), so it must not be wrapped in color-mix() by the color
-  // resolver.
-  const value = h.bracket.cssvar(match[1], ctx.theme)
-  if (value != null && !hasParseableColor(value, ctx.theme)) {
-    if (ctx.theme)
-      detectThemeValue(value, ctx.theme)
-    return { stroke: value }
-  }
-
-  return colorResolver('stroke', 'stroke')(match, ctx)
+  return assignNonColorValue('stroke', match, ctx) ?? colorResolver('stroke', 'stroke')(match, ctx)
 }
