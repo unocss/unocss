@@ -120,5 +120,17 @@ function handleFill(match: RegExpMatchArray, ctx: RuleContext<Theme>): CSSObject
 function handleColorOrWidth(match: RegExpMatchArray, ctx: RuleContext<Theme>): CSSObject | (CSSValueInput | string)[] | undefined {
   if (isSize(match[1]))
     return handleWidth(match, ctx)
+
+  // Mirror `handleFill`: a bracket value that is not a color is a plain
+  // `stroke` value in Tailwind v4 (`stroke-[none]`, `stroke-[url(#g)]`,
+  // `stroke-(--paint)`), so it must not be wrapped in color-mix() by the color
+  // resolver.
+  const value = h.bracket.cssvar(match[1], ctx.theme)
+  if (value != null && !hasParseableColor(value, ctx.theme)) {
+    if (ctx.theme)
+      detectThemeValue(value, ctx.theme)
+    return { stroke: value }
+  }
+
   return colorResolver('stroke', 'stroke')(match, ctx)
 }

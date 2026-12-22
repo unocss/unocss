@@ -393,4 +393,15 @@ describe('wind4 / Tailwind composition contracts', () => {
     for (const root of [tailwind, wind])
       expect(declarations(root, candidate)['text-decoration-color']).toBe(value)
   })
+
+  it.each([
+    ['stroke-[none]', 'none'],
+    ['stroke-[url(#grad)]', 'url(#grad)'],
+    ['stroke-(--paint)', 'var(--paint)'],
+    ['stroke-[var(--paint)]', 'var(--paint)'],
+  ])('stroke assigns the non-color arbitrary value as is: %s', async (candidate, value) => {
+    const { wind, tailwind } = await generate(candidate)
+    for (const root of [tailwind, wind])
+      expect(declarations(root, candidate).stroke).toBe(value)
+  })
 })
