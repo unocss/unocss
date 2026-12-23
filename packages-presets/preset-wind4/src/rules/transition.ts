@@ -33,36 +33,21 @@ export const transitions: Rule<Theme>[] = [
       trackTheme(theme, 'default', ['transition', 'timingFunction'])
       trackTheme(theme, 'default', ['transition', 'duration'])
 
-      const defaultTransition = {
-        'transition-property': theme.property?.DEFAULT,
-        'transition-timing-function': `var(--un-ease, ${generateThemeVariable('default', ['transition', 'timingFunction'])})`,
-        'transition-duration': `var(--un-duration, ${generateThemeVariable('default', ['transition', 'duration'])})`,
-      }
+      const property = prop
+        ? resolveTransitionProperty(prop, theme)
+        : theme.property?.DEFAULT
+      if (prop && !property)
+        return
 
-      if (!prop && !d) {
-        return {
-          ...defaultTransition,
-        }
-      }
-
-      else if (prop != null) {
-        const p = resolveTransitionProperty(prop, theme)
-
-        if (p) {
-          return {
-            '--un-duration': d && h.time(d),
-            ...defaultTransition,
-            'transition-property': p,
-          }
-        }
-      }
-
-      else if (d != null) {
-        return {
-          '--un-duration': h.time(d),
-          ...defaultTransition,
-        }
-      }
+      return [
+        {
+          '--un-duration': d && h.time(d),
+          'transition-property': property,
+          'transition-timing-function': `var(--un-ease, ${generateThemeVariable('default', ['transition', 'timingFunction'])})`,
+          'transition-duration': `var(--un-duration, ${generateThemeVariable('default', ['transition', 'duration'])})`,
+        },
+        defineProperty('--un-duration'),
+      ]
     },
   ],
 
