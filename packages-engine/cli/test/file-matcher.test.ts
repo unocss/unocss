@@ -1,4 +1,5 @@
 import type { Extractor, UserConfig } from '@unocss/core'
+import type { AttributifyOptions } from '@unocss/preset-attributify'
 import presetAttributify from '@unocss/preset-attributify'
 import presetWind4 from '@unocss/preset-wind4'
 import { describe, expect, it, vi } from 'vitest'
@@ -98,6 +99,148 @@ describe('file matcher', () => {
     expect(await match('a')).toEqual(['m-1'])
     change(uno.config.extractors, pure('m-2'))
     expect(await match('a')).toEqual(['m-2'])
+  })
+
+  it.each<[string, () => UserConfig<any>]>([
+    [
+      'sortLayers',
+      () => {
+        let count = 0
+        return {
+          sortLayers: layers => ++count % 2
+            ? layers
+            : layers.reverse(),
+        }
+      },
+    ],
+    [
+      'sortLayers from configResolved',
+      () => {
+        let count = 0
+        return {
+          configResolved(config) {
+            config.sortLayers = layers => ++count % 2
+              ? layers
+              : layers.reverse()
+          },
+        }
+      },
+    ],
+    [
+      'processors',
+      () => {
+        let count = 0
+        return {
+          processors: [
+            {
+              name: 'count',
+              process: css => `${css}/* ${++count} */`,
+            },
+          ],
+        }
+      },
+    ],
+  ])('gives the same CSS with and without watch for stateful %s', async (_, hooks) => {
+    const build = async (watch: boolean) => {
+      const { uno, match } = await setup({
+        rules: [
+          [
+            'aa',
+            { color: 'red' },
+            { layer: 'one' },
+          ],
+          [
+            'bb',
+            { color: 'blue' },
+            { layer: 'two' },
+          ],
+        ],
+        ...hooks(),
+      }, watch)
+      const css: string[] = []
+      for (let i = 0; i < 3; i++)
+        css.push((await uno.generate(await match('aa bb'), { preflights: false })).css)
+      return css
+    }
+    expect(await build(true)).toEqual(await build(false))
+  })
+
+  it.each<[string, AttributifyOptions, (options: AttributifyOptions) => void, string[], string[]]>([
+    [
+      'ignoreAttributes',
+      { ignoreAttributes: [] },
+      options => options.ignoreAttributes!.push('m'),
+      ['[m~="1"]', '[un-p~="2"]'],
+      ['[un-p~="2"]'],
+    ],
+    [
+      'ignoreAttributes with a comma',
+      {
+        ignoreAttributes: ['m', 'un-p'],
+      },
+      options => options.ignoreAttributes!.splice(0, 2, 'm,un-p'),
+      [],
+      ['[m~="1"]', '[un-p~="2"]'],
+    ],
+    [
+      'prefixedOnly',
+      {},
+      options => options.prefixedOnly = true,
+      ['[m~="1"]', '[un-p~="2"]'],
+      ['[un-p~="2"]'],
+    ],
+    [
+      'prefix',
+      { prefixedOnly: true },
+      options => options.prefix = 'x-',
+      ['[un-p~="2"]'],
+      [],
+    ],
+  ])('extracts unchanged code again only after an in-place change of Attributify %s', async (_, options, change, before, after) => {
+    const { uno, match } = await setup({
+      presets: [
+        presetWind4(),
+        presetAttributify(options),
+      ],
+    })
+    const extract = vi.spyOn(uno, 'applyExtractors')
+    const code = '<div m="1" un-p="2">'
+    expect(await match(code)).toEqual(before)
+    expect(await match(code)).toEqual(before)
+    expect(extract).toHaveBeenCalledTimes(1)
+    change(options)
+    expect(await match(code)).toEqual(after)
+    expect(await match(code)).toEqual(after)
+    expect(extract).toHaveBeenCalledTimes(2)
+  })
+
+  it('does not reuse an extraction that ran while Attributify options changed', async () => {
+    let finish!: () => void
+    const pending = new Promise<void>(resolve => finish = resolve)
+    const options: AttributifyOptions = {}
+    const { match } = await setup({
+      presets: [
+        presetWind4(),
+        presetAttributify(options),
+      ],
+      extractors: [
+        {
+          name: 'slow',
+          order: -1,
+          extract: markPureExtract(async () => {
+            await pending
+            return []
+          }),
+        },
+      ],
+    })
+    const code = '<div m="1">'
+    const old = match(code)
+    options.prefixedOnly = true
+    finish()
+    expect(await old).toEqual([])
+    options.prefixedOnly = false
+    expect(await match(code)).toEqual(['[m~="1"]'])
   })
 
   it('does not reuse a pending extraction of the old config', async () => {

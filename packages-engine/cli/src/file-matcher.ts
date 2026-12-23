@@ -1,6 +1,6 @@
 import type { Extractor, UnocssPluginContext } from '@unocss/core'
-import { extractorSplit } from '@unocss/core'
-import { isPureExtract } from '#integration/pure-extract'
+import { defaultSortLayers, extractorSplit } from '@unocss/core'
+import { getLiveOptions, isPureExtract } from '#integration/pure-extract'
 import { stripExtractIgnored } from '#integration/utils'
 
 export interface FileMatcher {
@@ -21,15 +21,19 @@ function isPure({ extract }: Extractor) {
  */
 export function createFileMatcher(ctx: UnocssPluginContext, watch: boolean): FileMatcher {
   let files = new Map<string, { code: string, tokens: ReadonlySet<string> }>()
-  let extracts: Extractor['extract'][] = []
+  let inputs: unknown[] = []
 
-  /** Extractors can change with a new config or in place, so compare the functions. */
-  function syncExtractors(current: Extractor[]) {
-    if (current.length === extracts.length && current.every(({ extract }, i) => extract === extracts[i]))
-      return
-    extracts = current.map(i => i.extract)
-    // A new map, because a pending extraction can still write to the old one.
-    files = new Map()
+  /** Extractors and their options can change with a new config or in place, so compare the values. */
+  function syncFiles() {
+    const current = ctx.uno.config.extractors.flatMap(({ extract }) => {
+      const options = getLiveOptions(extract)
+      return [extract, options.length, ...options]
+    })
+    if (current.length !== inputs.length || current.some((value, i) => value !== inputs[i])) {
+      inputs = current
+      files = new Map()
+    }
+    return files
   }
 
   function matchCached(tokens: ReadonlySet<string>, safelist: string[]) {
@@ -52,25 +56,33 @@ export function createFileMatcher(ctx: UnocssPluginContext, watch: boolean): Fil
   return {
     async match(id, code) {
       const { uno } = ctx
-      const { safelist } = uno.config
+      const { extractors, processors, safelist, sortLayers } = uno.config
       const options = { preflights: false, minify: true, id }
 
       // Custom extractors and safelist functions can return different tokens on each call.
-      if (!watch || !uno.config.extractors.every(isPure) || !safelist.every(i => typeof i === 'string'))
+      // `generate` calls custom `sortLayers` and processors, and their result can depend on earlier calls.
+      if (
+        !watch
+        || !extractors.every(isPure)
+        || !safelist.every(i => typeof i === 'string')
+        || sortLayers !== defaultSortLayers
+        || processors?.length
+      ) {
         return (await uno.generate(stripExtractIgnored(code, id), options)).matched
+      }
 
-      syncExtractors(uno.config.extractors)
-      const current = files
+      const current = syncFiles()
       const cached = current.get(id)
       const reused = cached?.code === code && matchCached(cached.tokens, safelist)
       if (reused)
         return reused
 
       const tokens = await uno.applyExtractors(stripExtractIgnored(code, id), id, new Set<string>())
+      // Do not keep tokens if the extractors changed during the extraction.
+      if (syncFiles() === current)
+        current.set(id, { code, tokens })
       // `generate` adds the safelist to its input.
-      const { matched } = await uno.generate(new Set(tokens), options)
-      current.set(id, { code, tokens })
-      return matched
+      return (await uno.generate(new Set(tokens), options)).matched
     },
     delete(id) {
       files.delete(id)

@@ -71,6 +71,6 @@ export function extractorAttributify(options?: AttributifyOptions): Extractor {
               .map(v => `[${name}~="${v}"]`)
           }
         })
-    }),
+    }, () => [options?.prefixedOnly, options?.prefix, ...ignoreAttributes]),
   }
 }
