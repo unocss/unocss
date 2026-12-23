@@ -239,8 +239,8 @@ describe('order', () => {
   })
 })
 
-describe('composed parent priorities', () => {
-  const parent = (name: string, order?: number) => variantMatcher(name, input => ({
+function parent(name: string, order?: number) {
+  return variantMatcher(name, input => ({
     parent: `${input.parent
       ? `${input.parent} $$ `
       : ''}@supports (${name}: 1)`,
@@ -248,6 +248,15 @@ describe('composed parent priorities', () => {
       ? {}
       : { parentOrder: order }),
   }))
+}
+
+function values(css = '') {
+  return [
+    ...css.matchAll(/--value:([^;]+);/g),
+  ].map(m => m[1])
+}
+
+describe('composed parent priorities', () => {
   const config: UserConfig = {
     presets: [],
     rules: [
@@ -263,9 +272,6 @@ describe('composed parent priorities', () => {
       parent('a', 3),
     ],
   }
-  const values = (css: string) => [
-    ...css.matchAll(/--value:([^;]+);/g),
-  ].map(m => m[1])
 
   it('retains intermediate ranks for fresh, cached and partially warmed tokens', async () => {
     const tokens = [
@@ -480,5 +486,68 @@ describe('composed parent priorities', () => {
     expect(uno.getParentOrder('@supports (z: 1) $$ @supports (outer: 1)')).toBeUndefined()
     const { css } = await uno.generate(['outer:z:value-z', 'outer:a:value-a'], { preflights: false })
     expect(values(css)).toEqual(['a', 'z'])
+  })
+})
+
+describe('parent order across layers', () => {
+  const layers = ['one', 'two', 'three']
+  const config: UserConfig = {
+    rules: layers.map(layer => [
+      new RegExp(`^${layer}-(.+)$`),
+      ([, value]) => ({ '--value': `${layer}-${value}` }),
+      { layer },
+    ]),
+    // Ranks run against the alphabetical order, so a lost rank changes the output.
+    variants: [
+      parent('z', 1),
+      parent('a', 2),
+    ],
+    layers: { one: 1, two: 2, three: 3 },
+  }
+  const tokens = layers.flatMap(layer => [`a:${layer}-high`, `z:${layer}-low`, `${layer}-base`])
+  const ranked = (layer: string) => ['base', 'low', 'high'].map(value => `${layer}-${value}`)
+
+  it('does not depend on which layer is read first', async () => {
+    const uno = await createGenerator(config)
+    const { css } = await uno.generate(tokens, { preflights: false })
+    expect(values(css)).toEqual(layers.flatMap(ranked))
+
+    const result = await uno.generate(tokens, { preflights: false })
+    for (const layer of layers.toReversed())
+      expect(values(result.getLayer(layer))).toEqual(ranked(layer))
+    expect(result.css).toBe(css)
+  })
+
+  it('gives processors ordered layers while they generate other tokens', async () => {
+    const seen: Record<string, string[]> = {}
+    const uno = await createGenerator({
+      ...config,
+      processors: [
+        {
+          name: 'nested-generate',
+          async process(css, { layer }) {
+            if (css.includes('nested'))
+              return css
+            seen[layer] = values(css)
+            await uno.generate(['a:z:one-nested', 'z:a:two-nested'], { preflights: false })
+            return `${css}/* processed ${layer} */`
+          },
+        },
+      ],
+    })
+    const result = await uno.generate(tokens, { preflights: false })
+    for (const layer of layers) {
+      expect(seen[layer]).toEqual(ranked(layer))
+      expect(values(result.getLayer(layer))).toEqual(ranked(layer))
+      expect(result.getLayer(layer)).toContain(`/* processed ${layer} */`)
+    }
+  })
+
+  it('keeps one parent order when the config is reset between layer reads', async () => {
+    const uno = await createGenerator(config)
+    const result = await uno.generate(tokens, { preflights: false })
+    expect(values(result.getLayer('one'))).toEqual(ranked('one'))
+    await uno.setConfig(config)
+    expect(values(result.getLayer('two'))).toEqual(ranked('two'))
   })
 })
