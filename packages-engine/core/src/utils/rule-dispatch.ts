@@ -73,7 +73,10 @@ export function getShortcutDispatch<Theme extends object>(
 // These flags change where a match starts or how the source is read. With the `u` flag,
 // a character outside the BMP is one atom, but the analysis reads it as two.
 function canAnalyze(matcher: RegExp): boolean {
-  return !/[gmvy]/.test(matcher.flags)
+  return !matcher.global
+    && !matcher.multiline
+    && !matcher.sticky
+    && !matcher.unicodeSets
     && !(matcher.unicode && /[\uD800-\uDFFF]/.test(matcher.source))
 }
 
