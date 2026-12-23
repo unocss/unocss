@@ -149,8 +149,11 @@ function matchOpeningTag(
     return -1
 
   let k = j
-  while (k < len && (precededByWs ? isWhitespace(source.charCodeAt(k)) : isHorizontalWhitespace(source.charCodeAt(k))))
+  while (k < len && (precededByWs
+    ? isWhitespace(source.charCodeAt(k))
+    : isHorizontalWhitespace(source.charCodeAt(k)))) {
     k++
+  }
   if (k >= len)
     return -1
 
@@ -247,19 +250,23 @@ function matchingOpener(closer: string): '(' | '[' | '{' {
 export function findTernaryColons(source: string): Set<number> {
   const colons = new Set<number>()
   const len = source.length
-  const stack: ExprFrame[] = [{
-    kind: 'root',
-    ternaryDepth: 0,
-    expectOperand: true,
-    afterDot: false,
-  }]
+  const stack: ExprFrame[] = [
+    {
+      kind: 'root',
+      ternaryDepth: 0,
+      expectOperand: true,
+      afterDot: false,
+    },
+  ]
   const attrQuotes: string[] = []
   let inTag = false
   let afterTagClose = false
   let lastWord = ''
   let i = 0
 
-  const currentAttrQuote = (): string | undefined => attrQuotes.length > 0 ? attrQuotes[attrQuotes.length - 1] : undefined
+  const currentAttrQuote = (): string | undefined => attrQuotes.length > 0
+    ? attrQuotes[attrQuotes.length - 1]
+    : undefined
 
   const scanTemplateQuasi = (from: number): number => {
     const attrQuote = currentAttrQuote()
@@ -441,15 +448,21 @@ export function findTernaryColons(source: string): Set<number> {
 
     // Comments and regex / division
     if (ch === '/') {
-      const next = i + 1 < len ? source[i + 1] : ''
+      const next = i + 1 < len
+        ? source[i + 1]
+        : ''
       if (next === '/') {
         const nl = source.indexOf('\n', i + 2)
-        i = nl >= 0 ? nl + 1 : len
+        i = nl >= 0
+          ? nl + 1
+          : len
         continue
       }
       if (next === '*') {
         const end = source.indexOf('*/', i + 2)
-        i = end >= 0 ? end + 2 : len
+        i = end >= 0
+          ? end + 2
+          : len
         continue
       }
       afterTagClose = false
@@ -461,7 +474,9 @@ export function findTernaryColons(source: string): Set<number> {
         i = end
       }
       else {
-        i += next === '=' ? 2 : 1
+        i += next === '='
+          ? 2
+          : 1
         frame.expectOperand = true
       }
       continue
@@ -471,13 +486,17 @@ export function findTernaryColons(source: string): Set<number> {
     if (ch === '<') {
       if (source.startsWith('<!--', i)) {
         const end = source.indexOf('-->', i + 4)
-        i = end >= 0 ? end + 3 : len
+        i = end >= 0
+          ? end + 3
+          : len
         afterTagClose = true
         continue
       }
       if (i + 2 < len && source[i + 1] === '/' && isAsciiAlpha(source.charCodeAt(i + 2))) {
         const end = source.indexOf('>', i + 2)
-        i = end >= 0 ? end + 1 : len
+        i = end >= 0
+          ? end + 1
+          : len
         frame.expectOperand = false
         frame.afterDot = false
         afterTagClose = true
@@ -585,9 +604,13 @@ export function findTernaryColons(source: string): Set<number> {
     if (ch === '?') {
       afterTagClose = false
       frame.afterDot = false
-      const next = i + 1 < len ? source[i + 1] : ''
+      const next = i + 1 < len
+        ? source[i + 1]
+        : ''
       if (next === '?') {
-        i += (i + 2 < len && source[i + 2] === '=') ? 3 : 2
+        i += (i + 2 < len && source[i + 2] === '=')
+          ? 3
+          : 2
         frame.expectOperand = true
         continue
       }
