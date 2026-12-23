@@ -5,9 +5,16 @@ import { h } from '../utils'
 
 export const variantSupports: VariantObject<Theme> = {
   name: 'supports',
-  matchHint: { prefix: 'supports-' },
+  // `supports-*` starts with `s`, `not-supports-*` with `n`; the first
+  // character keeps the dispatch table small while `includes` matches both.
+  matchHint: { startChars: 'sn', includes: 'supports-' },
   match(matcher, ctx) {
-    const variant = variantGetParameter('supports-', matcher, ctx.generator.config.separators)
+    const negated = matcher.startsWith('not-supports-')
+    const variant = variantGetParameter(
+      negated ? 'not-supports-' : 'supports-',
+      matcher,
+      ctx.generator.config.separators,
+    )
     if (variant) {
       const [match, rest] = variant
 
@@ -18,6 +25,14 @@ export const variantSupports: VariantObject<Theme> = {
       if (supports) {
         if (/^[\w-]+$/.test(supports))
           supports = `(${supports}: var(--un))`
+
+        // `not-supports-*` is Tailwind's negated feature query, e.g.
+        // `not-supports-[display:grid]` -> `@supports not (display:grid)`.
+        // `not` only binds the next term, so the operand always gets its own
+        // pair of parentheses no matter what it contains; the normalization
+        // below then leaves the result alone because it starts with `not`.
+        if (negated)
+          supports = `not (${supports})`
 
         supports = supports
           .replace(/\b(and|or|not)\b/gi, ' $1 ')
