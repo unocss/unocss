@@ -17,57 +17,191 @@ describe('color utils', () => {
   })
 
   it('parses css colors', () => {
-    expect(parseCssColor('rgb(0,1,2)')).eql({ type: 'rgb', components: ['0', '1', '2'], alpha: undefined })
-    expect(parseCssColor('rgba(0,1,2,3)')).eql({ type: 'rgba', components: ['0', '1', '2'], alpha: '3' })
-    expect(parseCssColor('rgba(0,(1),2,3)')).eql({ type: 'rgba', components: ['0', '(1)', '2'], alpha: '3' })
-    expect(parseCssColor('rgb(0)')).eql({ type: 'rgb', components: ['0'], alpha: undefined })
+    expect(parseCssColor('rgb(0,1,2)')).eql({
+      type: 'rgb',
+      components: ['0', '1', '2'],
+      alpha: undefined,
+    })
+    expect(parseCssColor('rgba(0,1,2,3)')).eql({
+      type: 'rgba',
+      components: ['0', '1', '2'],
+      alpha: '3',
+    })
+    expect(parseCssColor('rgba(0,(1),2,3)')).eql({
+      type: 'rgba',
+      components: ['0', '(1)', '2'],
+      alpha: '3',
+    })
+    expect(parseCssColor('rgb(0)')).eql({
+      type: 'rgb',
+      components: ['0'],
+      alpha: undefined,
+    })
     expect(parseCssColor('rgb(0,1)')).eql(undefined)
-    expect(parseCssColor('rgba(0,1,2)')).eql({ type: 'rgba', components: ['0', '1', '2'], alpha: undefined })
+    expect(parseCssColor('rgba(0,1,2)')).eql({
+      type: 'rgba',
+      components: ['0', '1', '2'],
+      alpha: undefined,
+    })
     expect(parseCssColor('rgba(0,1,2,3,4)')).eql(undefined)
     expect(parseCssColor('rgba(0,)1(,2,3)')).eql(undefined)
 
-    expect(parseCssColor('rgba(0 1 2 / 3)')).eql({ type: 'rgba', components: ['0', '1', '2'], alpha: '3' })
-    expect(parseCssColor('rgba(0 1 2/ 3)')).eql({ type: 'rgba', components: ['0', '1', '2'], alpha: '3' })
-    expect(parseCssColor('rgba(0 1 2 /3)')).eql({ type: 'rgba', components: ['0', '1', '2'], alpha: '3' })
-    expect(parseCssColor('rgba(0 1 2/3)')).eql({ type: 'rgba', components: ['0', '1', '2'], alpha: '3' })
+    expect(parseCssColor('rgba(0 1 2 / 3)')).eql({
+      type: 'rgba',
+      components: ['0', '1', '2'],
+      alpha: '3',
+    })
+    expect(parseCssColor('rgba(0 1 2/ 3)')).eql({
+      type: 'rgba',
+      components: ['0', '1', '2'],
+      alpha: '3',
+    })
+    expect(parseCssColor('rgba(0 1 2 /3)')).eql({
+      type: 'rgba',
+      components: ['0', '1', '2'],
+      alpha: '3',
+    })
+    expect(parseCssColor('rgba(0 1 2/3)')).eql({
+      type: 'rgba',
+      components: ['0', '1', '2'],
+      alpha: '3',
+    })
     expect(parseCssColor('rgba(0 1 2//3)')).eql(undefined)
     expect(parseCssColor('rgba(0 1 2/ /3)')).eql(undefined)
-    expect(parseCssColor('rgb(0)')).eql({ type: 'rgb', components: ['0'], alpha: undefined })
-    expect(parseCssColor('rgba(0 / 1)')).eql({ type: 'rgba', components: ['0'], alpha: '1' })
+    expect(parseCssColor('rgb(0)')).eql({
+      type: 'rgb',
+      components: ['0'],
+      alpha: undefined,
+    })
+    expect(parseCssColor('rgba(0 / 1)')).eql({
+      type: 'rgba',
+      components: ['0'],
+      alpha: '1',
+    })
     expect(parseCssColor('rgba(0 1)')).eql(undefined)
     expect(parseCssColor('rgba(0 1 / 2)')).eql(undefined)
-    expect(parseCssColor('rgb(0 1 2)')).eql({ type: 'rgb', components: ['0', '1', '2'], alpha: undefined })
-    expect(parseCssColor('rgba(0 1 2)')).eql({ type: 'rgba', components: ['0', '1', '2'], alpha: undefined })
+    expect(parseCssColor('rgb(0 1 2)')).eql({
+      type: 'rgb',
+      components: ['0', '1', '2'],
+      alpha: undefined,
+    })
+    expect(parseCssColor('rgba(0 1 2)')).eql({
+      type: 'rgba',
+      components: ['0', '1', '2'],
+      alpha: undefined,
+    })
     expect(parseCssColor('rgba(0 1 2 3)')).eql(undefined)
     expect(parseCssColor('rgba(0 1 2 3 4)')).eql(undefined)
 
-    expect(parseCssColor('color(rgb 0 1 2)')).eql({ type: 'rgb', components: ['0', '1', '2'], alpha: undefined })
-    expect(parseCssColor('color(rgba 0 1 2)')).eql({ type: 'rgba', components: ['0', '1', '2'], alpha: undefined })
-    expect(parseCssColor('color(rgba 0 1 2 / 3)')).eql({ type: 'rgba', components: ['0', '1', '2'], alpha: '3' })
+    expect(parseCssColor('color(rgb 0 1 2)')).eql({
+      type: 'rgb',
+      components: ['0', '1', '2'],
+      alpha: undefined,
+    })
+    expect(parseCssColor('color(rgba 0 1 2)')).eql({
+      type: 'rgba',
+      components: ['0', '1', '2'],
+      alpha: undefined,
+    })
+    expect(parseCssColor('color(rgba 0 1 2 / 3)')).eql({
+      type: 'rgba',
+      components: ['0', '1', '2'],
+      alpha: '3',
+    })
 
-    expect(parseCssColor('color(fancy 0 1 2 3 4 5 / 6)')).eql({ type: 'fancy', components: ['0', '1', '2', '3', '4', '5'], alpha: '6' })
-    expect(parseCssColor('color(fancy 0 1 2 3 4 5 /6)')).eql({ type: 'fancy', components: ['0', '1', '2', '3', '4', '5'], alpha: '6' })
-    expect(parseCssColor('color(fancy 0 1 2 3 4 5/ 6)')).eql({ type: 'fancy', components: ['0', '1', '2', '3', '4', '5'], alpha: '6' })
-    expect(parseCssColor('color(fancy 0 1 2 3 4 5/6)')).eql({ type: 'fancy', components: ['0', '1', '2', '3', '4', '5'], alpha: '6' })
+    expect(parseCssColor('color(fancy 0 1 2 3 4 5 / 6)')).eql({
+      type: 'fancy',
+      components: ['0', '1', '2', '3', '4', '5'],
+      alpha: '6',
+    })
+    expect(parseCssColor('color(fancy 0 1 2 3 4 5 /6)')).eql({
+      type: 'fancy',
+      components: ['0', '1', '2', '3', '4', '5'],
+      alpha: '6',
+    })
+    expect(parseCssColor('color(fancy 0 1 2 3 4 5/ 6)')).eql({
+      type: 'fancy',
+      components: ['0', '1', '2', '3', '4', '5'],
+      alpha: '6',
+    })
+    expect(parseCssColor('color(fancy 0 1 2 3 4 5/6)')).eql({
+      type: 'fancy',
+      components: ['0', '1', '2', '3', '4', '5'],
+      alpha: '6',
+    })
     expect(parseCssColor('color(fancy 0 1 2 3 4 5//6)')).eql(undefined)
 
-    expect(parseCssColor('color(over-limit 2 3 4 5 6 7 8 9 10)')).eql({ type: 'over-limit', components: ['2', '3', '4', '5', '6', '7', '8', '9', '10'], alpha: undefined })
-    expect(parseCssColor('color(over-limit 2 3 4 5 6 7 8 / 9)')).eql({ type: 'over-limit', components: ['2', '3', '4', '5', '6', '7', '8'], alpha: '9' })
+    expect(parseCssColor('color(over-limit 2 3 4 5 6 7 8 9 10)')).eql({
+      type: 'over-limit',
+      components: [
+        '2',
+        '3',
+        '4',
+        '5',
+        '6',
+        '7',
+        '8',
+        '9',
+        '10',
+      ],
+      alpha: undefined,
+    })
+    expect(parseCssColor('color(over-limit 2 3 4 5 6 7 8 / 9)')).eql({
+      type: 'over-limit',
+      components: ['2', '3', '4', '5', '6', '7', '8'],
+      alpha: '9',
+    })
     expect(parseCssColor('color(over-limit 2 3 4 5 6 7 8 9 10 11)')).eql(undefined)
     expect(parseCssColor('color(over-limit 2 3 4 5 6 7 8 9 / 10)')).eql(undefined)
 
-    expect(parseCssColor('color(lite 0)')).eql({ type: 'lite', components: ['0'], alpha: undefined })
-    expect(parseCssColor('color(lite 0 / 1)')).eql({ type: 'lite', components: ['0'], alpha: '1' })
-    expect(parseCssColor('color(lite 0 /1)')).eql({ type: 'lite', components: ['0'], alpha: '1' })
-    expect(parseCssColor('color(lite 0/ 1)')).eql({ type: 'lite', components: ['0'], alpha: '1' })
-    expect(parseCssColor('color(lite 0/1)')).eql({ type: 'lite', components: ['0'], alpha: '1' })
+    expect(parseCssColor('color(lite 0)')).eql({
+      type: 'lite',
+      components: ['0'],
+      alpha: undefined,
+    })
+    expect(parseCssColor('color(lite 0 / 1)')).eql({
+      type: 'lite',
+      components: ['0'],
+      alpha: '1',
+    })
+    expect(parseCssColor('color(lite 0 /1)')).eql({
+      type: 'lite',
+      components: ['0'],
+      alpha: '1',
+    })
+    expect(parseCssColor('color(lite 0/ 1)')).eql({
+      type: 'lite',
+      components: ['0'],
+      alpha: '1',
+    })
+    expect(parseCssColor('color(lite 0/1)')).eql({
+      type: 'lite',
+      components: ['0'],
+      alpha: '1',
+    })
     expect(parseCssColor('color(lite)')).eql(undefined)
     expect(parseCssColor('color(lite 0//1)')).eql(undefined)
 
-    expect(parseCssColor('color(vary calc(0.1 / 5) calc(0.2 / 5) / calc(0.3 / 5))')).eql({ type: 'vary', components: ['calc(0.1 / 5)', 'calc(0.2 / 5)'], alpha: 'calc(0.3 / 5)' })
-    expect(parseCssColor('color(vary calc(0.1 / 5) calc(0.2 / 5) /calc(0.3 / 5))')).eql({ type: 'vary', components: ['calc(0.1 / 5)', 'calc(0.2 / 5)'], alpha: 'calc(0.3 / 5)' })
-    expect(parseCssColor('color(vary calc(0.1 / 5) calc(0.2 / 5)/ calc(0.3 / 5))')).eql({ type: 'vary', components: ['calc(0.1 / 5)', 'calc(0.2 / 5)'], alpha: 'calc(0.3 / 5)' })
-    expect(parseCssColor('color(vary calc(0.1 / 5) calc(0.2 / 5)/calc(0.3 / 5))')).eql({ type: 'vary', components: ['calc(0.1 / 5)', 'calc(0.2 / 5)'], alpha: 'calc(0.3 / 5)' })
+    expect(parseCssColor('color(vary calc(0.1 / 5) calc(0.2 / 5) / calc(0.3 / 5))')).eql({
+      type: 'vary',
+      components: ['calc(0.1 / 5)', 'calc(0.2 / 5)'],
+      alpha: 'calc(0.3 / 5)',
+    })
+    expect(parseCssColor('color(vary calc(0.1 / 5) calc(0.2 / 5) /calc(0.3 / 5))')).eql({
+      type: 'vary',
+      components: ['calc(0.1 / 5)', 'calc(0.2 / 5)'],
+      alpha: 'calc(0.3 / 5)',
+    })
+    expect(parseCssColor('color(vary calc(0.1 / 5) calc(0.2 / 5)/ calc(0.3 / 5))')).eql({
+      type: 'vary',
+      components: ['calc(0.1 / 5)', 'calc(0.2 / 5)'],
+      alpha: 'calc(0.3 / 5)',
+    })
+    expect(parseCssColor('color(vary calc(0.1 / 5) calc(0.2 / 5)/calc(0.3 / 5))')).eql({
+      type: 'vary',
+      components: ['calc(0.1 / 5)', 'calc(0.2 / 5)'],
+      alpha: 'calc(0.3 / 5)',
+    })
     expect(parseCssColor('color(vary calc(0.1 / 5) calc(0.2 / 5)//calc(0.3 / 5))')).eql(undefined)
   })
 

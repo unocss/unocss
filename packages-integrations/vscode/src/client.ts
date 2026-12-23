@@ -31,7 +31,9 @@ export async function createLanguageClient(
     debug: {
       module: serverModule,
       transport: TransportKind.ipc,
-      options: { execArgv: ['--nolazy', '--inspect=6009'] },
+      options: {
+        execArgv: ['--nolazy', '--inspect=6009'],
+      },
     },
   }
 

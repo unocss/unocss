@@ -42,8 +42,12 @@ async function resolveOptions(options: CliOptions, userConfig: ResolvedConfig): 
   // Add entries from uno.config cli option
   const configEntries = toArray(userConfig.cli?.entry || []).map(entry => ({
     ...entry,
-    rewrite: entry.rewrite !== undefined ? entry.rewrite : (options.rewrite || options.writeTransformed) ?? false,
-    splitCss: entry.splitCss !== undefined ? entry.splitCss : options.splitCss ?? true,
+    rewrite: entry.rewrite !== undefined
+      ? entry.rewrite
+      : (options.rewrite || options.writeTransformed) ?? false,
+    splitCss: entry.splitCss !== undefined
+      ? entry.splitCss
+      : options.splitCss ?? true,
   }))
   resolvedOptions.entries.push(...configEntries)
 
@@ -121,7 +125,9 @@ async function parseEntries(options: ResolvedCliOptions, cache: Map<string, File
       else if (entry.splitCss === 'multi') {
         const fileHash = hash(file)
         const currentOutFile = file.replace(/(\.css)?$/, `-${fileHash}.css`)
-        addToCache(file, code, files.length > 1 ? currentOutFile : outFile)
+        addToCache(file, code, files.length > 1
+          ? currentOutFile
+          : outFile)
       }
       // false: discard CSS files
     }
@@ -370,7 +376,9 @@ async function generateSingle(options: ResolvedCliOptions, outFile: string, file
 
     if (rewriter.length > 0) {
       consola.success(
-        `${rewriter.length} file${rewriter.length > 1 ? 's' : ''} rewritten in ${green(duration)}ms`,
+        `${rewriter.length} file${rewriter.length > 1
+          ? 's'
+          : ''} rewritten in ${green(duration)}ms`,
       )
     }
     if (matchedLen > 0) {

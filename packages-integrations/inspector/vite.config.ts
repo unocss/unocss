@@ -67,7 +67,9 @@ function startDevBackend(): Promise<DevBackend | undefined> {
 }
 
 export default defineConfig(async ({ command }) => {
-  const backend = command === 'serve' ? await startDevBackend() : undefined
+  const backend = command === 'serve'
+    ? await startDevBackend()
+    : undefined
 
   return {
     resolve: {
@@ -75,7 +77,9 @@ export default defineConfig(async ({ command }) => {
     },
     // Relative base so the built SPA can be mounted at any path
     // (`/__unocss/` standalone, or the Vite DevTools dock base)
-    base: command === 'build' ? './' : '/',
+    base: command === 'build'
+      ? './'
+      : '/',
     define: backend
       ? {
           'import.meta.env.VITE_INSPECTOR_RPC_BASE': JSON.stringify(backend.base),

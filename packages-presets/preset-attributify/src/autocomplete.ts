@@ -50,7 +50,9 @@ export function autocompleteExtractorAttributify(options?: AttributifyOptions): 
       if (options?.prefixedOnly && !hasPrefix)
         return null
 
-      const attrNameWithoutPrefix = hasPrefix ? attrName.slice(options.prefix!.length) : attrName
+      const attrNameWithoutPrefix = hasPrefix
+        ? attrName.slice(options.prefix!.length)
+        : attrName
 
       if (attrValues === undefined) {
         return {

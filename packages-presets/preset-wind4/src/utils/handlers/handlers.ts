@@ -106,7 +106,9 @@ export function rem(str: string) {
   if (!Number.isNaN(num)) {
     if (num === 0)
       return '0'
-    return unit ? `${round(num)}${unit}` : `${round(num / 4)}rem`
+    return unit
+      ? `${round(num)}${unit}`
+      : `${round(num / 4)}rem`
   }
 }
 
@@ -118,8 +120,11 @@ export function px(str: string) {
     return
   const [, n, unit] = match
   const num = Number.parseFloat(n)
-  if (!Number.isNaN(num))
-    return unit ? `${round(num)}${unit}` : `${round(num)}px`
+  if (!Number.isNaN(num)) {
+    return unit
+      ? `${round(num)}${unit}`
+      : `${round(num)}px`
+  }
 }
 
 export function number(str: string) {
@@ -172,7 +177,9 @@ function processThemeVariable(theme: Theme, themeKey: string, themeKeyPaths: str
     themeKeyPaths.push('DEFAULT')
 
   const val = hasDefault ? valOrObj.DEFAULT : valOrObj
-  const varKey = hasDefault && themeKey !== 'spacing' ? `${varPaths}.DEFAULT` : varPaths
+  const varKey = hasDefault && themeKey !== 'spacing'
+    ? `${varPaths}.DEFAULT`
+    : varPaths
 
   if (val != null)
     trackTheme(theme, themeKey, themeKeyPaths.length ? themeKeyPaths : undefined)
@@ -233,7 +240,9 @@ function bracketWithType(str: string, requiredType?: string, theme?: Theme) {
           // default value
           else {
             const fallback = _value?.slice(1)
-            base = base.replace(full, `var(${cssVar}${fallback ? `, ${fallback}` : ''})`)
+            base = base.replace(full, `var(${cssVar}${fallback
+              ? `, ${fallback}`
+              : ''})`)
           }
           continue
         }
@@ -320,9 +329,15 @@ export function cssvar(str: string) {
     // as `$foo,rgba(0,0,0,.5)`, which emitted an unbalanced `var(--foo, rgba(0`.
     const body = match[1]
     const separator = body.indexOf(',')
-    const name = separator === -1 ? body : body.slice(0, separator)
-    const defaultValue = separator === -1 ? '' : body.slice(separator + 1)
-    return `var(--${escapeSelector(name)}${defaultValue ? `, ${defaultValue}` : ''})`
+    const name = separator === -1
+      ? body
+      : body.slice(0, separator)
+    const defaultValue = separator === -1
+      ? ''
+      : body.slice(separator + 1)
+    return `var(--${escapeSelector(name)}${defaultValue
+      ? `, ${defaultValue}`
+      : ''})`
   }
 }
 
@@ -335,7 +350,9 @@ export function time(str: string) {
   if (!Number.isNaN(num)) {
     if (num === 0 && !unit)
       return '0s'
-    return unit ? `${round(num)}${unit}` : `${round(num)}ms`
+    return unit
+      ? `${round(num)}${unit}`
+      : `${round(num)}ms`
   }
 }
 
@@ -348,7 +365,9 @@ export function degree(str: string) {
   if (!Number.isNaN(num)) {
     if (num === 0)
       return '0deg'
-    return unit ? `${round(num)}${unit}` : `${round(num)}deg`
+    return unit
+      ? `${round(num)}${unit}`
+      : `${round(num)}deg`
   }
 }
 
@@ -363,8 +382,15 @@ export function properties(str: string) {
 }
 
 export function position(str: string) {
-  if (['top', 'left', 'right', 'bottom', 'center'].includes(str))
+  if ([
+    'top',
+    'left',
+    'right',
+    'bottom',
+    'center',
+  ].includes(str)) {
     return str
+  }
 }
 
 export function none(str: string) {

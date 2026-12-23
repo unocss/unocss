@@ -21,7 +21,12 @@ export const integrations: Integration[] = [
   { name: 'Vite', link: '/integrations/vite', icon: 'i-logos-vitejs' },
   { name: 'Nuxt', link: '/integrations/nuxt', icon: 'i-logos-nuxt-icon' },
   { name: 'Astro', link: '/integrations/astro', icon: 'i-logos-astro-icon dark:invert' },
-  { name: 'Svelte', secondary: '(Scoped)', link: '/integrations/svelte-scoped', icon: 'i-logos-svelte-icon' },
+  {
+    name: 'Svelte',
+    secondary: '(Scoped)',
+    link: '/integrations/svelte-scoped',
+    icon: 'i-logos-svelte-icon',
+  },
   { name: 'Webpack', link: '/integrations/webpack', icon: 'i-logos-webpack' },
   { name: 'CDN Runtime', link: '/integrations/runtime', icon: 'i-logos-javascript' },
   { name: 'CLI', link: '/integrations/cli', icon: 'i-carbon-terminal' },

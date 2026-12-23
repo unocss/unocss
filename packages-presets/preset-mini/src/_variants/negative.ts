@@ -13,8 +13,11 @@ function negateMathFunction(value: string) {
   const match = value.match(cssMathFnRE) || value.match(cssVarFnRE)
   if (match) {
     const [fnBody, rest] = getStringComponent(`(${match[2]})${match[3]}`, '(', ')', ' ') ?? []
-    if (fnBody)
-      return `calc(${match[1]}${fnBody} * -1)${rest ? ` ${rest}` : ''}`
+    if (fnBody) {
+      return `calc(${match[1]}${fnBody} * -1)${rest
+        ? ` ${rest}`
+        : ''}`
+    }
   }
 }
 
@@ -25,9 +28,13 @@ function negateFunctionBody(value: string) {
     const [fnBody, rest] = getStringComponent(match[2], '(', ')', ' ') ?? []
     if (fnBody) {
       const body = anchoredNumberRE.test(fnBody.slice(1, -1))
-        ? fnBody.replace(numberRE, i => i.startsWith('-') ? i.slice(1) : `-${i}`)
+        ? fnBody.replace(numberRE, i => i.startsWith('-')
+            ? i.slice(1)
+            : `-${i}`)
         : `(calc(${fnBody} * -1))`
-      return `${match[1]}${body}${rest ? ` ${rest}` : ''}`
+      return `${match[1]}${body}${rest
+        ? ` ${rest}`
+        : ''}`
     }
   }
 }
@@ -66,7 +73,9 @@ export const variantNegative: Variant = {
             return
           }
           if (anchoredNumberRE.test(value)) {
-            v[1] = value.replace(numberRE, i => i.startsWith('-') ? i.slice(1) : `-${i}`)
+            v[1] = value.replace(numberRE, i => i.startsWith('-')
+              ? i.slice(1)
+              : `-${i}`)
             changed = true
           }
         })

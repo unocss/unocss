@@ -47,7 +47,9 @@ async function run(target, bench = false) {
       minify: false,
     },
     plugins: bench
-      ? [BuildTimePlugin(target)]
+      ? [
+          BuildTimePlugin(target),
+        ]
       : [],
   })
 }

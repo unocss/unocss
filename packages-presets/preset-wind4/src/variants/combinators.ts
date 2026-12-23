@@ -16,7 +16,10 @@ function scopeMatcher(name: string, combinator: string): VariantObject<Theme> {
       if (!body) {
         for (const separator of separators) {
           if (matcher.startsWith(`${name}${separator}`)) {
-            body = ['', matcher.slice(name.length + separator.length)]
+            body = [
+              '',
+              matcher.slice(name.length + separator.length),
+            ]
             break
           }
         }

@@ -30,7 +30,9 @@ describe('preflights', () => {
   it('no preflights with preset', async () => {
     const cssArray = [presetMini, presetWind3].map(async (preset) => {
       const uno = await createGenerator({
-        presets: [preset({ preflight: false })],
+        presets: [
+          preset({ preflight: false }),
+        ],
       })
       const { css } = await uno.generate('')
       return css

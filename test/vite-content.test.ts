@@ -32,8 +32,17 @@ describe('vite filesystem content', () => {
       logLevel: 'silent',
       plugins: [
         UnoCSS(mergeConfigs([
-          { configFile: false, presets: [presetWind3()] },
-          { content: { filesystem: ['slides.md'] } },
+          {
+            configFile: false,
+            presets: [
+              presetWind3(),
+            ],
+          },
+          {
+            content: {
+              filesystem: ['slides.md'],
+            },
+          },
         ])),
       ],
       build: {
@@ -82,7 +91,9 @@ describe('vite filesystem content', () => {
         plugins: [
           UnoCSS({
             configFile: false,
-            presets: [presetWind3()],
+            presets: [
+              presetWind3(),
+            ],
             content: { filesystem },
           }),
         ],
@@ -145,12 +156,18 @@ describe('vite filesystem content', () => {
                 ].join(''),
                 processors: createLocalFontProcessor({
                   cwd: root,
-                  fetch: (async () => ({ arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer })) as any,
+                  fetch: (async () => ({
+                    arrayBuffer: async () => new Uint8Array([1, 2, 3]).buffer,
+                  })) as any,
                 }),
               }),
             ],
           },
-          { content: { filesystem: ['slides.md'] } },
+          {
+            content: {
+              filesystem: ['slides.md'],
+            },
+          },
         ])),
       ],
       build: {
@@ -177,8 +194,12 @@ describe('vite filesystem content', () => {
       plugins: [
         UnoCSS({
           configFile: false,
-          presets: [presetWind3()],
-          content: { filesystem: ['slides.md'] },
+          presets: [
+            presetWind3(),
+          ],
+          content: {
+            filesystem: ['slides.md'],
+          },
         }),
       ],
       server: { middlewareMode: true },

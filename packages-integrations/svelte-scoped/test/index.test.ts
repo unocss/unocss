@@ -33,8 +33,13 @@ const defaultOptions: UnocssSveltePreprocessOptions = {
 
 describe('svelte-preprocessor', () => {
   async function preprocessSFC(code: string, filename = 'Foo.svelte', options: UnocssSveltePreprocessOptions = {}): Promise<string> {
-    options = { ...defaultOptions, ...options }
-    const result = await preprocess(code, [UnocssSveltePreprocess(options)], { filename })
+    options = {
+      ...defaultOptions,
+      ...options,
+    }
+    const result = await preprocess(code, [
+      UnocssSveltePreprocess(options),
+    ], { filename })
     return await prettier(result.code, {
       parser: 'svelte',
       plugins: [prettierSvelte],

@@ -66,16 +66,19 @@ export const container: Rule<Theme>[] = [
 ]
 
 export const containerShortcuts: Shortcut<Theme>[] = [
-  [/^(?:(\w+)[:-])?container$/, ([, bp], context) => {
-    let points = (resolveBreakpoints(context, 'breakpoints') ?? []).map(i => i.point)
-    if (bp) {
-      if (!points.includes(bp))
-        return
-      points = points.slice(points.indexOf(bp))
-    }
-    const shortcuts = points.map(p => `${p}:__container`)
-    if (!bp)
-      shortcuts.unshift('__container')
-    return shortcuts
-  }],
+  [
+    /^(?:(\w+)[:-])?container$/,
+    ([, bp], context) => {
+      let points = (resolveBreakpoints(context, 'breakpoints') ?? []).map(i => i.point)
+      if (bp) {
+        if (!points.includes(bp))
+          return
+        points = points.slice(points.indexOf(bp))
+      }
+      const shortcuts = points.map(p => `${p}:__container`)
+      if (!bp)
+        shortcuts.unshift('__container')
+      return shortcuts
+    },
+  ],
 ]

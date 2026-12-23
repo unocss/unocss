@@ -174,9 +174,13 @@ export default async function init(inlineConfig: RuntimeOptions = {}): Promise<v
       rootElement.appendChild(styleElement)
       return
     }
-    runtimeOptions.inject ? runtimeOptions.inject(styleElement) : html().prepend(styleElement)
+    runtimeOptions.inject
+      ? runtimeOptions.inject(styleElement)
+      : html().prepend(styleElement)
   }
-  const rootElement = () => runtimeOptions.rootElement ? runtimeOptions.rootElement() : defaultDocument.body
+  const rootElement = () => runtimeOptions.rootElement
+    ? runtimeOptions.rootElement()
+    : defaultDocument.body
   const styleElements = new Map<string, HTMLStyleElement>()
 
   let paused = true
@@ -319,7 +323,9 @@ export default async function init(inlineConfig: RuntimeOptions = {}): Promise<v
           return
         if (mutation.attributeName !== cloakAttribute) {
           const attrs = Array.from(target.attributes)
-            .map(i => i.value ? `${i.name}="${i.value}"` : i.name)
+            .map(i => i.value
+              ? `${i.name}="${i.value}"`
+              : i.name)
             .join(' ')
           const tag = `<${target.tagName.toLowerCase()} ${attrs}>`
           await extract(tag)
@@ -333,7 +339,9 @@ export default async function init(inlineConfig: RuntimeOptions = {}): Promise<v
   function observe() {
     if (observing)
       return
-    const target = runtimeOptions.observer?.target ? runtimeOptions.observer.target() : rootElement()
+    const target = runtimeOptions.observer?.target
+      ? runtimeOptions.observer.target()
+      : rootElement()
     if (!target)
       return
     mutationObserver.observe(target, {

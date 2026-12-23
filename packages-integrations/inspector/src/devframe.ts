@@ -41,7 +41,10 @@ function resolveClientDist(): string {
  * headers, and works under any mount base path.
  */
 function resolveInspectorIcon(clientDist: string): string {
-  for (const candidate of [join(clientDist, 'favicon.svg'), resolve(_dirname, '../public/favicon.svg')]) {
+  for (const candidate of [
+    join(clientDist, 'favicon.svg'),
+    resolve(_dirname, '../public/favicon.svg'),
+  ]) {
     if (existsSync(candidate)) {
       const svg = readFileSync(candidate, 'utf-8').trim()
       return `data:image/svg+xml,${encodeURIComponent(svg)}`

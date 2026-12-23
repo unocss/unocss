@@ -17,7 +17,11 @@ describe('transformApply', async () => {
   async function transform(content: string) {
     const s = new MagicString(content)
 
-    const transformed = (await transformApply({ s, uno, applyVariables: ['--at-apply'] })).toString()
+    const transformed = (await transformApply({
+      s,
+      uno,
+      applyVariables: ['--at-apply'],
+    })).toString()
     return (await prettier(transformed || '', {
       parser: 'css',
       plugins: [parserCSS],
@@ -142,7 +146,11 @@ describe('transformApply with presetWind4', async () => {
 
   async function transform(content: string) {
     const s = new MagicString(content)
-    const transformed = (await transformApply({ s, uno, applyVariables: ['--at-apply'] })).toString()
+    const transformed = (await transformApply({
+      s,
+      uno,
+      applyVariables: ['--at-apply'],
+    })).toString()
     return (await prettier(transformed || '', {
       parser: 'css',
       plugins: [parserCSS],

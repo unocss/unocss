@@ -5,9 +5,21 @@ import { describe, expect, it } from 'vitest'
 describe('selector', async () => {
   const uno = await createGenerator({
     rules: [
-      [/^to-merge$/, () => [{ merged: 1 }]],
-      [/^merge-candidate$/, () => ({ merged: 1 })],
-      [/^not-merged$/, () => ({ merged: 1 }), { noMerge: true }],
+      [
+        /^to-merge$/,
+        () => [
+          { merged: 1 },
+        ],
+      ],
+      [
+        /^merge-candidate$/,
+        () => ({ merged: 1 }),
+      ],
+      [
+        /^not-merged$/,
+        () => ({ merged: 1 }),
+        { noMerge: true },
+      ],
     ],
   })
 
@@ -21,8 +33,15 @@ describe('indexed selector merge', () => {
   it('merges a large selector set without changing scope, order, or noMerge output', async () => {
     const uno = await createGenerator({
       rules: [
-        [/^merge-(\d+)$/, () => ({ color: 'red' })],
-        ['not-merged', { color: 'red' }, { noMerge: true }],
+        [
+          /^merge-(\d+)$/,
+          () => ({ color: 'red' }),
+        ],
+        [
+          'not-merged',
+          { color: 'red' },
+          { noMerge: true },
+        ],
       ],
     })
     const tokens = Array.from({ length: 250 }, (_, index) => `merge-${index}`)
@@ -46,20 +65,43 @@ describe('indexed selector merge', () => {
 describe('variant', async () => {
   const uno = await createGenerator({
     shortcuts: [
-      [/^m1-(.+)$/, ([, s]) => `moz:${s} webkit:${s}`],
-      [/^m2-(.+)$/, ([, s]) => `moz:${s} merge-candidate`],
-      [/^m3-(.+)$/, ([, s]) => `moz:${s} merge-candidate-early`],
+      [
+        /^m1-(.+)$/,
+        ([, s]) => `moz:${s} webkit:${s}`,
+      ],
+      [
+        /^m2-(.+)$/,
+        ([, s]) => `moz:${s} merge-candidate`,
+      ],
+      [
+        /^m3-(.+)$/,
+        ([, s]) => `moz:${s} merge-candidate-early`,
+      ],
     ],
     variants: [
       variantMatcher('moz', s => ({ pseudo: `${s.pseudo}::non-breaking` })),
       variantMatcher('webkit', s => ({ pseudo: `${s.pseudo}::breaking` })),
     ],
     rules: [
-      [/^no-merge$/, () => ({ merged: 1 }), { noMerge: true }],
-      ['merge-candidate', { merged: 1 }],
+      [
+        /^no-merge$/,
+        () => ({ merged: 1 }),
+        { noMerge: true },
+      ],
+      [
+        'merge-candidate',
+        { merged: 1 },
+      ],
 
-      ['merge-candidate-early', { late: 2 }],
-      [/^no-merge-ordered$/, () => ({ late: 2 }), { noMerge: true }],
+      [
+        'merge-candidate-early',
+        { late: 2 },
+      ],
+      [
+        /^no-merge-ordered$/,
+        () => ({ late: 2 }),
+        { noMerge: true },
+      ],
     ],
   })
 
@@ -88,8 +130,14 @@ describe('vendor-prefixed pseudo selectors', () => {
   it('does not merge vendor-prefixed pseudo-elements or pseudo-classes with other selectors', async () => {
     const uno = await createGenerator({
       rules: [
-        ['h-full', { height: '100%' }],
-        ['h-100p', { height: '100%' }],
+        [
+          'h-full',
+          { height: '100%' },
+        ],
+        [
+          'h-100p',
+          { height: '100%' },
+        ],
       ],
       variants: [
         (matcher) => {
@@ -137,8 +185,14 @@ describe('vendor-prefixed pseudo selectors', () => {
   it('still merges selectors when vendor-like text only appears escaped or inside quoted attribute values', async () => {
     const uno = await createGenerator({
       rules: [
-        ['foo', { color: 'red' }],
-        ['bar', { color: 'red' }],
+        [
+          'foo',
+          { color: 'red' },
+        ],
+        [
+          'bar',
+          { color: 'red' },
+        ],
       ],
       variants: [
         (matcher) => {

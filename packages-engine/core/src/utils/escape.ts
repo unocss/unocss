@@ -70,7 +70,9 @@ export function escapeSelector(str: string): string {
 
   if (lastIndex === 0)
     return str
-  return lastIndex < length ? result + str.slice(lastIndex) : result
+  return lastIndex < length
+    ? result + str.slice(lastIndex)
+    : result
 }
 
 export const e = escapeSelector

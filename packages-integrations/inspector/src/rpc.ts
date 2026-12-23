@@ -85,12 +85,17 @@ export function createRpcFunctions(ctx: UnocssPluginContext) {
         await ctx.uno.applyExtractors(stripExtractIgnored(code, id), id, tokens)
 
         const result = await ctx.uno.generate(tokens, { id, extendedInfo: true, preflights: false })
-        const analyzed = await analyzer(new BetterMap([[id, code]]), ctx)
+        const analyzed = await analyzer(new BetterMap([
+          [id, code],
+        ]), ctx)
 
         return {
           ...analyzed,
           css: result.css,
-          layers: result.layers.map(name => ({ name, css: result.getLayer(name)! })),
+          layers: result.layers.map(name => ({
+            name,
+            css: result.getLayer(name)!,
+          })),
           gzipSize: gzipSync(result.css).byteLength,
           code,
           id,
@@ -180,7 +185,10 @@ export function createRpcFunctions(ctx: UnocssPluginContext) {
         return {
           ...analyzed,
           css: result.css,
-          layers: result.layers.map(name => ({ name, css: result.getLayer(name)! })),
+          layers: result.layers.map(name => ({
+            name,
+            css: result.getLayer(name)!,
+          })),
           gzipSize: gzipSync(result.css).byteLength,
         }
       },
