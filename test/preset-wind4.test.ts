@@ -557,6 +557,34 @@ describe('preset-wind4', () => {
     expect(css).toContain('background-color:color-mix(in oklab, var(--some-var) 50%, transparent)')
   })
 
+  // https://github.com/unocss/unocss/issues/5597
+  // `---name` after an operand is a minus sign followed by `--name`.
+  it('reads a variable that follows a minus sign inside arbitrary calc()', async () => {
+    const uno = await createGenerator({
+      envMode: 'dev',
+      presets: [
+        presetWind4({
+          preflights: { reset: false },
+        }),
+      ],
+    })
+
+    const { css } = await uno.generate([
+      'max-w-[calc(100%---spacing(50))]',
+      'w-[calc(2rem---spacing(2))]',
+      'w-[calc(var(--a)---b)]',
+      'w-[---foo]',
+      'w-[calc(100%-(---x))]',
+    ].join(' '), { preflights: false })
+
+    expect(css).toContain('max-width:calc(100% - calc(var(--spacing) * 50));')
+    expect(css).toContain('width:calc(2rem - calc(var(--spacing) * 2));')
+    expect(css).toContain('width:calc(var(--a) - var(--b));')
+    // a custom property whose own name starts with a dash is unchanged
+    expect(css).toContain('width:var(---foo);')
+    expect(css).toContain('width:calc(100% - (var(---x)));')
+  })
+
   // Passing a var() through must not drop the on-demand theme dependency,
   // otherwise the utility references --colors-* while nothing defines it.
   it('keeps the theme dependency for arbitrary css variable colors', async () => {
