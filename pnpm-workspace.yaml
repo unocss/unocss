@@ -60,6 +60,7 @@ allowBuilds:
   simple-git-hooks: true
 
 catalog:
+  # eslint-disable-next-line pnpm/yaml-no-unused-catalog-item -- pnpm treats unused as a catalog setting
   unused: prune
 
 catalogs:
