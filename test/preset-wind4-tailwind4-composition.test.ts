@@ -372,6 +372,22 @@ describe('wind4 / Tailwind composition contracts', () => {
   })
 
   it.each([
+    ['[blur(2px)_contrast(1.5)]', 'blur(2px) contrast(1.5)'],
+    ['[url(#goo)]', 'url(#goo)'],
+    ['[var(--effect)]', 'var(--effect)'],
+    ['(--effect)', 'var(--effect)'],
+  ])('filter and backdrop-filter assign the arbitrary value as is: %s', async (value, expected) => {
+    const { wind, tailwind } = await generate([`filter-${value}`, `backdrop-filter-${value}`])
+    for (const root of [tailwind, wind]) {
+      expect(declarations(root, `filter-${value}`)).toEqual({ filter: expected })
+      expect(declarations(root, `backdrop-filter-${value}`)).toEqual({
+        '-webkit-backdrop-filter': expected,
+        'backdrop-filter': expected,
+      })
+    }
+  })
+
+  it.each([
     ['outline-[none]', 'none'],
     ['outline-[url(#grad)]', 'url(#grad)'],
     ['outline-[dashed]', 'dashed'],
