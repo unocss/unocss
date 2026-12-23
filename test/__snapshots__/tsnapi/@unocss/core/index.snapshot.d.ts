@@ -444,6 +444,7 @@ export declare function clone<T>(_: T): T;
 export declare function collapseVariantGroup(_: string, _: string[]): string;
 export declare function createGenerator<Theme extends object = object>(_?: UserConfig<Theme>, _?: UserConfigDefaults<Theme>): Promise<UnoGenerator<Theme>>;
 export declare function createNanoEvents<Events extends EventsMap = DefaultEvents>(): Emitter<Events>;
+export declare function defaultSortLayers(_: string[]): string[];
 export declare function definePreset<Options extends object | undefined = undefined, Theme extends object = object>(_: PresetFactory<Theme, Options>): PresetFactory<Theme, Options>;
 export declare function definePreset<Options extends object | undefined = undefined, Theme extends object = object>(_: PresetFactoryAwaitable<Theme, Options>): PresetFactoryAwaitable<Theme, Options>;
 export declare function definePreset<Theme extends object = object>(_: Preset<Theme>): Preset<Theme>;
