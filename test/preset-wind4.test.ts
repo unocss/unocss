@@ -11,6 +11,9 @@ describe('preset-wind4', () => {
   it.each([
     ['skew-y-6', '--un-skew-y:skewY(6deg)'],
     ['rotate-x-45', '--un-rotate-x:rotateX(45deg)'],
+    ['rotate-x-[0.25turn]', '--un-rotate-x:rotateX(0.25turn)'],
+    ['skew-y-[0.1rad]', '--un-skew-y:skewY(0.1rad)'],
+    ['rotate-z-[100grad]', '--un-rotate-z:rotateZ(100grad)'],
     ['-skew-y-6', '--un-skew-y:skewY(-6deg)'],
     ['-skew-x-12', '--un-skew-x:skewX(-12deg)'],
     ['-skew-6', '--un-skew-x:skewX(-6deg);--un-skew-y:skewY(-6deg)'],
@@ -552,6 +555,34 @@ describe('preset-wind4', () => {
     expect(css).not.toContain('color-mix(in oklab, var(--h-btn-bg')
     // an opacity modifier still has to use color-mix()
     expect(css).toContain('background-color:color-mix(in oklab, var(--some-var) 50%, transparent)')
+  })
+
+  // https://github.com/unocss/unocss/issues/5597
+  // `---name` after an operand is a minus sign followed by `--name`.
+  it('reads a variable that follows a minus sign inside arbitrary calc()', async () => {
+    const uno = await createGenerator({
+      envMode: 'dev',
+      presets: [
+        presetWind4({
+          preflights: { reset: false },
+        }),
+      ],
+    })
+
+    const { css } = await uno.generate([
+      'max-w-[calc(100%---spacing(50))]',
+      'w-[calc(2rem---spacing(2))]',
+      'w-[calc(var(--a)---b)]',
+      'w-[---foo]',
+      'w-[calc(100%-(---x))]',
+    ].join(' '), { preflights: false })
+
+    expect(css).toContain('max-width:calc(100% - calc(var(--spacing) * 50));')
+    expect(css).toContain('width:calc(2rem - calc(var(--spacing) * 2));')
+    expect(css).toContain('width:calc(var(--a) - var(--b));')
+    // a custom property whose own name starts with a dash is unchanged
+    expect(css).toContain('width:var(---foo);')
+    expect(css).toContain('width:calc(100% - (var(---x)));')
   })
 
   // Passing a var() through must not drop the on-demand theme dependency,
@@ -2287,6 +2318,62 @@ describe('theme preflight determinism', () => {
   })
 })
 
+describe('tailwind v4 min-<breakpoint> variants', () => {
+  it.each([
+    ['min-sm:flex', '@media (min-width: 40rem){'],
+    ['min-2xl:flex', '@media (min-width: 96rem){'],
+  ])('resolves %s like the plain breakpoint', async (variant, query) => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+    const { css } = await uno.generate(variant, { preflights: false })
+    expect(css).toContain(query)
+    expect(css).toContain(`.${escapeSelector(variant)}{display:flex;}`)
+  })
+
+  it('keeps the arbitrary min-[...] breakpoint working', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+    const { css } = await uno.generate('min-[500px]:flex', { preflights: false })
+    expect(css).toContain('@media (min-width: 500px){')
+    expect(css).toContain(`.${escapeSelector('min-[500px]:flex')}{display:flex;}`)
+  })
+
+  it('prefers an explicit min-<name> breakpoint over stripping min-', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4({
+          preflights: { reset: false, theme: false },
+        }),
+      ],
+      theme: {
+        breakpoint: {
+          'sm': '40rem',
+          'min-sm': '48rem',
+        },
+      },
+    })
+    const { css } = await uno.generate('min-sm:flex', { preflights: false })
+    expect(css).toContain('@media (min-width: 48rem){')
+    expect(css).toContain(`.${escapeSelector('min-sm:flex')}{display:flex;}`)
+  })
+
+  it('does not alias a min- variant that is not a plain breakpoint', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+    const { css } = await uno.generate('min-max-sm:flex', { preflights: false })
+    expect(css).not.toContain('@media')
+  })
+})
+
 describe('custom separators', () => {
   it('supports separators: [\':\'] for placeholder modifier dispatch', async () => {
     const uno = await createGenerator({
@@ -2542,58 +2629,56 @@ describe('list-style-type', () => {
   })
 })
 
-describe('tailwind v4 min-<breakpoint> variants', () => {
-  it.each([
-    ['min-sm:flex', '@media (min-width: 40rem){'],
-    ['min-2xl:flex', '@media (min-width: 96rem){'],
-  ])('resolves %s like the plain breakpoint', async (variant, query) => {
+describe('tailwind v4 not-supports variants', () => {
+  it('negates a plain feature query with not-supports-', async () => {
     const uno = await createGenerator({
       presets: [
         presetWind4(),
       ],
     })
-    const { css } = await uno.generate(variant, { preflights: false })
-    expect(css).toContain(query)
-    expect(css).toContain(`.${escapeSelector(variant)}{display:flex;}`)
+    const { css } = await uno.generate('not-supports-[display:grid]:flex', { preflights: false })
+    expect(css).toContain('@supports not (display:grid){')
+    expect(css).toContain(`.${escapeSelector('not-supports-[display:grid]:flex')}{display:flex;}`)
   })
 
-  it('keeps the arbitrary min-[...] breakpoint working', async () => {
+  it('keeps the plain supports- feature query working', async () => {
     const uno = await createGenerator({
       presets: [
         presetWind4(),
       ],
     })
-    const { css } = await uno.generate('min-[500px]:flex', { preflights: false })
-    expect(css).toContain('@media (min-width: 500px){')
-    expect(css).toContain(`.${escapeSelector('min-[500px]:flex')}{display:flex;}`)
+    const { css } = await uno.generate('supports-[display:grid]:flex', { preflights: false })
+    expect(css).toContain('@supports (display:grid){')
+    expect(css).toContain(`.${escapeSelector('supports-[display:grid]:flex')}{display:flex;}`)
   })
 
-  it('prefers an explicit min-<name> breakpoint over stripping min-', async () => {
-    const uno = await createGenerator({
-      presets: [
-        presetWind4({
-          preflights: { reset: false, theme: false },
-        }),
-      ],
-      theme: {
-        breakpoint: {
-          'sm': '40rem',
-          'min-sm': '48rem',
-        },
-      },
-    })
-    const { css } = await uno.generate('min-sm:flex', { preflights: false })
-    expect(css).toContain('@media (min-width: 48rem){')
-    expect(css).toContain(`.${escapeSelector('min-sm:flex')}{display:flex;}`)
-  })
-
-  it('does not alias a min- variant that is not a plain breakpoint', async () => {
+  it('wraps a compound feature query in parentheses when negated', async () => {
     const uno = await createGenerator({
       presets: [
         presetWind4(),
       ],
     })
-    const { css } = await uno.generate('min-max-sm:flex', { preflights: false })
-    expect(css).not.toContain('@media')
+    const { css } = await uno.generate('not-supports-[(display:grid)_and_(display:flex)]:flex', { preflights: false })
+    expect(css).toContain('@supports not ((display:grid) and (display:flex)){')
+  })
+
+  it('wraps an already negated feature query in parentheses', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+    const { css } = await uno.generate('not-supports-[not(display:grid)]:flex', { preflights: false })
+    expect(css).toContain('@supports not ( not (display:grid)){')
+  })
+
+  it('wraps a feature query whose strings contain parentheses', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+    const { css } = await uno.generate('not-supports-[(content:"(")_and_(content:")")]:flex', { preflights: false })
+    expect(css).toContain('@supports not ((content:"(") and (content:")")){')
   })
 })
