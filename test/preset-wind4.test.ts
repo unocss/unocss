@@ -2484,6 +2484,22 @@ describe('tailwind v4 static utilities', () => {
   })
 })
 
+describe('inert variant', () => {
+  it.each([
+    ['group-inert:flex', '.group:is([inert],[inert] *) .group-inert\\:flex{display:flex;}'],
+    ['peer-inert:flex', '.peer:is([inert],[inert] *)~.peer-inert\\:flex{display:flex;}'],
+    ['not-inert:flex', '.not-inert\\:flex:not(:is([inert],[inert] *)){display:flex;}'],
+  ])('supports %s', async (utility, expected) => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+    const { css } = await uno.generate(utility, { preflights: false })
+    expect(css).toContain(expected)
+  })
+})
+
 describe('tailwind v4 not-aria variants', () => {
   it('negates the plain aria variant', async () => {
     const uno = await createGenerator({
