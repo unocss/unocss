@@ -393,4 +393,32 @@ describe('wind4 / Tailwind composition contracts', () => {
     for (const root of [tailwind, wind])
       expect(declarations(root, candidate)['text-decoration-color']).toBe(value)
   })
+
+  it.each([
+    ['caret-[none]', 'none'],
+    ['caret-[url(#grad)]', 'url(#grad)'],
+    ['caret-(--paint)', 'var(--paint)'],
+    ['caret-[var(--paint)]', 'var(--paint)'],
+  ])('caret assigns the non-color arbitrary value as is: %s', async (candidate, value) => {
+    const { wind, tailwind } = await generate(candidate)
+    for (const root of [tailwind, wind])
+      expect(declarations(root, candidate)['caret-color']).toBe(value)
+  })
+
+  it.each([
+    ['accent-[none]', 'none'],
+    ['accent-[url(#grad)]', 'url(#grad)'],
+    ['accent-(--paint)', 'var(--paint)'],
+    ['accent-[var(--paint)]', 'var(--paint)'],
+  ])('accent assigns the non-color arbitrary value as is: %s', async (candidate, value) => {
+    const { wind, tailwind } = await generate(candidate)
+    for (const root of [tailwind, wind])
+      expect(declarations(root, candidate)['accent-color']).toBe(value)
+  })
+
+  it('still resolves bracketed caret and accent colors through color-mix', async () => {
+    const { wind } = await generate(['caret-[red]', 'accent-[#f00]'])
+    expect(declarations(wind, 'caret-[red]')['caret-color']).toContain('color-mix')
+    expect(declarations(wind, 'accent-[#f00]')['accent-color']).toContain('color-mix')
+  })
 })
