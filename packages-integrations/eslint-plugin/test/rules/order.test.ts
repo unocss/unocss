@@ -38,6 +38,11 @@ run({
         <div title="mx1 m1 mr-1"></div>
       </template>
     `,
+    html`
+      <template>
+        <MyComponent class-name="mx1 m1 mr-1" className="mx1 m1 mr-1" />
+      </template>
+    `,
   ],
   invalid: [
     {
@@ -72,6 +77,26 @@ run({
         {
           messageId: 'invalid-order',
         },
+      ],
+    },
+    {
+      code: html`
+        <template>
+          <Transition enter-active-class="mx1 m1 mr-1" leave-to-class="mr-1 m1">
+            <div />
+          </Transition>
+        </template>
+      `,
+      output: output => expect(output).toMatchInlineSnapshot(`
+        "<template>
+          <Transition enter-active-class="m1 mx1 mr-1" leave-to-class="m1 mr-1">
+            <div />
+          </Transition>
+        </template>"
+      `),
+      errors: [
+        { messageId: 'invalid-order' },
+        { messageId: 'invalid-order' },
       ],
     },
   ],
@@ -330,6 +355,31 @@ run({
        "<div className={\`m1 mx1 mr-1 \${more}\`}></div>"
       `),
       errors: [
+        {
+          messageId: 'invalid-order',
+        },
+      ],
+    },
+    {
+      code: html`
+        <Transition enter-active-class="mx1 m1 mr-1" />
+      `,
+      output: output => expect(output).toMatchInlineSnapshot(`"<Transition enter-active-class="m1 mx1 mr-1" />"`),
+      errors: [
+        {
+          messageId: 'invalid-order',
+        },
+      ],
+    },
+    {
+      code: html`
+        <Transition enterActiveClass="mx1 m1 mr-1" leaveToClass="pr1 pl1" />
+      `,
+      output: output => expect(output).toMatchInlineSnapshot(`"<Transition enterActiveClass="m1 mx1 mr-1" leaveToClass="pl1 pr1" />"`),
+      errors: [
+        {
+          messageId: 'invalid-order',
+        },
         {
           messageId: 'invalid-order',
         },

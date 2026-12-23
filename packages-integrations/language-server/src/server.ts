@@ -50,6 +50,8 @@ let settings: ServerSettings = { ...defaultSettings }
 let contextManager: ContextManager
 let hasWatchedFilesCapability = false
 let serverInitialized = false
+let markReady: () => void
+const ready = new Promise<void>(resolve => markReady = resolve)
 let watcherDisposable: Disposable | undefined
 let watcherGeneration = 0
 let activeWatcherGeneration = 0
@@ -181,6 +183,15 @@ function getContextManager() {
   return contextManager
 }
 
+/**
+ * Wait for the settings and configs to be loaded. The editor sends some requests only once
+ * for a file that is already open on startup, so they should not be answered before that.
+ */
+async function getReadyContextManager() {
+  await ready
+  return contextManager
+}
+
 connection.onInitialize((params) => {
   hasWatchedFilesCapability = !!params.capabilities.workspace?.didChangeWatchedFiles?.dynamicRegistration
   const initializationOptions = params.initializationOptions as WorkspaceInitializationOptions | undefined
@@ -196,7 +207,7 @@ connection.onInitialize((params) => {
   // Register all LSP capabilities
   registerCompletion(connection, documents, getContextManager, getSettings)
   registerHover(connection, documents, getContextManager, getSettings)
-  registerColorProvider(connection, documents, getContextManager, getSettings)
+  registerColorProvider(connection, documents, getReadyContextManager, getSettings)
   registerReferences(connection, documents, getContextManager, getSettings)
 
   return {
@@ -219,10 +230,15 @@ connection.onInitialized(async () => {
   }
   catch {}
 
-  if (contextManager) {
-    contextManager.setFilter(settings.include, settings.exclude)
-    await contextManager.ready
-    await applyConfiguredRoots()
+  try {
+    if (contextManager) {
+      contextManager.setFilter(settings.include, settings.exclude)
+      await contextManager.ready
+      await applyConfiguredRoots()
+    }
+  }
+  finally {
+    markReady()
   }
   serverInitialized = true
   connection.console.log('✅ UnoCSS Language Server initialized')
@@ -266,6 +282,7 @@ connection.onRequest('unocss/reloadConfig', async () => {
 })
 
 connection.onRequest('unocss/getMatchedCount', async (params: { uri: string }) => {
+  const contextManager = await getReadyContextManager()
   if (!contextManager)
     return { count: 0 }
 
@@ -287,6 +304,7 @@ connection.onRequest('unocss/getMatchedCount', async (params: { uri: string }) =
 })
 
 connection.onRequest('unocss/getMatchedPositions', async (params: { uri: string }) => {
+  const contextManager = await getReadyContextManager()
   if (!contextManager)
     return { positions: [] }
 

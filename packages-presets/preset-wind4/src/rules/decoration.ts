@@ -1,6 +1,6 @@
 import type { CSSObject, CSSValueInput, Rule, RuleContext } from '@unocss/core'
 import type { Theme } from '../theme'
-import { colorResolver, globalKeywords, h, isSize } from '../utils'
+import { colorResolver, detectThemeValue, globalKeywords, h, hasParseableColor, isSize } from '../utils'
 
 const decorationStyles = [
   'solid',
@@ -80,6 +80,19 @@ function handleWidth([, b]: string[], { theme }: RuleContext<Theme>): CSSObject 
 function handleColorOrWidth(match: RegExpMatchArray, ctx: RuleContext<Theme>): CSSObject | (CSSValueInput | string)[] | undefined {
   if (isSize(match[1]))
     return handleWidth(match, ctx)
+
+  // A bracket value that is not a color (`decoration-[none]`,
+  // `decoration-[url(#g)]`) is assigned as is, like Tailwind v4, instead of
+  // being wrapped in color-mix(). See the fill/stroke handling in svg.ts.
+  const value = h.bracket.cssvar(match[1], ctx.theme)
+  if (value != null && !hasParseableColor(value, ctx.theme)) {
+    if (ctx.theme)
+      detectThemeValue(value, ctx.theme)
+    return {
+      'text-decoration-color': value,
+      '-webkit-text-decoration-color': value,
+    }
+  }
 
   const result = colorResolver('text-decoration-color', 'line')(match, ctx)
   if (result) {

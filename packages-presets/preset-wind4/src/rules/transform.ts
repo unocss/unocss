@@ -3,6 +3,8 @@ import type { Theme } from '../theme'
 import { CONTROL_NO_NEGATIVE, defineProperty, generateThemeVariable, h, makeGlobalStaticRules, numberResolver, positionMap, trackTheme, xyzArray, xyzMap } from '../utils'
 import { splitComma } from '../utils/handlers/regex'
 
+const angleUnitRE = /(?:deg|rad|grad|turn)$/i
+
 const transformValues = [
   'translate',
   'rotate',
@@ -254,7 +256,7 @@ function handleRotate([, d = '', b]: string[], { theme }: RuleContext<Theme>): C
     if (d) {
       return [
         [
-          ...transformXYZ(d, v.endsWith('deg')
+          ...transformXYZ(d, angleUnitRE.test(v)
             ? `rotate${d.toUpperCase()}(${v})`
             : v, 'rotate'),
           ['transform', transform],
@@ -279,7 +281,7 @@ function handleSkew([, d, b]: string[], { theme }: RuleContext<Theme>): CSSValue
       [
         ...ds.map(_d => [
           `--un-skew${_d}`,
-          v.endsWith('deg')
+          angleUnitRE.test(v)
             ? `skew${_d.slice(1).toUpperCase()}(${v})`
             : v,
         ]) as any,
