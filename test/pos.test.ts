@@ -756,6 +756,24 @@ describe('matched-positions with custom transformers', async () => {
     ])
   })
 
+  it('uses the position of the argument when the wrapper has the same name', async () => {
+    const code = '<div class="grid(grid) grid(m-1 grid)">'
+    const uno = await createGenerator({
+      presets: [
+        presetWind3(),
+      ],
+      transformers: [
+        compileGroups(false, /grid\(([^)]*)\)/g),
+      ],
+    })
+    // The text is the same for the wrapper and the argument, so check the offsets
+    expect(await match(uno, code)).toEqual([
+      [17, 21, 'grid'],
+      [28, 31, 'm-1'],
+      [32, 36, 'grid'],
+    ])
+  })
+
   it('works together with variant groups', async () => {
     const code = '<div class="container:(w-16) hover:(h-8 m-1) uno(p-3)">'
     expect(await matchText(code, [

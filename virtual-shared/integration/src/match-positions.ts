@@ -199,7 +199,7 @@ const ignoreTransformers = [
   '@unocss/transformer-compile-class',
 ]
 
-const wrappedTokenRE = /^(?:[^()[\]]*\()?(.+?)\)?$/
+const wrappedTokenRE = /^([^()[\]]*\()?(.+?)\)?$/
 
 /**
  * Get the unique tokens of the lines in `code` that are not in `other`.
@@ -210,23 +210,29 @@ function getChangedTokens(code: string, other: string) {
   return new Set(changedLines.join('\n').split(splitWithVariantGroupRE))
 }
 
+interface ReplacedUtility {
+  utility: string
+  /** Position of the utility in its token */
+  start: number
+}
+
 /**
  * Transformers can replace utilities with something else, for example a compiled class name,
  * so they are not matched in the generated result. Find the valid utilities that are no longer
- * in the code after a transformer, as a map from the token in the code to its utility.
+ * in the code after a transformer, as a map from the token in the code to its utility and position.
  */
 async function getReplacedUtilities(uno: UnoGenerator, before: string, after: string) {
-  const utilities = new Map<string, string>()
+  const utilities = new Map<string, ReplacedUtility>()
   const remaining = getChangedTokens(after, before)
   for (const token of getChangedTokens(before, after)) {
     if (remaining.has(token))
       continue
     // Custom syntax can leave a wrapper around the utility, like `uno(m-1` or `m-1)`
-    const unwrapped = token.match(wrappedTokenRE)?.[1]
+    const [, wrapper = '', unwrapped] = token.match(wrappedTokenRE) ?? []
     if (await uno.parseToken(token))
-      utilities.set(token, token)
+      utilities.set(token, { utility: token, start: 0 })
     else if (unwrapped && await uno.parseToken(unwrapped))
-      utilities.set(token, unwrapped)
+      utilities.set(token, { utility: unwrapped, start: wrapper.length })
   }
   return utilities
 }
@@ -243,7 +249,7 @@ export async function getMatchedPositionsFromCode(
 
   const transformers = uno.config.transformers?.filter(i => !ignoreTransformers.includes(i.name))
   const annotations: HighlightAnnotation[] = []
-  const replaced = new Map<string, string>()
+  const replaced = new Map<string, ReplacedUtility>()
   let current = code
   for (const enforce of ['pre', 'default', 'post']) {
     for (const i of transformers?.filter(i => (i.enforce ?? 'default') === enforce) || []) {
@@ -255,19 +261,19 @@ export async function getMatchedPositionsFromCode(
         annotations.push(..._annotations)
       }
       else if (current !== previous) {
-        for (const [token, utility] of await getReplacedUtilities(uno, previous, current))
-          replaced.set(token, utility)
+        for (const [token, item] of await getReplacedUtilities(uno, previous, current))
+          replaced.set(token, item)
       }
     }
   }
 
   // Wrapped utilities are only a part of their token, so they need an explicit position
-  if (Array.from(replaced).some(([token, utility]) => token !== utility)) {
+  if (Array.from(replaced).some(([token, { utility }]) => token !== utility)) {
     let offset = 0
     for (const token of code.split(splitWithVariantGroupRE)) {
-      const utility = replaced.get(token)
-      if (utility && utility !== token)
-        annotations.push({ offset: offset + token.indexOf(utility), length: utility.length, className: utility })
+      const item = replaced.get(token)
+      if (item && item.utility !== token)
+        annotations.push({ offset: offset + item.start, length: item.utility.length, className: item.utility })
       offset += token.length
     }
   }
@@ -279,7 +285,7 @@ export async function getMatchedPositionsFromCode(
   return getMatchedPositions(code, [
     ...new Set([
       ...result.matched,
-      ...replaced.values(),
+      ...Array.from(replaced.values(), i => i.utility),
     ]),
   ], annotations, {
     isPug: pug,
