@@ -1,6 +1,5 @@
 ignoreWorkspaceRootCheck: true
 catalogMode: prefer
-cleanupUnusedCatalogs: true
 minimumReleaseAge: 0
 trustPolicy: off
 
@@ -9,8 +8,11 @@ update:
     - typescript@7
 
 autoInstallPeers: true
-dedupePeers: true
 strictPeerDependencies: false
+
+lockfile:
+  format: v13
+
 shellEmulator: true
 
 packages:
@@ -56,6 +58,9 @@ allowBuilds:
   pnpm: true
   sharp: true
   simple-git-hooks: true
+
+catalog:
+  unused: prune
 
 catalogs:
   build:
