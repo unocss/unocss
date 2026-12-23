@@ -11,6 +11,9 @@ describe('preset-wind4', () => {
   it.each([
     ['skew-y-6', '--un-skew-y:skewY(6deg)'],
     ['rotate-x-45', '--un-rotate-x:rotateX(45deg)'],
+    ['rotate-x-[0.25turn]', '--un-rotate-x:rotateX(0.25turn)'],
+    ['skew-y-[0.1rad]', '--un-skew-y:skewY(0.1rad)'],
+    ['rotate-z-[100grad]', '--un-rotate-z:rotateZ(100grad)'],
     ['-skew-y-6', '--un-skew-y:skewY(-6deg)'],
     ['-skew-x-12', '--un-skew-x:skewX(-12deg)'],
     ['-skew-6', '--un-skew-x:skewX(-6deg);--un-skew-y:skewY(-6deg)'],
