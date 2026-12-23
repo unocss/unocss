@@ -198,15 +198,12 @@ function consumeQuantifier(src: string, pos: number, end: number): { nextPos: nu
     const close = src.indexOf('}', pos + 1)
     if (close !== -1 && close < end) {
       const inner = src.slice(pos + 1, close)
-      const comma = inner.indexOf(',')
-      const minStr = comma === -1
-        ? inner
-        : inner.slice(0, comma)
-      if (/^\d+$/.test(minStr)) {
+      // Without the `u` flag, a brace that does not form a valid quantifier is literal text
+      if (/^\d+(?:,\d*)?$/.test(inner)) {
         let nextPos = close + 1
         if (nextPos < end && src.charCodeAt(nextPos) === 63)
           nextPos++
-        return { nextPos, optional: Number(minStr) === 0 }
+        return { nextPos, optional: Number.parseInt(inner, 10) === 0 }
       }
     }
   }
@@ -384,8 +381,9 @@ function extractStartChars(matcher: RegExp): Set<number> | null {
     : null
 }
 
+// Call this only after `extractStartChars` returns a result, which proves that `canAnalyze` is true
 function extractLiteralPrefix(matcher: RegExp): string | undefined {
-  if (matcher.ignoreCase || !canAnalyze(matcher))
+  if (matcher.ignoreCase)
     return undefined
   const src = matcher.source
   if (src.charCodeAt(0) !== 94) // ^
@@ -604,7 +602,8 @@ export function createShortcutDispatch(shortcuts: readonly any[]): CompiledShort
 }
 
 function tryFastLiteralStart(matcher: RegExp): { charCode: number, prefix?: string } | null {
-  if (matcher.ignoreCase || !canAnalyze(matcher))
+  // The start is plain ASCII, so the `u` and `v` flags do not change how it is read
+  if (matcher.ignoreCase || matcher.global || matcher.multiline || matcher.sticky)
     return null
   const src = matcher.source
   const len = src.length

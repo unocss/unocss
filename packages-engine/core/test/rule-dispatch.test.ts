@@ -23,6 +23,9 @@ describe('dynamic matcher dispatch', () => {
     },
     { name: 'zero-counted group', source: '^(a|b-c){0}z$', token: 'z' },
     { name: 'brace that is not a quantifier', source: '^x{,5}y$', token: 'x{,5}y' },
+    { name: 'literal brace before a class', source: '^m{1,[^},]+}$', token: 'm{1,auto}' },
+    { name: 'literal brace after a class', source: '^[a-z]{1,[^};]+}$', token: 'x{1,abc}' },
+    { name: 'literal brace before a group', source: '^[a-z]{1,(foo}bar|qux)baz$', token: 'x{1,quxbaz' },
     { name: 'optional group with a dash', source: String.raw`^[wh](?:-(\$.+))?$`, token: 'w' },
     { name: 'alternative with a dash and variable', source: String.raw`^[wh](?:-(\$.+)|\d+)$`, token: 'w1' },
     { name: 'hexadecimal escape', source: String.raw`^[a-z]\x41+$`, token: 'qA' },
@@ -47,6 +50,18 @@ describe('dynamic matcher dispatch', () => {
       source: '^x😀?$',
       flags: 'u',
       token: 'x',
+    },
+    {
+      name: 'optional astral character after a literal prefix',
+      source: '^ab😀?$',
+      flags: 'u',
+      token: 'ab',
+    },
+    {
+      name: 'nested class set after a literal prefix',
+      source: String.raw`^ab[[c\|]--[c]]$`,
+      flags: 'v',
+      token: 'ab|',
     },
     {
       name: 'multiline anchor',
