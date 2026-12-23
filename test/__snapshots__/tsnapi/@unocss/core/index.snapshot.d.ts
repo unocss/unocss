@@ -540,6 +540,7 @@ declare class UnoGeneratorInternal<Theme extends object = object> {
   getParentOrder(_: string): number | undefined;
   getActivatedRules(): ReadonlySet<Rule<Theme>>;
   getCachedTokens(_: string): string[];
+  peekToken(_: string): readonly StringifiedUtil<Theme>[] | null | undefined;
   getCachedAliases(_: string): string[] | undefined;
   blockTokens(_: Iterable<string>): void;
   invalidateToken(_: string): void;

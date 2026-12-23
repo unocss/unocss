@@ -1,4 +1,5 @@
 import type { ResolvedConfig, SourceCodeTransformerEnforce, UserConfig } from '@unocss/core'
+import type { FileMatcher } from './file-matcher'
 import type { CliOptions, FileEntryItem, ResolvedCliOptions } from './types'
 import { existsSync, promises as fs } from 'node:fs'
 import process from 'node:process'
@@ -11,10 +12,11 @@ import { glob } from 'tinyglobby'
 import { SKIP_COMMENT_RE } from '#integration/constants'
 import { createContext } from '#integration/context'
 import { applyTransformers } from '#integration/transformers'
-import { hash, stripExtractIgnored } from '#integration/utils'
+import { hash } from '#integration/utils'
 import { version } from '../package.json'
 import { debugDetailsTable } from './debug'
 import { handleError, PrettyError } from './errors'
+import { createFileMatcher } from './file-matcher'
 import { getWatcher } from './watcher'
 
 function createCliLogger(options: Pick<CliOptions, 'stdout'>) {
@@ -154,6 +156,7 @@ export async function build(_options: CliOptions) {
   const options = await resolveOptions(_options, configResult.config)
   const logger = createCliLogger(options)
   options.ctx = configResult.ctx
+  const matcher = createFileMatcher(options.ctx, !!options.watch)
 
   if (options.stdout && options.outFile) {
     logger.fatal(`Cannot use --stdout and --out-file at the same time`)
@@ -194,7 +197,7 @@ export async function build(_options: CliOptions) {
   async function generate(options: ResolvedCliOptions) {
     return Promise.all(
       Array.from(fileCache.entries()).map(([outFile, entries]) =>
-        generateSingle(options, outFile, entries),
+        generateSingle(options, outFile, entries, matcher),
       ),
     )
   }
@@ -246,6 +249,7 @@ export async function build(_options: CliOptions) {
         }
         else if (type === 'unlink') {
           logger.log(`${green(type)} ${dim(file)}`)
+          matcher.delete(absolutePath)
           for (const [, files] of fileCache.entries()) {
             const index = files.findIndex(f => f.id === absolutePath)
             if (index !== -1) {
@@ -302,7 +306,7 @@ async function transformFiles(
   return postTrans
 }
 
-async function generateSingle(options: ResolvedCliOptions, outFile: string, files: FileEntryItem[]) {
+async function generateSingle(options: ResolvedCliOptions, outFile: string, files: FileEntryItem[], matcher: FileMatcher) {
   const start = performance.now()
   const { ctx } = options
   const transformedFiles = await transformFiles(ctx, files)
@@ -324,14 +328,7 @@ async function generateSingle(options: ResolvedCliOptions, outFile: string, file
       )
     }
     else {
-      (await ctx.uno.generate(
-        stripExtractIgnored(input, file.id),
-        {
-          preflights: false,
-          minify: true,
-          id: file.id,
-        },
-      )).matched.forEach(i => tokens.add(i))
+      (await matcher.match(file.id, input)).forEach(i => tokens.add(i))
     }
 
     if (file.rewrite && file.transformedCode) {
