@@ -671,26 +671,6 @@ function tryFastLiteralStart(matcher: RegExp): { charCode: number, prefix?: stri
   return { charCode: c1, prefix }
 }
 
-/**
- * Text that a token must contain to match a rule with `meta.prefix`.
- *
- * The result does not depend on the prefix, because users can edit `meta.prefix` in place
- * after the dispatch is created.
- */
-function extractPrefixedRuleLiteral(matcher: RegExp): string | undefined {
-  // A custom `exec` or `Symbol.match` can accept text that the source does not describe.
-  if (
-    matcher.exec !== RegExp.prototype.exec
-    || matcher[Symbol.match] !== RegExp.prototype[Symbol.match]
-  ) {
-    return undefined
-  }
-  const start = tryFastLiteralStart(matcher)
-  return start
-    ? start.prefix ?? String.fromCharCode(start.charCode)
-    : undefined
-}
-
 const EMPTY_BUCKETS: (CompiledDynamicRule<any>[] | undefined)[] = []
 const EMPTY_WILDCARD: CompiledDynamicRule<any>[] = []
 
@@ -706,12 +686,7 @@ export function createDynamicRuleDispatch<Theme extends object>(
       const rule = rules[i]
       const [matcher, , meta] = rule
       if (meta?.prefix) {
-        smallRules[i] = {
-          rule,
-          charCode: -1,
-          requiredSub: extractPrefixedRuleLiteral(matcher),
-          requiresDash: false,
-        }
+        smallRules[i] = { rule, charCode: -1, requiresDash: false }
         continue
       }
       const fast = tryFastLiteralStart(matcher)
@@ -771,18 +746,15 @@ export function createDynamicRuleDispatch<Theme extends object>(
     const rule = rules[i]
     const [matcher, , meta] = rule
     if (meta?.prefix) {
-      const requiredSub = extractPrefixedRuleLiteral(matcher)
-      const requiresDash = requiredSub?.includes('-') ?? false
-      const compiled: CompiledDynamicRule<Theme> = { rule, requiredSub }
+      const compiled: CompiledDynamicRule<Theme> = { rule }
       indexed[i] = {
         compiled,
         singleChar: -1,
         chars: null,
-        requiresDash,
+        requiresDash: false,
       }
       wildcard.push(compiled)
-      if (!requiresDash)
-        noDashWildcard.push(compiled)
+      noDashWildcard.push(compiled)
       continue
     }
 

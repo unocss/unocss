@@ -77,6 +77,34 @@ describe.each([
     expect(await matches('gap-3')).toBe(true)
   })
 
+  it('checks each rule when rules have different prefixes', async () => {
+    const shared = ['s-', 't-']
+    const rule = (name: string, prefix?: string | string[]): DynamicRule => [
+      new RegExp(`^${name}-(\\d+)$`),
+      ([, d]) => ({ order: d }),
+      { prefix },
+    ]
+    const edited = rule('b', ['u-'])
+    const { matches } = await setup(
+      rule('a', 'u-'),
+      edited,
+      rule('c', shared),
+      rule('d', shared),
+    )
+    expect(await matches('u-a-1')).toBe(true)
+    expect(await matches('u-b-1')).toBe(true)
+    expect(await matches('t-c-1')).toBe(true)
+    expect(await matches('s-d-1')).toBe(true)
+    expect(await matches('v-b-1')).toBe(false)
+
+    edited[2]!.prefix = 'v-'
+    expect(await matches('v-b-2')).toBe(true)
+    expect(await matches('u-b-2')).toBe(false)
+
+    edited[2]!.prefix = undefined
+    expect(await matches('b-3')).toBe(true)
+  })
+
   it.each([
     ['alternation in a group', /^(?:z|zi)\d{1,3}$/, 'zi12'],
     ['top-level alternation', /^foo-\d$|^bar$/, 'bar'],
@@ -94,6 +122,65 @@ describe.each([
       { prefix: 'u-' },
     ])
     expect(await matches(`u-${body}`)).toBe(true)
+  })
+
+  describe('matcher edits after the first lookup', () => {
+    async function setupEdit(prefix = 'u-') {
+      const matcher = /^gap-(\d+)$/
+      const rule: DynamicRule = [
+        matcher,
+        ([, d]) => ({ gap: d }),
+        { prefix },
+      ]
+      const { uno, matches } = await setup(rule)
+      expect(await matches(`${prefix}gap-1`)).toBe(true)
+      return { matcher, rule, uno, matches }
+    }
+
+    it('follows a new source from compile', async () => {
+      const { matcher, uno, matches } = await setupEdit()
+      matcher.compile('^bar-(\\d+)$')
+      expect(await matches('u-bar-2')).toBe(true)
+      expect(await matches('u-gap-2')).toBe(false)
+      expect(await matches('bar-2')).toBe(false)
+      const { css } = await uno.generate('u-bar-3', { preflights: false })
+      expect(css).toContain('.u-bar-3{gap:3;}')
+    })
+
+    it('follows a new source that matches tokens without a dash', async () => {
+      const { matcher, matches } = await setupEdit('u:')
+      matcher.compile('^bar(\\d+)$')
+      expect(await matches('u:bar2')).toBe(true)
+    })
+
+    it('follows a replaced matcher', async () => {
+      const { rule, matches } = await setupEdit()
+      rule[0] = /^bar-(\d+)$/
+      expect(await matches('u-bar-2')).toBe(true)
+      expect(await matches('u-gap-2')).toBe(false)
+    })
+
+    it('follows an added ignoreCase flag', async () => {
+      const { matcher, matches } = await setupEdit()
+      matcher.compile(matcher.source, 'i')
+      expect(await matches('u-GAP-2')).toBe(true)
+    })
+
+    // A sticky match moves `lastIndex`. The next failed match sets it back to 0,
+    // so the matcher must also run on tokens that it rejects.
+    it('follows an added sticky flag', async () => {
+      const { matcher, matches } = await setupEdit()
+      matcher.compile(matcher.source, 'y')
+      expect(await matches('u-gap-2')).toBe(true)
+      expect(await matches('u-other-1')).toBe(false)
+      expect(await matches('u-gap-3')).toBe(true)
+    })
+
+    it('follows an exec override', async () => {
+      const { matcher, matches } = await setupEdit()
+      matcher.exec = input => RegExp.prototype.exec.call(matcher, input.replace(/^spacing-/, 'gap-'))
+      expect(await matches('u-spacing-2')).toBe(true)
+    })
   })
 
   it('respects a RegExp subclass that overrides exec', async () => {
