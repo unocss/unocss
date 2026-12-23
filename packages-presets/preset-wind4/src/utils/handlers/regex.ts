@@ -14,6 +14,8 @@ export const unitOnlyMap: Record<string, number> = {
   lvw: 100,
 }
 export const bracketTypeRe = /^\[(color|image|length|size|width|position|quoted|string|number|family):/i
+// `[length:3px]` and its Tailwind v4 shorthand `(length:--foo)`
+export const sizeTypeHintRE = /^[[(](?:length|size|width):/i
 export const splitComma = /,(?![^()]*\))/g
 export const remRE = /(-?[.\d]+)rem/g
 // After an operand, `---name` is a subtraction followed by `--name`, as in
