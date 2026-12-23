@@ -6,7 +6,7 @@ import { createGenerator } from '@unocss/core'
 import { presetAttributify } from '@unocss/preset-attributify'
 import { presetWind3 } from '@unocss/preset-wind3'
 import { presetWind4 } from '@unocss/preset-wind4'
-import { expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { CompletionItemKind } from 'vscode-languageserver'
 import { TextDocument } from 'vscode-languageserver-textdocument'
 import { registerCompletion, resetAutoCompleteCache } from '../src/capabilities/completion'
@@ -50,6 +50,7 @@ async function setup(config: UserConfig<any>, autocompleteMaxItems = defaultSett
   }
 
   return {
+    uno,
     generate,
     complete,
     probeColor: async () => (await complete('probe')).find(item => item.label === 'probe')?.documentation,
@@ -58,6 +59,32 @@ async function setup(config: UserConfig<any>, autocompleteMaxItems = defaultSett
       resetAutoCompleteCache(ctx)
     },
   }
+}
+
+/** The rule reads `color` on each parse. Without a color, `probe` is suggested but does not match. */
+async function setupProbe(initial: string | undefined, selector = 'probe') {
+  const state = {
+    color: initial,
+    ready: Promise.resolve(),
+  }
+  const context = await setup({
+    presets: [
+      { name: '@unocss/preset-attributify' },
+    ],
+    rules: [
+      [
+        /^(?:probe|\[probe=""\])$/,
+        async ([matched]) => {
+          await state.ready
+          return matched === selector && state.color
+            ? { color: state.color }
+            : undefined
+        },
+        { autocomplete: 'probe' },
+      ],
+    ],
+  })
+  return { ...context, state }
 }
 
 it.each<[string, () => UserConfig<any>]>([
@@ -259,4 +286,98 @@ it('generates an old suggestion again after many newer suggestions', async () =>
   generate.mockClear()
   expect(await probeColor()).toBe('#ff0000')
   expect(generate).toHaveBeenCalledOnce()
+})
+
+it('returns colors when outputToCssLayers is null', async () => {
+  const { probeColor } = await setup({
+    rules: [
+      [
+        'probe',
+        { color: '#ff0000' },
+      ],
+    ],
+    // A config file without type checks can contain `null`.
+    outputToCssLayers: null as any,
+  })
+
+  expect(await probeColor()).toBe('#ff0000')
+})
+
+describe.each([
+  'probe',
+  '[probe=""]',
+])('after the generator drops the result of %s', (selector) => {
+  describe.each<[string, string | undefined, string | undefined]>([
+    ['another color', '#ff0000', '#0000ff'],
+    ['no match', '#ff0000', undefined],
+    ['a match after a miss', undefined, '#0000ff'],
+  ])('%s', (_, before, after) => {
+    it.each([
+      ['before CSS is generated again', false],
+      ['after CSS is generated again', true],
+    ])('uses the current color %s', async (_, regenerate) => {
+      const { generate, probeColor, state, uno } = await setupProbe(before, selector)
+      expect(await probeColor()).toBe(before)
+
+      state.color = after
+      uno.invalidateToken(selector)
+      if (regenerate)
+        await uno.generate(new Set([selector]), { preflights: false })
+      expect(await probeColor()).toBe(after)
+
+      generate.mockClear()
+      expect(await probeColor()).toBe(after)
+      expect(generate).not.toHaveBeenCalled()
+    })
+  })
+
+  it('uses the current color after all token results are cleared', async () => {
+    const { probeColor, state, uno } = await setupProbe('#ff0000', selector)
+    expect(await probeColor()).toBe('#ff0000')
+
+    state.color = '#0000ff'
+    uno.resetTokenProcessing()
+    expect(await probeColor()).toBe('#0000ff')
+  })
+
+  it('uses the current color after requests that ran during an async rule', async () => {
+    const { probeColor, state, uno } = await setupProbe('#ff0000', selector)
+    expect(await probeColor()).toBe('#ff0000')
+
+    const gate = Promise.withResolvers<void>()
+    state.color = '#0000ff'
+    state.ready = gate.promise
+    uno.invalidateToken(selector)
+    const pending = [
+      probeColor(),
+      probeColor(),
+    ]
+    gate.resolve()
+
+    expect(await Promise.all(pending)).toEqual(['#0000ff', '#0000ff'])
+    expect(await probeColor()).toBe('#0000ff')
+  })
+})
+
+it('does not reuse a color from a request that started before the config changed', async () => {
+  const { probeColor, reload, state, uno } = await setupProbe('#ff0000')
+  await probeColor()
+  const gate = Promise.withResolvers<void>()
+  state.ready = gate.promise
+  uno.invalidateToken('probe')
+  const pending = probeColor()
+
+  await reload({
+    rules: [
+      [
+        'probe',
+        { color: '#0000ff' },
+      ],
+    ],
+  })
+  expect(await probeColor()).toBe('#0000ff')
+  gate.resolve()
+
+  await pending
+  expect(await probeColor()).toBe('#0000ff')
 })
