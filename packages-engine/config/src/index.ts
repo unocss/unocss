@@ -11,15 +11,18 @@ export type { LoadConfigResult, LoadConfigSource }
 
 export async function loadConfig<U extends UserConfig>(
   cwd = process.cwd(),
-  configOrPath: string | U = cwd,
+  configOrPath?: string | U,
   extraConfigSources: LoadConfigSource[] = [],
   defaults: UserConfigDefaults = {},
 ): Promise<LoadConfigResult<U>> {
   let inlineConfig = {} as U
-  let hasUserCustomConfig = false
+  // Only a location the caller named can be reported as missing. Without one,
+  // the config is discovered from `cwd`, which an integration may replace with
+  // its real root later (#5505).
+  const hasExplicitConfigPath = typeof configOrPath === 'string'
+  configOrPath ??= cwd
 
   if (typeof configOrPath !== 'string') {
-    hasUserCustomConfig = true
     inlineConfig = configOrPath
     if (inlineConfig.configFile === false) {
       return {
@@ -67,7 +70,7 @@ export async function loadConfig<U extends UserConfig>(
 
   const result = await loader.load()
 
-  if (!hasUserCustomConfig && !isFile && !result.config) {
+  if (hasExplicitConfigPath && !isFile && !result.config) {
     consola.error(`[@unocss/config] Config file not found in ${cyan(configOrPath)} - loading default config.`)
   }
 
@@ -94,7 +97,7 @@ export function createRecoveryConfigLoader<U extends UserConfig>() {
   let lastResolved: LoadConfigResult<U> | undefined
   return async (
     cwd = process.cwd(),
-    configOrPath: string | U = cwd,
+    configOrPath?: string | U,
     extraConfigSources: LoadConfigSource[] = [],
     defaults: UserConfigDefaults = {},
   ) => {
