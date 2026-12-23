@@ -66,8 +66,10 @@ export function VueScopedPlugin(ctx: UnocssPluginContext): Plugin {
 
   function resolveGlobalLayers() {
     const { preflights } = ctx.uno.config
-    return sortLayerNames([...new Set((preflights ?? [])
-      .map(p => p.layer ?? LAYER_PREFLIGHTS))])
+    return sortLayerNames([
+      ...new Set((preflights ?? [])
+        .map(p => p.layer ?? LAYER_PREFLIGHTS)),
+    ])
   }
 
   // Declare the full layer order up front. Each generated SFC otherwise emits
@@ -83,7 +85,9 @@ export function VueScopedPlugin(ctx: UnocssPluginContext): Plugin {
         const alias = typeof outputToCssLayers === 'object'
           ? outputToCssLayers.cssLayerName?.(layer)
           : layer
-        return alias === null ? null : alias ?? layer
+        return alias === null
+          ? null
+          : alias ?? layer
       })
       .filter((layer): layer is string => !!layer)
     return aliases.length
@@ -98,12 +102,20 @@ export function VueScopedPlugin(ctx: UnocssPluginContext): Plugin {
 
     await ctx.flushTasks()
     const { getLayers } = await ctx.uno.generate(ctx.tokens)
-    return [layerOrder, getLayers(globalLayers)].filter(Boolean).join('\n')
+    return [
+      layerOrder,
+      getLayers(globalLayers),
+    ].filter(Boolean).join('\n')
   }
 
   function sendDevUpdate(server: ViteDevServer, module: ModuleNode) {
     const timestamp = Date.now()
-    const paths = [...new Set([module.url, toViteClientPath(module.url)])]
+    const paths = [
+      ...new Set([
+        module.url,
+        toViteClientPath(module.url),
+      ]),
+    ]
     server.ws.send({
       type: 'update',
       updates: paths.map(path => ({
@@ -215,7 +227,10 @@ export function VueScopedPlugin(ctx: UnocssPluginContext): Plugin {
       // served as shared, unscoped CSS modules instead (#4825).
       globalLayers = resolveGlobalLayers()
 
-      const bases = [viteConfig.root, process.cwd()]
+      const bases = [
+        viteConfig.root,
+        process.cwd(),
+      ]
       filter = config.content?.pipeline === false
         ? () => false
         : createPipelineFilter(
@@ -239,12 +254,14 @@ export function VueScopedPlugin(ctx: UnocssPluginContext): Plugin {
         if (isServe) {
           if (!globalLayers.length && !resolveLayerOrder())
             return
-          return [{
-            tag: 'script',
-            attrs: { type: 'module' },
-            children: `import ${JSON.stringify(DEV_GLOBAL_STYLES_ID)};`,
-            injectTo: 'head',
-          }]
+          return [
+            {
+              tag: 'script',
+              attrs: { type: 'module' },
+              children: `import ${JSON.stringify(DEV_GLOBAL_STYLES_ID)};`,
+              injectTo: 'head',
+            },
+          ]
         }
 
         const imports = [
@@ -253,14 +270,16 @@ export function VueScopedPlugin(ctx: UnocssPluginContext): Plugin {
         ].filter(Boolean)
         if (!imports.length)
           return
-        return [{
-          tag: 'script',
-          attrs: { type: 'module' },
-          children: imports
-            .map(id => `import ${id};`)
-            .join(''),
-          injectTo: 'head',
-        }]
+        return [
+          {
+            tag: 'script',
+            attrs: { type: 'module' },
+            children: imports
+              .map(id => `import ${id};`)
+              .join(''),
+            injectTo: 'head',
+          },
+        ]
       },
     },
     resolveId(id) {

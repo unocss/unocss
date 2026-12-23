@@ -37,7 +37,10 @@ function getSizeValue(theme: Theme, hw: string, prop: string) {
         v = 'stretch'
         break
       case 'screen':
-        v = hw === 'w' ? '100vw' : '100vh'
+        // inline-size runs along the horizontal axis, like width
+        v = hw === 'w' || hw === 'inline'
+          ? '100vw'
+          : '100vh'
         break
     }
   }
@@ -51,35 +54,60 @@ function getSizeValue(theme: Theme, hw: string, prop: string) {
 }
 
 export const sizes: Rule<Theme>[] = [
-  [/^size-(min-|max-)?(.+)$/, ([, m, s], { theme }) => ({
-    [getPropName(m, 'w')]: getSizeValue(theme, 'w', s),
-    [getPropName(m, 'h')]: getSizeValue(theme, 'h', s),
-  })],
-  [/^(?:size-)?(min-|max-)?([wh])-?(.+)$/, ([, m, w, s], { theme }) => ({ [getPropName(m, w)]: getSizeValue(theme, w, s) })],
-  [/^(?:size-)?(min-|max-)?(block|inline)-(.+)$/, ([, m, w, s], { theme }) => ({ [getPropName(m, w)]: getSizeValue(theme, w, s) }), {
-    autocomplete: [
-      '(w|h)-<num>',
-      '(w|h)-(full|screen|fit|max|min)',
-      '(max|min)-(w|h)-<num>',
-      '(max|min)-(w|h)-(full|screen|fit|max|min)',
-      '(block|inline)-<num>',
-      '(block|inline)-(full|screen|fit|max|min)',
-      '(max|min)-(w|h|block|inline)',
-      '(max|min)-(w|h|block|inline)-<num>',
-      '(max|min)-(w|h|block|inline)-(full|screen|fit|max|min)',
-    ],
-  }],
-  [/^(?:size-)?(min-|max-)?(h)-screen-(.+)$/, ([, m, h, p], context) => ({ [getPropName(m, h)]: handleBreakpoint(context, p, 'verticalBreakpoint') })],
-  [/^(?:size-)?(min-|max-)?(w)-screen-(.+)$/, ([, m, w, p], context) => ({ [getPropName(m, w)]: handleBreakpoint(context, p) }), {
-    autocomplete: [
-      '(w|h)-screen',
-      '(min|max)-(w|h)-screen',
-      'h-screen-$breakpoint',
-      '(min|max)-h-screen-$breakpoint',
-      'w-screen-$breakpoint',
-      '(min|max)-w-screen-$breakpoint',
-    ],
-  }],
+  [
+    /^size-(min-|max-)?(.+)$/,
+    ([, m, s], { theme }) => ({
+      [getPropName(m, 'w')]: getSizeValue(theme, 'w', s),
+      [getPropName(m, 'h')]: getSizeValue(theme, 'h', s),
+    }),
+  ],
+  [
+    /^(?:size-)?(min-|max-)?([wh])-?(.+)$/,
+    ([, m, w, s], { theme }) => ({
+      [getPropName(m, w)]: getSizeValue(theme, w, s),
+    }),
+  ],
+  [
+    /^(?:size-)?(min-|max-)?(block|inline)-(.+)$/,
+    ([, m, w, s], { theme }) => ({
+      [getPropName(m, w)]: getSizeValue(theme, w, s),
+    }),
+    {
+      autocomplete: [
+        '(w|h)-<num>',
+        '(w|h)-(full|screen|fit|max|min)',
+        '(max|min)-(w|h)-<num>',
+        '(max|min)-(w|h)-(full|screen|fit|max|min)',
+        '(block|inline)-<num>',
+        '(block|inline)-(full|screen|fit|max|min)',
+        '(max|min)-(w|h|block|inline)',
+        '(max|min)-(w|h|block|inline)-<num>',
+        '(max|min)-(w|h|block|inline)-(full|screen|fit|max|min)',
+      ],
+    },
+  ],
+  [
+    /^(?:size-)?(min-|max-)?(h)-screen-(.+)$/,
+    ([, m, h, p], context) => ({
+      [getPropName(m, h)]: handleBreakpoint(context, p, 'verticalBreakpoint'),
+    }),
+  ],
+  [
+    /^(?:size-)?(min-|max-)?(w)-screen-(.+)$/,
+    ([, m, w, p], context) => ({
+      [getPropName(m, w)]: handleBreakpoint(context, p),
+    }),
+    {
+      autocomplete: [
+        '(w|h)-screen',
+        '(min|max)-(w|h)-screen',
+        'h-screen-$breakpoint',
+        '(min|max)-h-screen-$breakpoint',
+        'w-screen-$breakpoint',
+        '(min|max)-w-screen-$breakpoint',
+      ],
+    },
+  ],
 ]
 
 function handleBreakpoint(context: Readonly<RuleContext<Theme>>, point: string, key: 'breakpoint' | 'verticalBreakpoint' = 'breakpoint') {
@@ -101,5 +129,13 @@ function getAspectRatio(prop: string, theme?: Theme) {
 }
 
 export const aspectRatio: Rule<Theme>[] = [
-  [/^(?:size-)?aspect-(?:ratio-)?(.+)$/, ([, d]: string[], { theme }) => ({ 'aspect-ratio': getAspectRatio(d, theme) }), { autocomplete: ['aspect-(square|video|ratio)', 'aspect-ratio-(square|video)'] }],
+  [
+    /^(?:size-)?aspect-(?:ratio-)?(.+)$/,
+    ([, d]: string[], { theme }) => ({
+      'aspect-ratio': getAspectRatio(d, theme),
+    }),
+    {
+      autocomplete: ['aspect-(square|video|ratio)', 'aspect-ratio-(square|video)'],
+    },
+  ],
 ]

@@ -8,4 +8,4 @@ Please refer to the [documentation](https://unocss.dev/guide/style-reset)
 
 ## License
 
-[License](./LICENSE)
+[License](./LICENSE.md)

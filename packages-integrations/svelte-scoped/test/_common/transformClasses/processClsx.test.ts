@@ -22,7 +22,9 @@ describe(processClsx, () => {
       end: 3,
       type: 'clsxObject',
     }
-    expect((await processClsx(shortcut, {}, unoMock, 'Foo.svelte'))!.rulesToGenerate).toEqual({ 'uno-jryqbp': [shortcutName] })
+    expect((await processClsx(shortcut, {}, unoMock, 'Foo.svelte'))!.rulesToGenerate).toEqual({
+      'uno-jryqbp': [shortcutName],
+    })
   })
 
   it('handles rule', async () => {

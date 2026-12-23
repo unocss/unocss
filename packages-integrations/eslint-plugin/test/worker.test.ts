@@ -38,7 +38,11 @@ throw new Error('load failed')
     try {
       const pending = expect(runAsync(configPath, 'attributify-prefix')).rejects.toThrow('load failed')
       await vi.waitFor(() => expect(globals.__unoEslintStarted).toBe(true))
-      setGenerator(await createGenerator({ presets: [presetAttributify({ prefix: 'set-' })] }), configPath)
+      setGenerator(await createGenerator({
+        presets: [
+          presetAttributify({ prefix: 'set-' }),
+        ],
+      }), configPath)
       release()
       await pending
 
@@ -62,7 +66,9 @@ throw new Error('load failed')
       presets: [
         async () => ({
           name: 'nested',
-          presets: [presetAttributify({ prefix })],
+          presets: [
+            presetAttributify({ prefix }),
+          ],
         }),
       ],
     })
@@ -78,7 +84,10 @@ throw new Error('load failed')
       ],
       blocklist: [
         'block',
-        [/^text-/, { message: 'foo' }],
+        [
+          /^text-/,
+          { message: 'foo' },
+        ],
         i => i.includes('green'),
       ],
     })
@@ -87,7 +96,10 @@ throw new Error('load failed')
     expect(rs).toEqual([
       ['block', undefined],
       ['bg-green-500', undefined],
-      ['text-red-500', { message: 'foo' }],
+      [
+        'text-red-500',
+        { message: 'foo' },
+      ],
       ['!block', undefined],
     ])
   })

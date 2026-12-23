@@ -28,9 +28,15 @@ export function createPipelineFilter(
   exclude: FilterPattern,
   bases: string[],
 ): (id: unknown) => boolean {
-  const uniqueBases = [...new Set(bases)]
-  const includeFilters = isEmptyFilter(include) ? [] : uniqueBases.map(base => createFilter(include, [], { resolve: base }))
-  const excludeFilters = isEmptyFilter(exclude) ? [] : uniqueBases.map(base => createFilter(exclude, [], { resolve: base }))
+  const uniqueBases = [
+    ...new Set(bases),
+  ]
+  const includeFilters = isEmptyFilter(include)
+    ? []
+    : uniqueBases.map(base => createFilter(include, [], { resolve: base }))
+  const excludeFilters = isEmptyFilter(exclude)
+    ? []
+    : uniqueBases.map(base => createFilter(exclude, [], { resolve: base }))
 
   return (id: unknown) => {
     // Virtual module ids never match, even when no pattern was given.
@@ -59,7 +65,10 @@ export function createContext<Config extends UserConfig<any> = UserConfig<any>>(
   let rollupFilter = createPipelineFilter(
     defaultPipelineInclude,
     defaultPipelineExclude,
-    [root, process.cwd()],
+    [
+      root,
+      process.cwd(),
+    ],
   )
 
   const invalidations: Array<() => void> = []
@@ -98,7 +107,10 @@ export function createContext<Config extends UserConfig<any> = UserConfig<any>>(
       : createPipelineFilter(
           rawConfig.content?.pipeline?.include || defaultPipelineInclude,
           rawConfig.content?.pipeline?.exclude || defaultPipelineExclude,
-          [root, process.cwd()],
+          [
+            root,
+            process.cwd(),
+          ],
         )
     tokens.clear()
     await Promise.all(modules.map((code, id) => uno.applyExtractors(stripExtractIgnored(code, id), id, tokens)))

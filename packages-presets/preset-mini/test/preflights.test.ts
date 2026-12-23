@@ -34,7 +34,9 @@ describe('on demand generate preflights', () => {
           'custom-rule',
           { blur: 'var(--un-shadow)' },
           // depend on `--shadow` from presetMini
-          { custom: { preflightKeys: '--un-shadow' } },
+          {
+            custom: { preflightKeys: '--un-shadow' },
+          },
         ],
       ],
     })

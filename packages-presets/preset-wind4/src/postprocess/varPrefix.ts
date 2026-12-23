@@ -13,5 +13,7 @@ export function varPrefix({ variablePrefix: prefix }: PresetWind4Options): Postp
     })
   }
 
-  return prefix !== 'un-' ? [processor] : []
+  return prefix !== 'un-'
+    ? [processor]
+    : []
 }

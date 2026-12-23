@@ -5,8 +5,14 @@ import { describe, expect, it } from 'vitest'
 it('basic variants', async () => {
   const uno = await createGenerator({
     rules: [
-      ['text-red', { color: 'red' }],
-      ['text-green', { color: 'green' }],
+      [
+        'text-red',
+        { color: 'red' },
+      ],
+      [
+        'text-green',
+        { color: 'green' },
+      ],
     ],
     variants: [
       {
@@ -33,8 +39,14 @@ it('basic variants', async () => {
 it('variants with multiple returns', async () => {
   const uno = await createGenerator({
     rules: [
-      ['text-red', { color: 'red' }],
-      ['text-green', { color: 'green' }],
+      [
+        'text-red',
+        { color: 'red' },
+      ],
+      [
+        'text-green',
+        { color: 'green' },
+      ],
     ],
     variants: [
       {
@@ -67,8 +79,14 @@ it('variants with multiple returns', async () => {
 it('variants with multiple returns with selector modifier', async () => {
   const uno = await createGenerator({
     rules: [
-      ['text-red', { color: 'red' }],
-      ['text-green', { color: 'green' }],
+      [
+        'text-red',
+        { color: 'red' },
+      ],
+      [
+        'text-green',
+        { color: 'green' },
+      ],
     ],
     variants: [
       {
@@ -113,8 +131,14 @@ it('variants with multiple returns with selector modifier', async () => {
 it('variants with multiple returns with partial match', async () => {
   const uno = await createGenerator({
     rules: [
-      ['text-red', { color: 'red' }],
-      ['text-green', { color: 'green' }],
+      [
+        'text-red',
+        { color: 'red' },
+      ],
+      [
+        'text-green',
+        { color: 'green' },
+      ],
     ],
     variants: [
       {
@@ -166,7 +190,10 @@ it('distributes variants across comma-separated selector lists', async () => {
     createGenerator({
       variantApplyOrder,
       rules: [
-        ['text-red', { color: 'red' }],
+        [
+          'text-red',
+          { color: 'red' },
+        ],
       ],
       variants: [
         {
@@ -355,7 +382,9 @@ describe('variant-dispatch with custom separators', () => {
       },
       {
         name: 'foo-bar',
-        matchHint: { includesAny: ['foo-', 'bar-'] },
+        matchHint: {
+          includesAny: ['foo-', 'bar-'],
+        },
         match: (matcher) => {
           if (matcher.startsWith('foo-') || matcher.startsWith('bar-')) {
             return {
@@ -391,7 +420,10 @@ describe('variant-dispatch with custom separators', () => {
     const uno = await createGenerator({
       mergeSelectors: false,
       rules: [
-        ['text-red', { color: 'red' }],
+        [
+          'text-red',
+          { color: 'red' },
+        ],
       ],
       separators: ['__'],
       variants: createDispatchVariants(),
@@ -420,8 +452,14 @@ describe('variant-dispatch with custom separators', () => {
     const uno = await createGenerator({
       mergeSelectors: false,
       rules: [
-        ['text-red', { color: 'red' }],
-        ['text-green', { color: 'green' }],
+        [
+          'text-red',
+          { color: 'red' },
+        ],
+        [
+          'text-green',
+          { color: 'green' },
+        ],
       ],
       separators: [':'],
       variants: createDispatchVariants(),
@@ -453,14 +491,22 @@ describe('variant-dispatch with custom separators', () => {
         matchHint: { prefix: 'sep', requiresSeparator: true },
         match: (matcher) => {
           sepCalled++
-          if (matcher.startsWith('sep:'))
-            return { matcher: matcher.slice(4) }
+          if (matcher.startsWith('sep:')) {
+            return {
+              matcher: matcher.slice(4),
+            }
+          }
         },
       },
     ]
 
     const uno = await createGenerator({
-      rules: [['text-red', { color: 'red' }]],
+      rules: [
+        [
+          'text-red',
+          { color: 'red' },
+        ],
+      ],
       separators: ['__'],
       variants,
     })

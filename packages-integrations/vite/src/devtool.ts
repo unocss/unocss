@@ -7,7 +7,9 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { toEscapedSelector } from '@unocss/core'
 
-const _dirname = typeof __dirname !== 'undefined' ? __dirname : dirname(fileURLToPath(import.meta.url))
+const _dirname = typeof __dirname !== 'undefined'
+  ? __dirname
+  : dirname(fileURLToPath(import.meta.url))
 
 const DEVTOOLS_MODULE_ID = 'virtual:unocss-devtools'
 const MOCK_CLASSES_MODULE_ID = 'virtual:unocss-mock-classes'
@@ -65,12 +67,14 @@ export function createDevtoolsPlugin(ctx: UnocssPluginContext, pluginConfig: Vit
       server.moduleGraph.invalidateModule(mod)
       server.ws.send({
         type: 'update',
-        updates: [{
-          acceptedPath: DEVTOOLS_CSS_PATH,
-          path: DEVTOOLS_CSS_PATH,
-          timestamp: lastUpdate,
-          type: 'js-update',
-        }],
+        updates: [
+          {
+            acceptedPath: DEVTOOLS_CSS_PATH,
+            path: DEVTOOLS_CSS_PATH,
+            timestamp: lastUpdate,
+            type: 'js-update',
+          },
+        ],
       })
     }, 100)
   }

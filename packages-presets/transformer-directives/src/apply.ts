@@ -56,7 +56,11 @@ export async function parseApply({ code, uno, applyVariable }: TransformerDirect
     .filter(notNull)
     .flat()
     .sort((a, b) => a[0] - b[0])
-    .sort((a, b) => (a[3] ? uno.getParentOrder(a[3]) ?? 0 : 0) - (b[3] ? uno.getParentOrder(b[3]) ?? 0 : 0))
+    .sort((a, b) => (a[3]
+      ? uno.getParentOrder(a[3]) ?? 0
+      : 0) - (b[3]
+      ? uno.getParentOrder(b[3]) ?? 0
+      : 0))
     .reduce<Writeable<StringifiedUtil>[]>((acc, item) => {
       if (item[4]?.layer === 'properties') {
         properties.set(item[1], item[2])
@@ -119,14 +123,18 @@ export async function parseApply({ code, uno, applyVariable }: TransformerDirect
         newSelector = generate(prelude)
       }
 
-      const selector = newSelector.includes('.\\-') ? className.split(',').map(e => newSelector.replace(/.\\-/g, e.trim())).join(',') : newSelector
+      const selector = newSelector.includes('.\\-')
+        ? className.split(',').map(e => newSelector.replace(/.\\-/g, e.trim())).join(',')
+        : newSelector
       let css = `${selector}{${body}}`
 
       if (parent) {
         if (parent.includes(' $$ ')) {
           // split '&&'
           const [first, ...parentSelectors] = parent.split(' $$ ').reverse()
-          css = `${parentSelectors.reduce((p, c, i) => i === parentSelectors.length - 1 ? `${p}{${c}{${css}}}${'}'.repeat(i)}` : `${p}{${c}`, first)}`
+          css = `${parentSelectors.reduce((p, c, i) => i === parentSelectors.length - 1
+            ? `${p}{${c}{${css}}}${'}'.repeat(i)}`
+            : `${p}{${c}`, first)}`
         }
         else if (parent === '.\\-') {
           css = `${className}{${css}}`

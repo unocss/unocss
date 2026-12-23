@@ -5,16 +5,20 @@ import { h } from '../utils'
 
 export const variantAria: VariantObject<Theme> = {
   name: 'aria',
-  matchHint: { prefix: 'aria-' },
+  matchHint: { startChars: 'an', includes: 'aria-' },
   match(matcher, ctx) {
-    const variant = variantGetParameter('aria-', matcher, ctx.generator.config.separators)
+    const negated = matcher.startsWith('not-aria-')
+    const variant = variantGetParameter(`${negated ? 'not-' : ''}aria-`, matcher, ctx.generator.config.separators)
     if (variant) {
       const [match, rest] = variant
       const aria = quoteAttributeValue(h.bracket(match, ctx.theme) ?? ctx.theme.aria?.[match] ?? '')
       if (aria) {
+        const selector = `[aria-${aria}]`
         return {
           matcher: rest,
-          selector: s => `${s}[aria-${aria}]`,
+          selector: s => `${s}${negated
+            ? `:not(${selector})`
+            : selector}`,
         }
       }
     }
@@ -26,27 +30,37 @@ export const variantAria: VariantObject<Theme> = {
 function taggedAria(tagName: string): Variant<Theme> {
   return {
     name: `${tagName}-aria`,
-    matchHint: { prefix: `${tagName}-aria-` },
+    matchHint: { prefix: `${tagName}-`, includes: 'aria-' },
     match(matcher, ctx) {
-      const variant = variantGetParameter(`${tagName}-aria-`, matcher, ctx.generator.config.separators)
+      const negated = matcher.startsWith(`${tagName}-not-aria-`)
+      const variant = variantGetParameter(`${tagName}-${negated ? 'not-' : ''}aria-`, matcher, ctx.generator.config.separators)
       if (variant) {
         const [match, rest, label] = variant
         const ariaAttribute = quoteAttributeValue(h.bracket(match, ctx.theme) ?? ctx.theme.aria?.[match] ?? '')
         if (ariaAttribute) {
+          const attribute = negated
+            ? `:not([aria-${ariaAttribute}])`
+            : `[aria-${ariaAttribute}]`
           const tagSelectorMap: Record<string, string> = {
-            group: `&:is(:where(.group${label ? `\\/${label}` : ''})[aria-${ariaAttribute}] *)`,
-            peer: `&:is(:where(.peer${label ? `\\/${label}` : ''})[aria-${ariaAttribute}] ~ *)`,
-            previous: `:where(*[aria-${ariaAttribute}] + &)`,
-            parent: `:where(*[aria-${ariaAttribute}] > &)`,
-            has: `&:has(*[aria-${ariaAttribute}])`,
-            in: `:where(*[aria-${ariaAttribute}]) &`,
+            group: `&:is(:where(.group${label
+              ? `\\/${label}`
+              : ''})${attribute} *)`,
+            peer: `&:is(:where(.peer${label
+              ? `\\/${label}`
+              : ''})${attribute} ~ *)`,
+            previous: `:where(*${attribute} + &)`,
+            parent: `:where(*${attribute} > &)`,
+            has: `&:has(*${attribute})`,
+            in: `:where(*${attribute}) &`,
           }
 
           return {
             matcher: rest,
             handle: (input, next) => next({
               ...input,
-              parent: `${input.parent ? `${input.parent} $$ ` : ''}${input.selector}`,
+              parent: `${input.parent
+                ? `${input.parent} $$ `
+                : ''}${input.selector}`,
               selector: tagSelectorMap[tagName],
             }),
           }

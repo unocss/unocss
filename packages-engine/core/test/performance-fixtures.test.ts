@@ -51,7 +51,9 @@ describe('performance fixtures', () => {
 
   it('generates the expected variant-profile output for each workload', async () => {
     for (const tokens of Object.values(workloads)) {
-      const variantTokens = tokens.map(token => token.startsWith('matched-') ? `hover:${token}` : token)
+      const variantTokens = tokens.map(token => token.startsWith('matched-')
+        ? `hover:${token}`
+        : token)
       const expectedTokens = variantTokens.filter(token => token.startsWith('hover:matched-'))
       await expectWorkloadResult(
         variantProfile,
@@ -64,7 +66,9 @@ describe('performance fixtures', () => {
 
   it('generates the expected custom-rule output for each workload', async () => {
     for (const tokens of Object.values(workloads)) {
-      const customRuleTokens = tokens.map(token => token.startsWith('matched-') ? token.replace('matched-', 'value-') : token)
+      const customRuleTokens = tokens.map(token => token.startsWith('matched-')
+        ? token.replace('matched-', 'value-')
+        : token)
       const expectedTokens = customRuleTokens.filter(token => token.startsWith('value-'))
       await expectWorkloadResult(
         customRuleProfile,

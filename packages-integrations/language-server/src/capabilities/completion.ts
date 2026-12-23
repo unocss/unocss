@@ -14,13 +14,14 @@ import { isVueWithPug, shouldProvideAutocomplete } from '../utils/position'
 
 const autoCompletes = new Map<UnocssPluginContext, UnocssAutocomplete>()
 
-function getAutocomplete(ctx: UnocssPluginContext, matchType: 'prefix' | 'fuzzy') {
+function getAutocomplete(ctx: UnocssPluginContext, matchType: 'prefix' | 'fuzzy', classAttributes: string[]) {
   const cached = autoCompletes.get(ctx)
   if (cached)
     return cached
 
   const autocomplete = createAutocomplete(ctx.uno, {
     matchType,
+    classAttributes,
     throwErrors: false,
   })
 
@@ -41,18 +42,20 @@ async function getSuggestionResult({
   id,
   offset,
   matchType,
+  classAttributes,
 }: {
   ctx: UnocssPluginContext
   code: string
   id: string
   offset: number
   matchType: 'prefix' | 'fuzzy'
+  classAttributes: string[]
 }) {
   const isPug = isVueWithPug(code, id)
   if (!ctx.filter(code, id) && !isCssId(id) && !isPug)
     return null
 
-  const autoComplete = getAutocomplete(ctx, matchType)
+  const autoComplete = getAutocomplete(ctx, matchType, classAttributes)
 
   let result: SuggestResult | undefined
 
@@ -126,6 +129,7 @@ export function registerCompletion(
         id,
         offset,
         matchType: settings.autocompleteMatchType,
+        classAttributes: settings.autocompleteClassAttributes ?? [],
       })
 
       if (!result || !result.suggestions.length)
@@ -137,14 +141,20 @@ export function registerCompletion(
       const items: CompletionItem[] = []
       for (let i = 0; i < suggestions.length; i++) {
         const [value, label] = suggestions[i]
-        const css = await getCSS(ctx.uno, isAttributify ? [value, `[${value}=""]`] : value)
+        const css = await getCSS(ctx.uno, isAttributify
+          ? [value, `[${value}=""]`]
+          : value)
         const colorString = getColorString(css)
         const resolved = result.resolveReplacement(value)
 
         const item: CompletionItem = {
           label,
           kind: colorString ? CompletionItemKind.Color : CompletionItemKind.EnumMember,
-          sortText: colorString ? (/-\d$/.test(label) ? '1' : '2') : undefined,
+          sortText: colorString
+            ? (/-\d$/.test(label)
+                ? '1'
+                : '2')
+            : undefined,
           data: {
             value,
             uri: params.textDocument.uri,
@@ -194,7 +204,9 @@ export function registerCompletion(
     if (!ctx)
       return item
 
-    const remToPxRatio = settings.remToPxPreview ? settings.remToPxRatio : -1
+    const remToPxRatio = settings.remToPxPreview
+      ? settings.remToPxRatio
+      : -1
 
     if (item.kind === CompletionItemKind.Color) {
       item.detail = await (await getPrettiedCSS(ctx.uno, item.data.value, remToPxRatio)).prettified

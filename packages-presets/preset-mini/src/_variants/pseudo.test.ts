@@ -8,7 +8,10 @@ it('nested named groups containing hyphens', async () => {
       ...variantTaggedPseudoClasses(),
     ],
     rules: [
-      [/^foo-(\d)$/, ([_, a]) => ({ text: `foo-${a}` })],
+      [
+        /^foo-(\d)$/,
+        ([_, a]) => ({ text: `foo-${a}` }),
+      ],
     ],
   })
 

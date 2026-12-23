@@ -7,8 +7,14 @@ import { compile } from 'tailwindcss'
 export const tailwindTheme = readFile(new URL(import.meta.resolve('tailwindcss/theme.css')), 'utf8')
 
 export async function generate(candidates: string | string[]) {
-  const tokens = typeof candidates === 'string' ? [candidates] : candidates
-  const uno = await createGenerator({ presets: [presetWind4()] })
+  const tokens = typeof candidates === 'string'
+    ? [candidates]
+    : candidates
+  const uno = await createGenerator({
+    presets: [
+      presetWind4(),
+    ],
+  })
   const tailwind = await compile(`${await tailwindTheme}\n@tailwind utilities;`)
   return {
     wind: parse((await uno.generate(tokens)).css),

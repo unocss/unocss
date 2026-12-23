@@ -18,28 +18,37 @@ const variablesAbbrMap: Record<string, string> = {
 }
 
 export const cssVariables: Rule[] = [
-  [/^(.+?)-(\$.+)$/, ([, name, varname]) => {
-    const prop = variablesAbbrMap[name]
-    if (prop)
-      return { [prop]: h.cssvar(varname) }
-  }],
+  [
+    /^(.+?)-(\$.+)$/,
+    ([, name, varname]) => {
+      const prop = variablesAbbrMap[name]
+      if (prop) {
+        return {
+          [prop]: h.cssvar(varname),
+        }
+      }
+    },
+  ],
 ]
 
 export const cssProperty: Rule[] = [
-  [/^\[(.*)\]$/, ([_, body]) => {
-    if (!body.includes(':'))
-      return
+  [
+    /^\[(.*)\]$/,
+    ([_, body]) => {
+      if (!body.includes(':'))
+        return
 
-    const [prop, ...rest] = body.split(':')
-    const value = rest.join(':')
+      const [prop, ...rest] = body.split(':')
+      const value = rest.join(':')
 
-    if (!isURI(body) && /^[\w-]+$/.test(prop) && isValidCSSBody(value)) {
-      const parsed = h.bracket(`[${value}]`)
+      if (!isURI(body) && /^[\w-]+$/.test(prop) && isValidCSSBody(value)) {
+        const parsed = h.bracket(`[${value}]`)
 
-      if (parsed)
-        return { [prop]: parsed }
-    }
-  }],
+        if (parsed)
+          return { [prop]: parsed }
+      }
+    },
+  ],
 ]
 
 function isValidCSSBody(body: string) {

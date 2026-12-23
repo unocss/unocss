@@ -68,8 +68,18 @@ function handleImage([_, gradient = '', direction, val]: string[], ctx: RuleCont
       }
 
       props.push(...['from', 'to'].flatMap(p => [
-        defineProperty(`--un-mask-${dir}-${p}-position`, { syntax: '<length-percentage>', initialValue: p === 'from' ? '0%' : '100%' }),
-        defineProperty(`--un-mask-${dir}-${p}-color`, { syntax: '<color>', initialValue: p === 'from' ? 'black' : 'transparent' }),
+        defineProperty(`--un-mask-${dir}-${p}-position`, {
+          syntax: '<length-percentage>',
+          initialValue: p === 'from'
+            ? '0%'
+            : '100%',
+        }),
+        defineProperty(`--un-mask-${dir}-${p}-color`, {
+          syntax: '<color>',
+          initialValue: p === 'from'
+            ? 'black'
+            : 'transparent',
+        }),
       ]))
     }
 
@@ -83,7 +93,9 @@ function handleImage([_, gradient = '', direction, val]: string[], ctx: RuleCont
       }
       else {
         css[`--un-mask-${gradient}`] = `${gradient}-gradient(var(--un-mask-${gradient}-stops, var(--un-mask-${gradient}-position)))`
-        css[`--un-mask-${gradient}-position`] = numberResolver(val) ? `calc(1deg * ${h.bracket.cssvar.number(val, ctx.theme)})` : h.bracket.cssvar.fraction(val, ctx.theme)
+        css[`--un-mask-${gradient}-position`] = numberResolver(val)
+          ? `calc(1deg * ${h.bracket.cssvar.number(val, ctx.theme)})`
+          : h.bracket.cssvar.fraction(val, ctx.theme)
       }
     }
     else {
@@ -122,9 +134,23 @@ function handleImage([_, gradient = '', direction, val]: string[], ctx: RuleCont
     }
 
     props.push(...['from', 'to'].flatMap(p => [
-      defineProperty(`--un-mask-${gradient}-position`, { initialValue: gradient === 'radial' ? 'center' : '0deg' }),
-      defineProperty(`--un-mask-${gradient}-${p}-position`, { syntax: '<length-percentage>', initialValue: p === 'from' ? '0%' : '100%' }),
-      defineProperty(`--un-mask-${gradient}-${p}-color`, { syntax: '<color>', initialValue: p === 'from' ? 'black' : 'transparent' }),
+      defineProperty(`--un-mask-${gradient}-position`, {
+        initialValue: gradient === 'radial'
+          ? 'center'
+          : '0deg',
+      }),
+      defineProperty(`--un-mask-${gradient}-${p}-position`, {
+        syntax: '<length-percentage>',
+        initialValue: p === 'from'
+          ? '0%'
+          : '100%',
+      }),
+      defineProperty(`--un-mask-${gradient}-${p}-color`, {
+        syntax: '<color>',
+        initialValue: p === 'from'
+          ? 'black'
+          : 'transparent',
+      }),
     ]))
   }
 
@@ -139,80 +165,224 @@ function handleSize([, v = '']: string[], ctx?: RuleContext<Theme>) {
 
 export const masks: Rule<Theme>[] = [
   // mask-clip
-  ['mask-clip-border', { 'mask-clip': 'border-box' }],
-  ['mask-clip-padding', { 'mask-clip': 'padding-box' }],
-  ['mask-clip-content', { 'mask-clip': 'content-box' }],
-  ['mask-clip-fill', { 'mask-clip': 'fill-box' }],
-  ['mask-clip-stroke', { 'mask-clip': 'stroke-box' }],
-  ['mask-clip-view', { 'mask-clip': 'view-box' }],
-  ['mask-no-clip', { 'mask-clip': 'no-clip' }],
+  [
+    'mask-clip-border',
+    { 'mask-clip': 'border-box' },
+  ],
+  [
+    'mask-clip-padding',
+    { 'mask-clip': 'padding-box' },
+  ],
+  [
+    'mask-clip-content',
+    { 'mask-clip': 'content-box' },
+  ],
+  [
+    'mask-clip-fill',
+    { 'mask-clip': 'fill-box' },
+  ],
+  [
+    'mask-clip-stroke',
+    { 'mask-clip': 'stroke-box' },
+  ],
+  [
+    'mask-clip-view',
+    { 'mask-clip': 'view-box' },
+  ],
+  [
+    'mask-no-clip',
+    { 'mask-clip': 'no-clip' },
+  ],
 
   // mask-composite
-  ['mask-add', { 'mask-composite': 'add' }],
-  ['mask-subtract', { 'mask-composite': 'subtract' }],
-  ['mask-intersect', { 'mask-composite': 'intersect' }],
-  ['mask-exclude', { 'mask-composite': 'exclude' }],
+  [
+    'mask-add',
+    { 'mask-composite': 'add' },
+  ],
+  [
+    'mask-subtract',
+    { 'mask-composite': 'subtract' },
+  ],
+  [
+    'mask-intersect',
+    { 'mask-composite': 'intersect' },
+  ],
+  [
+    'mask-exclude',
+    { 'mask-composite': 'exclude' },
+  ],
 
   // mask-image
-  [/^mask-(.+)$/, ([,v], { theme }) => ({ 'mask-image': h.bracket.cssvar(v, theme) })],
-  [/^mask-(linear|radial|conic|[xytblr])-(from|to)()(?:-(.+))?$/, handleImage, {
-    autocomplete: [
-      'mask-(linear|radial|conic)-(from|to)-$colors',
-      'mask-(linear|radial|conic)-(from|to)-<percentage>',
-      'mask-(linear|radial|conic)-(from|to)',
-      'mask-(linear|radial|conic)-<percent>',
-      'mask-(x|y|t|b|l|r)-(from|to)-$colors',
-      'mask-(x|y|t|b|l|r)-(from|to)-<percentage>',
-      'mask-(x|y|t|b|l|r)-(from|to)',
-      'mask-(x|y|t|b|l|r)-<percent>',
-    ],
-  }],
+  [
+    /^mask-(.+)$/,
+    ([,v], { theme }) => ({
+      'mask-image': h.bracket.cssvar(v, theme),
+    }),
+  ],
+  [
+    /^mask-(linear|radial|conic|[xytblr])-(from|to)()(?:-(.+))?$/,
+    handleImage,
+    {
+      autocomplete: [
+        'mask-(linear|radial|conic)-(from|to)-$colors',
+        'mask-(linear|radial|conic)-(from|to)-<percentage>',
+        'mask-(linear|radial|conic)-(from|to)',
+        'mask-(linear|radial|conic)-<percent>',
+        'mask-(x|y|t|b|l|r)-(from|to)-$colors',
+        'mask-(x|y|t|b|l|r)-(from|to)-<percentage>',
+        'mask-(x|y|t|b|l|r)-(from|to)',
+        'mask-(x|y|t|b|l|r)-<percent>',
+      ],
+    },
+  ],
   [/^mask-(linear|radial|conic)-(from|to)?-?(.*)$/, handleImage],
   [/^mask-([trblxy])-(from|to)-(.*)$/, handleImage],
-  ['mask-none', { 'mask-image': 'none' }],
-  ['mask-radial-circle', { '--un-mask-radial-shape': 'circle' }],
-  ['mask-radial-ellipse', { '--un-mask-radial-shape': 'ellipse' }],
-  ['mask-radial-closest-side', { '--un-mask-radial-size': 'closest-side' }],
-  ['mask-radial-closest-corner', { '--un-mask-radial-size': 'closest-corner' }],
-  ['mask-radial-farthest-side', { '--un-mask-radial-size': 'farthest-side' }],
-  ['mask-radial-farthest-corner', { '--un-mask-radial-size': 'farthest-corner' }],
-  [/^mask-radial-at-([-\w]{3,})$/, ([, s]) => ({ '--un-mask-radial-position': positionMap[s] }), {
-    autocomplete: [`mask-radial-at-(${Object.keys(positionMap).filter(p => p.length > 2).join('|')})`],
-  }],
+  [
+    'mask-none',
+    { 'mask-image': 'none' },
+  ],
+  [
+    'mask-circle',
+    { '--un-mask-radial-shape': 'circle' },
+  ],
+  [
+    'mask-ellipse',
+    { '--un-mask-radial-shape': 'ellipse' },
+  ],
+  [
+    'mask-radial-circle',
+    { '--un-mask-radial-shape': 'circle' },
+  ],
+  [
+    'mask-radial-ellipse',
+    { '--un-mask-radial-shape': 'ellipse' },
+  ],
+  [
+    'mask-radial-closest-side',
+    { '--un-mask-radial-size': 'closest-side' },
+  ],
+  [
+    'mask-radial-closest-corner',
+    { '--un-mask-radial-size': 'closest-corner' },
+  ],
+  [
+    'mask-radial-farthest-side',
+    { '--un-mask-radial-size': 'farthest-side' },
+  ],
+  [
+    'mask-radial-farthest-corner',
+    { '--un-mask-radial-size': 'farthest-corner' },
+  ],
+  [
+    /^mask-radial-at-(.+)$/,
+    ([, s], { theme }) => {
+      const v = h.bracket.cssvar(s, theme) ?? (s.length > 2
+        ? positionMap[s]
+        : undefined)
+      if (v)
+        return { '--un-mask-radial-position': v }
+    },
+    {
+      autocomplete: [`mask-radial-at-(${Object.keys(positionMap).filter(p => p.length > 2).join('|')})`],
+    },
+  ],
 
   // mask-mode
-  ['mask-alpha', { 'mask-mode': 'alpha' }],
-  ['mask-luminance', { 'mask-mode': 'luminance' }],
-  ['mask-match', { 'mask-mode': 'match-source' }],
+  [
+    'mask-alpha',
+    { 'mask-mode': 'alpha' },
+  ],
+  [
+    'mask-luminance',
+    { 'mask-mode': 'luminance' },
+  ],
+  [
+    'mask-match',
+    { 'mask-mode': 'match-source' },
+  ],
 
   // mask-origin
-  ['mask-origin-border', { 'mask-origin': 'border-box' }],
-  ['mask-origin-padding', { 'mask-origin': 'padding-box' }],
-  ['mask-origin-content', { 'mask-origin': 'content-box' }],
-  ['mask-origin-fill', { 'mask-origin': 'fill-box' }],
-  ['mask-origin-stroke', { 'mask-origin': 'stroke-box' }],
-  ['mask-origin-view', { 'mask-origin': 'view-box' }],
+  [
+    'mask-origin-border',
+    { 'mask-origin': 'border-box' },
+  ],
+  [
+    'mask-origin-padding',
+    { 'mask-origin': 'padding-box' },
+  ],
+  [
+    'mask-origin-content',
+    { 'mask-origin': 'content-box' },
+  ],
+  [
+    'mask-origin-fill',
+    { 'mask-origin': 'fill-box' },
+  ],
+  [
+    'mask-origin-stroke',
+    { 'mask-origin': 'stroke-box' },
+  ],
+  [
+    'mask-origin-view',
+    { 'mask-origin': 'view-box' },
+  ],
 
   // mask-position
   [/^mask-([rltb]{1,2})$/, handlePosition],
-  [/^mask-([-\w]{3,})$/, ([, s]) => ({ 'mask-position': positionMap[s] })],
+  [
+    /^mask-([-\w]{3,})$/,
+    ([, s]) => ({ 'mask-position': positionMap[s] }),
+  ],
   [/^mask-(?:position-|pos-)(.+)$/, handlePosition],
 
   // mask-repeat
-  ['mask-repeat', { 'mask-repeat': 'repeat' }],
-  ['mask-no-repeat', { 'mask-repeat': 'no-repeat' }],
-  ['mask-repeat-x', { 'mask-repeat': 'repeat-x' }],
-  ['mask-repeat-y', { 'mask-repeat': 'repeat-y' }],
-  ['mask-repeat-space', { 'mask-repeat': 'space' }],
-  ['mask-repeat-round', { 'mask-repeat': 'round' }],
+  [
+    'mask-repeat',
+    { 'mask-repeat': 'repeat' },
+  ],
+  [
+    'mask-no-repeat',
+    { 'mask-repeat': 'no-repeat' },
+  ],
+  [
+    'mask-repeat-x',
+    { 'mask-repeat': 'repeat-x' },
+  ],
+  [
+    'mask-repeat-y',
+    { 'mask-repeat': 'repeat-y' },
+  ],
+  [
+    'mask-repeat-space',
+    { 'mask-repeat': 'space' },
+  ],
+  [
+    'mask-repeat-round',
+    { 'mask-repeat': 'round' },
+  ],
 
   // mask-size
-  ['mask-auto', { 'mask-size': 'auto' }],
-  ['mask-cover', { 'mask-size': 'cover' }],
-  ['mask-contain', { 'mask-size': 'contain' }],
+  [
+    'mask-auto',
+    { 'mask-size': 'auto' },
+  ],
+  [
+    'mask-cover',
+    { 'mask-size': 'cover' },
+  ],
+  [
+    'mask-contain',
+    { 'mask-size': 'contain' },
+  ],
   [/^mask-size-(.+)$/, handleSize],
 
   // mask-type
-  ['mask-type-luminance', { 'mask-type': 'luminance' }],
-  ['mask-type-alpha', { 'mask-type': 'alpha' }],
+  [
+    'mask-type-luminance',
+    { 'mask-type': 'luminance' },
+  ],
+  [
+    'mask-type-alpha',
+    { 'mask-type': 'alpha' },
+  ],
 ]

@@ -15,7 +15,10 @@ Static rules like this will just work without any configuration.
 
 ```ts
 rules: [
-  ['flex', { display: 'flex' }]
+  [
+    'flex',
+    { display: 'flex' }
+  ]
 ]
 ```
 

@@ -29,7 +29,9 @@ export async function attributifyJsxOxcResolver(params: AttributifyResolverParam
         if (isBlocked(attr))
           return
 
-        const updatedAttr = attr.startsWith(attributifyPrefix) ? attr.slice(attributifyPrefix.length) : attr
+        const updatedAttr = attr.startsWith(attributifyPrefix)
+          ? attr.slice(attributifyPrefix.length)
+          : attr
 
         tasks.push(
           uno.parseToken(updatedAttr).then((matched) => {

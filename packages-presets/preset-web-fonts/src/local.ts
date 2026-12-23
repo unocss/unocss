@@ -112,7 +112,9 @@ export function createLocalFontProcessor(options?: LocalFontProcessorOptions): W
         const assetPath = join(fontAssetsDir, filename)
 
         if (!fs.existsSync(assetPath)) {
-          const _url = hasProtocol(url) ? url : withProtocol(url)
+          const _url = hasProtocol(url)
+            ? url
+            : withProtocol(url)
           await downloadFont(_url, assetPath)
         }
 

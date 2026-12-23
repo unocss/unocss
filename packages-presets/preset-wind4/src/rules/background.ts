@@ -52,7 +52,9 @@ function bgGradientColorResolver() {
         }
         else {
           css[`--un-${position}-opacity`] = alpha
-          const value = keys ? generateThemeVariable('colors', keys) : color
+          const value = keys
+            ? generateThemeVariable('colors', keys)
+            : color
           css[`--un-gradient-${position}`] = `color-mix(in oklab, ${value} var(--un-${position}-opacity), transparent)`
 
           yield defineProperty(`--un-${position}-opacity`, { syntax: '<percentage>', initialValue: '100%' })
@@ -115,90 +117,220 @@ function bgGradientPositionResolver() {
 
 export const backgroundStyles: Rule<Theme>[] = [
   // gradients
-  [/^bg-(linear|radial|conic)-([^/]+)(?:\/(.+))?$/, ([, m, d, s], { theme }) => {
-    let v
+  [
+    /^bg-(linear|radial|conic)-([^/]+)(?:\/(.+))?$/,
+    ([, m, d, s], { theme }) => {
+      let v
 
-    if (h.number(d) != null) {
-      if (m === 'radial')
-        return
-      v = `${m === 'conic' ? 'from ' : ''}${h.number(d)}deg ${resolveModifier(s)}`
-    }
-    else {
-      v = h.bracket(d, theme)
-    }
-
-    if (v) {
-      return {
-        '--un-gradient-position': v,
-        'background-image': `${m}-gradient(var(--un-gradient-stops))`,
+      if (h.number(d) != null) {
+        if (m === 'radial')
+          return
+        v = `${m === 'conic'
+          ? 'from '
+          : ''}${h.number(d)}deg ${resolveModifier(s)}`
       }
-    }
-  }, {
-    autocomplete: ['bg-(linear|radial|conic)', '(from|to|via)-$colors', '(from|to|via)-(op|opacity)', '(from|to|via)-(op|opacity)-<percent>'],
-  }],
+      else {
+        v = h.bracket(d, theme)
+      }
 
-  [/^(from|via|to|stops)-(.+)$/, bgGradientColorResolver()],
-  [/^(from|via|to)-op(?:acity)?-?(.+)$/, ([, position, opacity], { theme }) => ({ [`--un-${position}-opacity`]: h.bracket.percent(opacity, theme) })],
-  [/^(from|via|to)-([\d.]+%)$/, bgGradientPositionResolver()],
-  // images
-  [/^bg-((?:repeating-)?(?:linear|radial|conic))$/, ([, s]) => ({
-    'background-image': `${s}-gradient(var(--un-gradient, var(--un-gradient-stops, rgb(255 255 255 / 0))))`,
-  }), { autocomplete: ['bg-gradient-repeating', 'bg-gradient-(linear|radial|conic)', 'bg-gradient-repeating-(linear|radial|conic)'] }],
-  [/^bg-(gradient|linear|radial|conic)(?:-to-([rltb]{1,2}))?(?:\/(.+))?$/, ([, m, d, s]) => {
-    return {
-      '--un-gradient-position': `${d in positionMap ? `to ${positionMap[d]} ` : ' '}${resolveModifier(s)}`,
-      'background-image': `${m === 'gradient' ? 'linear' : m}-gradient(var(--un-gradient-stops))`,
-    }
-  }, {
-    autocomplete: ['gradient', 'linear', 'radial', 'conic'].map((i) => {
-      return `bg-${i}-to-(${Object.keys(positionMap)
-        .filter(k => k.length <= 2 && Array.from(k).every(c => 'rltb'.includes(c)))
-        .join('|')})`
+      if (v) {
+        return {
+          '--un-gradient-position': v,
+          'background-image': `${m}-gradient(var(--un-gradient-stops))`,
+        }
+      }
+    },
+    {
+      autocomplete: [
+        'bg-(linear|radial|conic)',
+        '(from|to|via)-$colors',
+        '(from|to|via)-(op|opacity)',
+        '(from|to|via)-(op|opacity)-<percent>',
+      ],
+    },
+  ],
+
+  [
+    /^(from|via|to|stops)-(.+)$/,
+    bgGradientColorResolver(),
+  ],
+  [
+    /^(from|via|to)-op(?:acity)?-?(.+)$/,
+    ([, position, opacity], { theme }) => ({
+      [`--un-${position}-opacity`]: h.bracket.percent(opacity, theme),
     }),
-  }],
-  ['bg-none', { 'background-image': 'none' }],
+  ],
+  [
+    /^(from|via|to)-([\d.]+%)$/,
+    bgGradientPositionResolver(),
+  ],
+  // images
+  [
+    /^bg-((?:repeating-)?(?:linear|radial|conic))$/,
+    ([, s]) => ({
+      'background-image': `${s}-gradient(var(--un-gradient, var(--un-gradient-stops, rgb(255 255 255 / 0))))`,
+    }),
+    {
+      autocomplete: ['bg-gradient-repeating', 'bg-gradient-(linear|radial|conic)', 'bg-gradient-repeating-(linear|radial|conic)'],
+    },
+  ],
+  [
+    /^bg-(gradient|linear|radial|conic)(?:-to-([rltb]{1,2}))?(?:\/(.+))?$/,
+    ([, m, d, s]) => {
+      return {
+        '--un-gradient-position': `${d in positionMap
+          ? `to ${positionMap[d]} `
+          : ' '}${resolveModifier(s)}`,
+        'background-image': `${m === 'gradient'
+          ? 'linear'
+          : m}-gradient(var(--un-gradient-stops))`,
+      }
+    },
+    {
+      autocomplete: [
+        'gradient',
+        'linear',
+        'radial',
+        'conic',
+      ].map((i) => {
+        return `bg-${i}-to-(${Object.keys(positionMap)
+          .filter(k => k.length <= 2 && Array.from(k).every(c => 'rltb'.includes(c)))
+          .join('|')})`
+      }),
+    },
+  ],
+  [
+    'bg-none',
+    { 'background-image': 'none' },
+  ],
 
-  ['box-decoration-slice', { 'box-decoration-break': 'slice' }],
-  ['box-decoration-clone', { 'box-decoration-break': 'clone' }],
+  [
+    'box-decoration-slice',
+    { 'box-decoration-break': 'slice' },
+  ],
+  [
+    'box-decoration-clone',
+    { 'box-decoration-break': 'clone' },
+  ],
   ...makeGlobalStaticRules('box-decoration', 'box-decoration-break'),
 
   // size
-  ['bg-auto', { 'background-size': 'auto' }],
-  ['bg-cover', { 'background-size': 'cover' }],
-  ['bg-contain', { 'background-size': 'contain' }],
-  [/^bg-size-(.+)$/, ([, v], { theme }) => ({ 'background-size': h.bracket.cssvar(v, theme) })],
+  [
+    'bg-auto',
+    { 'background-size': 'auto' },
+  ],
+  [
+    'bg-cover',
+    { 'background-size': 'cover' },
+  ],
+  [
+    'bg-contain',
+    { 'background-size': 'contain' },
+  ],
+  [
+    /^bg-size-(.+)$/,
+    ([, v], { theme }) => {
+      const value = ['auto', 'cover', 'contain'].includes(v)
+        ? v
+        : h.bracket.cssvar(v, theme)
+      if (value)
+        return { 'background-size': value }
+    },
+  ],
 
   // attachments
-  ['bg-fixed', { 'background-attachment': 'fixed' }],
-  ['bg-local', { 'background-attachment': 'local' }],
-  ['bg-scroll', { 'background-attachment': 'scroll' }],
+  [
+    'bg-fixed',
+    { 'background-attachment': 'fixed' },
+  ],
+  [
+    'bg-local',
+    { 'background-attachment': 'local' },
+  ],
+  [
+    'bg-scroll',
+    { 'background-attachment': 'scroll' },
+  ],
 
   // clips
-  ['bg-clip-border', { '-webkit-background-clip': 'border-box', 'background-clip': 'border-box' }],
-  ['bg-clip-content', { '-webkit-background-clip': 'content-box', 'background-clip': 'content-box' }],
-  ['bg-clip-padding', { '-webkit-background-clip': 'padding-box', 'background-clip': 'padding-box' }],
-  ['bg-clip-text', { '-webkit-background-clip': 'text', 'background-clip': 'text' }],
-  ...globalKeywords.map(keyword => [`bg-clip-${keyword}`, {
-    '-webkit-background-clip': keyword,
-    'background-clip': keyword,
-  }] as Rule<Theme>),
+  [
+    'bg-clip-border',
+    { '-webkit-background-clip': 'border-box', 'background-clip': 'border-box' },
+  ],
+  [
+    'bg-clip-content',
+    { '-webkit-background-clip': 'content-box', 'background-clip': 'content-box' },
+  ],
+  [
+    'bg-clip-padding',
+    { '-webkit-background-clip': 'padding-box', 'background-clip': 'padding-box' },
+  ],
+  [
+    'bg-clip-text',
+    { '-webkit-background-clip': 'text', 'background-clip': 'text' },
+  ],
+  ...globalKeywords.map(keyword => [
+    `bg-clip-${keyword}`,
+    {
+      '-webkit-background-clip': keyword,
+      'background-clip': keyword,
+    },
+  ] as Rule<Theme>),
 
   // positions
+  [
+    /^bg-pos(?:ition)?-(.+)$/,
+    ([, v], { theme }) => {
+      const value = positionMap[v] ?? h.bracket.cssvar(v, theme)
+      if (value)
+        return { 'background-position': value }
+    },
+  ],
   // skip 1 & 2 letters shortcut
-  [/^bg-([-\w]{3,})$/, ([, s]) => ({ 'background-position': positionMap[s] })],
+  [
+    /^bg-([-\w]{3,})$/,
+    ([, s]) => ({ 'background-position': positionMap[s] }),
+  ],
 
   // repeats
-  ['bg-repeat', { 'background-repeat': 'repeat' }],
-  ['bg-no-repeat', { 'background-repeat': 'no-repeat' }],
-  ['bg-repeat-x', { 'background-repeat': 'repeat-x' }],
-  ['bg-repeat-y', { 'background-repeat': 'repeat-y' }],
-  ['bg-repeat-round', { 'background-repeat': 'round' }],
-  ['bg-repeat-space', { 'background-repeat': 'space' }],
+  [
+    'bg-repeat',
+    { 'background-repeat': 'repeat' },
+  ],
+  [
+    'bg-no-repeat',
+    { 'background-repeat': 'no-repeat' },
+  ],
+  [
+    'bg-repeat-x',
+    { 'background-repeat': 'repeat-x' },
+  ],
+  [
+    'bg-repeat-y',
+    { 'background-repeat': 'repeat-y' },
+  ],
+  [
+    'bg-repeat-round',
+    { 'background-repeat': 'round' },
+  ],
+  [
+    'bg-repeat-space',
+    { 'background-repeat': 'space' },
+  ],
   ...makeGlobalStaticRules('bg-repeat', 'background-repeat'),
 
   // origins
-  ['bg-origin-border', { 'background-origin': 'border-box' }],
-  ['bg-origin-padding', { 'background-origin': 'padding-box' }],
-  ['bg-origin-content', { 'background-origin': 'content-box' }],
+  [
+    'bg-origin-border',
+    { 'background-origin': 'border-box' },
+  ],
+  [
+    'bg-origin-padding',
+    { 'background-origin': 'padding-box' },
+  ],
+  [
+    'bg-origin-content',
+    { 'background-origin': 'content-box' },
+  ],
   ...makeGlobalStaticRules('bg-origin', 'background-origin'),
 ]

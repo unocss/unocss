@@ -5,7 +5,9 @@ import { pathToFileURL } from 'node:url'
 function median(values) {
   const sorted = [...values].sort((a, b) => a - b)
   const middle = Math.floor(sorted.length / 2)
-  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2
+  return sorted.length % 2
+    ? sorted[middle]
+    : (sorted[middle - 1] + sorted[middle]) / 2
 }
 
 function collectBenchmarks(result) {
@@ -39,8 +41,15 @@ function collectBenchmarks(result) {
       throw new Error('Benchmark missing from a measurement round')
     const value = median(values)
     const range = Math.max(...values) - Math.min(...values)
-    const spread = value > 0 ? range / value * 100 : range > 0 ? Number.POSITIVE_INFINITY : 0
-    return [name, { median: value, spread, rounds: values.length }]
+    const spread = value > 0
+      ? range / value * 100
+      : range > 0
+        ? Number.POSITIVE_INFINITY
+        : 0
+    return [
+      name,
+      { median: value, spread, rounds: values.length },
+    ]
   }))
 }
 
@@ -71,30 +80,53 @@ export function formatBenchmarkContext({ repository, headSha, baseSha, runId, ru
 
 export function createBenchmarkSummary(currentResult, baseResult, context) {
   const current = collectBenchmarks(currentResult)
-  const base = baseResult ? collectBenchmarks(baseResult) : new Map()
-  const comparisons = [...new Set([...current.keys(), ...base.keys()])].map((name) => {
+  const base = baseResult
+    ? collectBenchmarks(baseResult)
+    : new Map()
+  const comparisons = [
+    ...new Set([
+      ...current.keys(),
+      ...base.keys(),
+    ]),
+  ].map((name) => {
     const value = current.get(name)
     const baseline = base.get(name)
-    const delta = value && baseline?.median > 0 ? (value.median - baseline.median) / baseline.median * 100 : undefined
+    const delta = value && baseline?.median > 0
+      ? (value.median - baseline.median) / baseline.median * 100
+      : undefined
     const repeated = value?.rounds >= 3 && baseline?.rounds >= 3
     const threshold = Math.max(5, value?.spread ?? 0, baseline?.spread ?? 0)
     let status
-    if (!value)
+    if (!value) {
       status = 'Removed'
-    else if (!baseline)
+    }
+    else if (!baseline) {
       status = baseResult ? 'New benchmark' : 'No baseline'
-    else if (delta == null)
+    }
+    else if (delta == null) {
       status = 'No baseline'
-    else if (!repeated)
+    }
+    else if (!repeated) {
       status = 'Single measurement'
-    else if (Math.abs(delta) <= threshold + 1e-9)
+    }
+    else if (Math.abs(delta) <= threshold + 1e-9) {
       status = 'Within observed variation'
-    else
-      status = delta > 0 ? 'Slower' : 'Faster'
+    }
+    else {
+      status = delta > 0
+        ? 'Slower'
+        : 'Faster'
+    }
     return { name, value, baseline, delta, status }
   })
-  const formatDelta = delta => delta == null ? 'No baseline' : `${delta > 0 ? '+' : ''}${delta.toFixed(1)}%`
-  const formatSpread = spread => Number.isFinite(spread) ? `${spread.toFixed(1)}%` : 'unbounded'
+  const formatDelta = delta => delta == null
+    ? 'No baseline'
+    : `${delta > 0
+      ? '+'
+      : ''}${delta.toFixed(1)}%`
+  const formatSpread = spread => Number.isFinite(spread)
+    ? `${spread.toFixed(1)}%`
+    : 'unbounded'
   const highlighted = comparisons.filter(row => row.status === 'Slower' || row.status === 'Faster')
     .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))
   const rows = comparisons.sort((a, b) => a.name.localeCompare(b.name)).map(row => [
@@ -102,14 +134,18 @@ export function createBenchmarkSummary(currentResult, baseResult, context) {
     formatMilliseconds(row.baseline?.median),
     formatMilliseconds(row.value?.median),
     formatDelta(row.delta),
-    row.baseline && row.value ? `${formatSpread(row.baseline.spread)} / ${formatSpread(row.value.spread)}` : '—',
+    row.baseline && row.value
+      ? `${formatSpread(row.baseline.spread)} / ${formatSpread(row.value.spread)}`
+      : '—',
     row.status,
   ].join(' | '))
   const contextLine = formatBenchmarkContext(context)
   const summary = [
     '## Core benchmark',
     '',
-    ...(contextLine ? [contextLine, ''] : []),
+    ...(contextLine
+      ? [contextLine, '']
+      : []),
     baseResult ? 'Compared with the exact pull request base commit. Lower latency is better.' : 'No baseline result is available for this commit.',
     '',
     `**Outside observed variation:** ${highlighted.filter(row => row.status === 'Slower').length} slower, ${highlighted.filter(row => row.status === 'Faster').length} faster.`,
@@ -138,8 +174,12 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     throw new Error('Usage: benchmark-summary.mjs <current-result> [base-result] [metadata]')
   const summary = createBenchmarkSummary(
     JSON.parse(await readFile(currentPath, 'utf8')),
-    basePath ? JSON.parse(await readFile(basePath, 'utf8')) : undefined,
-    metadataPath ? JSON.parse(await readFile(metadataPath, 'utf8')) : undefined,
+    basePath
+      ? JSON.parse(await readFile(basePath, 'utf8'))
+      : undefined,
+    metadataPath
+      ? JSON.parse(await readFile(metadataPath, 'utf8'))
+      : undefined,
   )
   if (process.env.GITHUB_STEP_SUMMARY)
     await writeFile(process.env.GITHUB_STEP_SUMMARY, summary, { flag: 'a' })

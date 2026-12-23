@@ -38,7 +38,11 @@ const uno = await createGenerator(config)
 const tokens = new Set<string>()
 
 // the subset of the plugin context used by the official transformers
-const ctx = { uno, tokens, invalidate: () => {} } as unknown as UnocssPluginContext
+const ctx = {
+  uno,
+  tokens,
+  invalidate: () => {}
+} as unknown as UnocssPluginContext
 
 async function applyTransformers(code: string, id: string) {
   for (const enforce of ['pre', 'default', 'post'] as const) {

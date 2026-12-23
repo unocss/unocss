@@ -2,7 +2,7 @@ import type { TSESTree } from '@typescript-eslint/utils'
 import type { RuleListener } from '@typescript-eslint/utils/ts-eslint'
 import type { SvelteAttribute, SvelteLiteral, SvelteMustacheTag } from 'svelte-eslint-parser/lib/ast/html'
 import { AST_TOKEN_TYPES } from '@typescript-eslint/types'
-import { AST_NODES_WITH_QUOTES, CLASS_FIELDS } from '../constants'
+import { AST_NODES_WITH_QUOTES, isJsxClassField, isVueClassField } from '../constants'
 import { createRule, syncAction } from './_'
 
 export default createRule({
@@ -80,7 +80,14 @@ export default createRule({
         sorted += ' '
 
       if (sorted !== input) {
-        const nodeOrToken: TSESTree.Token | TSESTree.Node = node.type === 'SvelteLiteral' ? { type: AST_TOKEN_TYPES.String, value: node.value, loc: node.loc, range: node.range } : node
+        const nodeOrToken: TSESTree.Token | TSESTree.Node = node.type === 'SvelteLiteral'
+          ? {
+              type: AST_TOKEN_TYPES.String,
+              value: node.value,
+              loc: node.loc,
+              range: node.range,
+            }
+          : node
 
         context.report({
           node: nodeOrToken,
@@ -111,7 +118,14 @@ export default createRule({
       if (sorted == null || sorted === input)
         return
 
-      const nodeOrToken: TSESTree.Token | TSESTree.Node = node.type === 'SvelteLiteral' ? { type: AST_TOKEN_TYPES.String, value: node.value, loc: node.loc, range: node.range } : node
+      const nodeOrToken: TSESTree.Token | TSESTree.Node = node.type === 'SvelteLiteral'
+        ? {
+            type: AST_TOKEN_TYPES.String,
+            value: node.value,
+            loc: node.loc,
+            range: node.range,
+          }
+        : node
 
       context.report({
         node: nodeOrToken,
@@ -295,7 +309,7 @@ export default createRule({
 
     const scriptVisitor: RuleListener = {
       JSXAttribute(node) {
-        if (typeof node.name.name === 'string' && CLASS_FIELDS.includes(node.name.name.toLowerCase()) && node.value) {
+        if (typeof node.name.name === 'string' && isJsxClassField(node.name.name) && node.value) {
           if (isPossibleLiteral(node.value))
             return checkPossibleLiteral(node.value)
           else if (node.value.type === 'JSXExpressionContainer' && isPossibleLiteral(node.value.expression))
@@ -329,7 +343,11 @@ export default createRule({
               checkExpressionRecursively(obj.expression)
             }
             else if (obj.type === 'SvelteLiteral') {
-              const addSpace: 'before' | 'after' | undefined = node.value?.[i - 1]?.type === 'SvelteMustacheTag' ? 'before' : node.value?.[i + 1]?.type === 'SvelteMustacheTag' ? 'after' : undefined
+              const addSpace: 'before' | 'after' | undefined = node.value?.[i - 1]?.type === 'SvelteMustacheTag'
+                ? 'before'
+                : node.value?.[i + 1]?.type === 'SvelteMustacheTag'
+                  ? 'after'
+                  : undefined
 
               checkLiteral(obj, addSpace)
             }
@@ -371,10 +389,10 @@ export default createRule({
           return
 
         const name = node.key.name
-        if (name === 'class')
-          return checkLiteral(node.value)
         if (typeof name !== 'string')
           return
+        if (isVueClassField(name))
+          return checkLiteral(node.value)
 
         attributifyPrefix ??= syncAction(
           context.settings.unocss?.configPath,

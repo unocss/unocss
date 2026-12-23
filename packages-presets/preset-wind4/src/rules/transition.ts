@@ -5,7 +5,11 @@ import { defineProperty, generateThemeVariable, globalKeywords, h, makeGlobalSta
 function resolveTransitionProperty(prop: string, theme: Theme): string | undefined {
   let p: string | undefined
 
-  if (h.cssvar(prop) != null) {
+  const bracket = h.bracket(prop, theme)
+  if (bracket?.startsWith('var(')) {
+    p = bracket
+  }
+  else if (h.cssvar(prop) != null) {
     p = h.cssvar(prop)
   }
   else {
@@ -29,36 +33,21 @@ export const transitions: Rule<Theme>[] = [
       trackTheme(theme, 'default', ['transition', 'timingFunction'])
       trackTheme(theme, 'default', ['transition', 'duration'])
 
-      const defaultTransition = {
-        'transition-property': theme.property?.DEFAULT,
-        'transition-timing-function': `var(--un-ease, ${generateThemeVariable('default', ['transition', 'timingFunction'])})`,
-        'transition-duration': `var(--un-duration, ${generateThemeVariable('default', ['transition', 'duration'])})`,
-      }
+      const property = prop
+        ? resolveTransitionProperty(prop, theme)
+        : theme.property?.DEFAULT
+      if (prop && !property)
+        return
 
-      if (!prop && !d) {
-        return {
-          ...defaultTransition,
-        }
-      }
-
-      else if (prop != null) {
-        const p = resolveTransitionProperty(prop, theme)
-
-        if (p) {
-          return {
-            '--un-duration': d && h.time(d),
-            ...defaultTransition,
-            'transition-property': p,
-          }
-        }
-      }
-
-      else if (d != null) {
-        return {
-          '--un-duration': h.time(d),
-          ...defaultTransition,
-        }
-      }
+      return [
+        {
+          '--un-duration': d && h.time(d),
+          'transition-property': property,
+          'transition-timing-function': `var(--un-ease, ${generateThemeVariable('default', ['transition', 'timingFunction'])})`,
+          'transition-duration': `var(--un-duration, ${generateThemeVariable('default', ['transition', 'duration'])})`,
+        },
+        defineProperty('--un-duration'),
+      ]
     },
   ],
 
@@ -66,14 +55,16 @@ export const transitions: Rule<Theme>[] = [
   [
     /^(?:transition-)?duration-(.+)$/,
     ([, d], { theme }) => ({
-      '--un-duration': h.bracket.cssvar.time(d, theme),
-      'transition-duration': h.bracket.cssvar.time(d, theme),
+      '--un-duration': h.bracket.cssvar.time.global(d, theme),
+      'transition-duration': h.bracket.cssvar.time.global(d, theme),
     }),
   ],
 
   [
     /^(?:transition-)?delay-(.+)$/,
-    ([, d], { theme }) => ({ 'transition-delay': h.bracket.cssvar.time(d, theme) }),
+    ([, d], { theme }) => ({
+      'transition-delay': h.bracket.cssvar.time(d, theme),
+    }),
   ],
 
   [
@@ -85,7 +76,7 @@ export const transitions: Rule<Theme>[] = [
         v = generateThemeVariable('ease', d)
       }
       else {
-        v = h.bracket.cssvar(d, theme)
+        v = h.bracket.cssvar.global(d, theme)
       }
 
       return [
@@ -96,7 +87,9 @@ export const transitions: Rule<Theme>[] = [
         defineProperty('--un-ease'),
       ]
     },
-    { autocomplete: ['transition-ease-(linear|in|out|in-out)', 'ease-(linear|in|out|in-out)'] },
+    {
+      autocomplete: ['transition-ease-(linear|in|out|in-out)', 'ease-(linear|in|out|in-out)'],
+    },
   ],
 
   // props
@@ -107,16 +100,27 @@ export const transitions: Rule<Theme>[] = [
       if (p)
         return { 'transition-property': p }
     },
-    { autocomplete: [
-      `transition-property-(${[...globalKeywords].join('|')})`,
-    ] },
+    {
+      autocomplete: [
+        `transition-property-(${[...globalKeywords].join('|')})`,
+      ],
+    },
   ],
 
   // none
-  ['transition-none', { transition: 'none' }],
+  [
+    'transition-none',
+    { transition: 'none' },
+  ],
   ...makeGlobalStaticRules('transition'),
 
   // behavior
-  ['transition-discrete', { 'transition-behavior': 'allow-discrete' }],
-  ['transition-normal', { 'transition-behavior': 'normal' }],
+  [
+    'transition-discrete',
+    { 'transition-behavior': 'allow-discrete' },
+  ],
+  [
+    'transition-normal',
+    { 'transition-behavior': 'normal' },
+  ],
 ]
