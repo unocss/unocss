@@ -1,5 +1,7 @@
 import type { UserConfig } from '@unocss/core'
 import type { CompletionItem, CompletionList } from 'vscode-languageserver'
+import path from 'node:path'
+import { pathToFileURL } from 'node:url'
 import { createGenerator } from '@unocss/core'
 import { presetAttributify } from '@unocss/preset-attributify'
 import { presetWind3 } from '@unocss/preset-wind3'
@@ -10,7 +12,7 @@ import { TextDocument } from 'vscode-languageserver-textdocument'
 import { registerCompletion, resetAutoCompleteCache } from '../src/capabilities/completion'
 import { defaultSettings } from '../src/types'
 
-const uri = 'file:///workspace/view.html'
+const uri = pathToFileURL(path.resolve('/workspace/view.html')).href
 
 async function setup(config: UserConfig<any>, autocompleteMaxItems = defaultSettings.autocompleteMaxItems) {
   const uno = await createGenerator<any>(config)
