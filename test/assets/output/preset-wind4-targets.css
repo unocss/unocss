@@ -1851,8 +1851,10 @@ unocss .scope-\[unocss\]\:block{display:block;}
 .rule-col-break-normal{column-rule-break:normal;}
 .rule-row-visibility-between{row-rule-visibility-items:between;}
 .rule-visibility-around{rule-visibility-items:around;}
+.rule-col-inset-cap-start-12{column-rule-inset-cap-start:12px;}
 .rule-inset-4{rule-inset:4px;}
 .rule-inset-cap-start-\[2px\]{rule-inset-cap-start:2px;}
+.rule-x-inset-4{row-rule-inset:4px;}
 .rule-overlap-column{rule-overlap:column-over-row;}
 .group-aria-\[level\=\"1\"\]\/named\:font-21{
 &:is(:where(.group\/named)[aria-level="1"] *){--un-font-weight:21;font-weight:21;}

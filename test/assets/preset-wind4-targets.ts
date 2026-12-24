@@ -747,6 +747,8 @@ export const presetWind4Targets: string[] = [
   // rule others
   'rule-inset-4',
   'rule-inset-cap-start-[2px]',
+  'rule-x-inset-4',
+  'rule-col-inset-cap-start-12',
   'rule-break-intersection',
   'rule-col-break-normal',
   'rule-visibility-around',
