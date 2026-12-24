@@ -28,7 +28,9 @@ export interface CoreTeam extends Partial<DefaultTheme.TeamMember> {
 }
 
 function createLinks(tm: CoreTeam): CoreTeam {
-  tm.links = [{ icon: 'github', link: `https://github.com/${tm.github}` }]
+  tm.links = [
+    { icon: 'github', link: `https://github.com/${tm.github}` },
+  ]
   if (tm.webtools)
     tm.links.push({ icon: 'mastodon', link: `https://elk.zone/m.webtoo.ls/@${tm.webtools}` })
   if (tm.discord)
@@ -53,9 +55,9 @@ const plainTeamMembers: CoreTeam[] = [
     x: 'antfu7',
     bluesky: 'antfu.me',
     sponsor: 'https://github.com/sponsors/antfu',
-    title: 'A fanatical open sourceror, working',
-    org: 'NuxtLabs',
-    orgLink: 'https://nuxtlabs.com/',
+    title: 'A fanatical open sourceror',
+    org: 'Vercel',
+    orgLink: 'https://vercel.com/',
     desc: 'Core team member of Vite & Vue',
   },
   {

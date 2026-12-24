@@ -18,7 +18,10 @@ export async function processClassBody(
   const { rulesToGenerate: rulesFromExpressions, restOfBody, updatedExpressions } = await processExpressions(expandedBody, options, uno, filename)
   const { rulesToGenerate: rulesFromRegularClasses, ignore } = await sortClassesIntoCategories(restOfBody, options, uno, filename)
 
-  const rulesToGenerate = { ...rulesFromExpressions, ...rulesFromRegularClasses }
+  const rulesToGenerate = {
+    ...rulesFromExpressions,
+    ...rulesFromRegularClasses,
+  }
 
   if (!Object.keys(rulesToGenerate).length)
     return {}

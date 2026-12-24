@@ -18,19 +18,49 @@ const guard: Plugin = { name: 'vite-plugin-sveltekit-guard' }
 const storybookPlugin: Plugin = { name: 'storybook:sveltekit-overrides' }
 
 // SvelteKit 2 adds `vite-plugin-sveltekit-compile` in every mode, SvelteKit 3 only when building
-const sveltekit2App = (report: string[]) => [fakeHookCheck('vite-plugin-sveltekit-setup', report), guard, { name: 'vite-plugin-sveltekit-compile' }]
-const sveltekit3App = (report: string[]) => [fakeHookCheck('vite-plugin-sveltekit-setup', report), guard, { name: 'vite-plugin-sveltekit-compile', apply: 'build' } as Plugin]
+function sveltekit2App(report: string[]) {
+  return [
+    fakeHookCheck('vite-plugin-sveltekit-setup', report),
+    guard,
+    { name: 'vite-plugin-sveltekit-compile' },
+  ]
+}
+function sveltekit3App(report: string[]) {
+  return [
+    fakeHookCheck('vite-plugin-sveltekit-setup', report),
+    guard,
+    { name: 'vite-plugin-sveltekit-compile', apply: 'build' } as Plugin,
+  ]
+}
 // Storybook's SvelteKit preset removes `vite-plugin-sveltekit-compile`, newer versions also remove `vite-plugin-sveltekit-guard`
-const storybook = (report: string[]) => [fakeHookCheck('vite-plugin-sveltekit-setup', report), storybookPlugin]
-const legacyStorybook = (report: string[]) => [fakeHookCheck('vite-plugin-sveltekit-setup', report), guard, storybookPlugin]
-const plainVite = (report: string[]) => [fakeHookCheck('some-other-plugin', report)]
+function storybook(report: string[]) {
+  return [
+    fakeHookCheck('vite-plugin-sveltekit-setup', report),
+    storybookPlugin,
+  ]
+}
+function legacyStorybook(report: string[]) {
+  return [
+    fakeHookCheck('vite-plugin-sveltekit-setup', report),
+    guard,
+    storybookPlugin,
+  ]
+}
+function plainVite(report: string[]) {
+  return [
+    fakeHookCheck('some-other-plugin', report),
+  ]
+}
 
 async function collectHtmlHookPlugins(unoPlugins: Plugin[], extraPlugins: (report: string[]) => Plugin[], command: 'serve' | 'build' = 'serve') {
   const report: string[] = []
   await resolveConfig({
     configFile: false,
     logLevel: 'silent',
-    plugins: [unoPlugins, extraPlugins(report)],
+    plugins: [
+      unoPlugins,
+      extraPlugins(report),
+    ],
   }, command)
   return report.filter(name => name.startsWith('unocss:'))
 }
@@ -38,7 +68,9 @@ async function collectHtmlHookPlugins(unoPlugins: Plugin[], extraPlugins: (repor
 const createPlugins = () => UnoCSS({ configFile: false, presets: [] })
 function keptHooks(command: 'serve' | 'build' = 'serve') {
   return expect.arrayContaining([
-    command === 'serve' ? 'unocss:global' : 'unocss:global:build:scan',
+    command === 'serve'
+      ? 'unocss:global'
+      : 'unocss:global:build:scan',
     'unocss:transformers:default',
   ])
 }

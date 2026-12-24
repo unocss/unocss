@@ -35,41 +35,47 @@ export default function UnocssInspector(ctx: UnocssPluginContext): Plugin[] {
   })
   ctx.onReload(() => inspector.notifyConfigChanged())
 
+  // The `configureServer` hooks below use `order: 'pre'` so the inspector is
+  // mounted before catch-all middlewares of other plugins. For example,
+  // `vite-plugin-html` rewrites every HTML request to `index.html`.
   const events: Plugin = {
     name: 'unocss:inspector',
     apply: 'serve',
-    async configureServer(server) {
-      await ctx.ready
+    configureServer: {
+      order: 'pre',
+      async handler(server) {
+        await ctx.ready
 
-      server.middlewares.use((req, res, next) => {
-        const url = req.url?.split('?')[0]
+        server.middlewares.use((req, res, next) => {
+          const url = req.url?.split('?')[0]
 
-        // The SPA is built with a relative base — normalize the visit
-        // to a trailing slash so relative assets resolve
-        if (url === BASE_URL.slice(0, -1)) {
-          res.statusCode = 302
-          res.setHeader('Location', BASE_URL)
-          res.end()
-          return
-        }
+          // The SPA is built with a relative base — normalize the visit
+          // to a trailing slash so relative assets resolve
+          if (url === BASE_URL.slice(0, -1)) {
+            res.statusCode = 302
+            res.setHeader('Location', BASE_URL)
+            res.end()
+            return
+          }
 
-        // The standalone inspector URL is deprecated in favor of the Vite
-        // DevTools dock — when the DevTools host is active, top-level visits
-        // are redirected to it. Iframe embeds (Vite DevTools dock, Nuxt
-        // DevTools tab) and older browsers without `Sec-Fetch-Dest` keep
-        // being served the standalone SPA.
-        if (
-          devtoolsActive
-          && (url === BASE_URL || url === `${BASE_URL}index.html`)
-          && req.headers['sec-fetch-dest'] === 'document'
-        ) {
-          res.statusCode = 302
-          res.setHeader('Location', VITE_DEVTOOLS_URL)
-          res.end()
-          return
-        }
-        next()
-      })
+          // The standalone inspector URL is deprecated in favor of the Vite
+          // DevTools dock — when the DevTools host is active, top-level visits
+          // are redirected to it. Iframe embeds (Vite DevTools dock, Nuxt
+          // DevTools tab) and older browsers without `Sec-Fetch-Dest` keep
+          // being served the standalone SPA.
+          if (
+            devtoolsActive
+            && (url === BASE_URL || url === `${BASE_URL}index.html`)
+            && req.headers['sec-fetch-dest'] === 'document'
+          ) {
+            res.statusCode = 302
+            res.setHeader('Location', VITE_DEVTOOLS_URL)
+            res.end()
+            return
+          }
+          next()
+        })
+      },
     },
     handleHotUpdate(hmrCtx) {
       inspector.notifyModuleUpdated({ path: hmrCtx.file })
@@ -84,10 +90,13 @@ export default function UnocssInspector(ctx: UnocssPluginContext): Plugin[] {
   const spa: Plugin = {
     name: 'unocss:inspector:spa',
     apply: 'serve',
-    configureServer(server) {
-      const clientDist = inspector.definition.clientAssets
-      if (typeof clientDist === 'string')
-        server.middlewares.use(BASE_URL, serveStaticNodeMiddleware(clientDist))
+    configureServer: {
+      order: 'pre',
+      handler(server) {
+        const clientDist = inspector.definition.clientAssets
+        if (typeof clientDist === 'string')
+          server.middlewares.use(BASE_URL, serveStaticNodeMiddleware(clientDist))
+      },
     },
   }
 
@@ -100,32 +109,39 @@ export default function UnocssInspector(ctx: UnocssPluginContext): Plugin[] {
   const bridge: Plugin = {
     name: 'unocss:inspector:rpc',
     apply: 'serve',
-    async configureServer(server) {
-      await instance?.close().catch(() => {})
-      instance = undefined
-      try {
-        const created = initDevframe(inspector.definition, {
-          base: BASE_URL,
-          // The SPA plugin above owns the client assets
-          distDir: false,
-          // Share Vite's HTTP server for the WebSocket upgrade; middleware-mode
-          // hosts (no `httpServer`, e.g. Nuxt) get a side-car socket instead.
-          // Vite's union includes https/http2 servers — devframe only binds an
-          // `upgrade` listener, which all of them emit, so narrow the type.
-          ...(server.httpServer ? { server: server.httpServer as Server } : { ws: { sidecar: true } }),
-          allowedOrigins: false,
+    configureServer: {
+      order: 'pre',
+      async handler(server) {
+        await instance?.close().catch(() => {})
+        instance = undefined
+        try {
+          const created = initDevframe(inspector.definition, {
+            base: BASE_URL,
+            // The SPA plugin above owns the client assets
+            distDir: false,
+            // Share Vite's HTTP server for the WebSocket upgrade; middleware-mode
+            // hosts (no `httpServer`, e.g. Nuxt) get a side-car socket instead.
+            // Vite's union includes https/http2 servers — devframe only binds an
+            // `upgrade` listener, which all of them emit, so narrow the type.
+            ...(server.httpServer
+              ? { server: server.httpServer as Server }
+              : {
+                  ws: { sidecar: true },
+                }),
+            allowedOrigins: false,
+          })
+          server.middlewares.use(created.nodeMiddleware)
+          await created.ready
+          instance = created
+        }
+        catch (e) {
+          console.warn('[unocss:inspector] failed to start the inspector RPC backend:', e)
+          return
+        }
+        server.httpServer?.once('close', () => {
+          instance?.close().catch(() => {})
         })
-        server.middlewares.use(created.nodeMiddleware)
-        await created.ready
-        instance = created
-      }
-      catch (e) {
-        console.warn('[unocss:inspector] failed to start the inspector RPC backend:', e)
-        return
-      }
-      server.httpServer?.once('close', () => {
-        instance?.close().catch(() => {})
-      })
+      },
     },
     async closeBundle() {
       await instance?.close().catch(() => {})

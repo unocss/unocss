@@ -22,13 +22,19 @@ watch(results, (next, prev) => {
   const previous = prev?.[selectIndex.value]?.class
   const sameQuery = resultsQuery === input.value
   resultsQuery = input.value
-  const index = sameQuery && previous ? (next?.findIndex(r => r.class === previous) ?? -1) : -1
+  const index = sameQuery && previous
+    ? (next?.findIndex(r => r.class === previous) ?? -1)
+    : -1
   selectIndex.value = Math.max(index, 0)
 })
 
 // Keep the query in the URL, so a search can be shared or linked to
 watch(input, (s) => {
-  router.replace({ query: s ? { s } : {} })
+  router.replace({
+    query: s
+      ? { s }
+      : {},
+  })
 })
 watch(() => route.query.s, (s) => {
   if (s != null && String(s) !== input.value)

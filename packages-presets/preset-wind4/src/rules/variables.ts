@@ -20,6 +20,7 @@ const variablesAbbrMap: Record<string, string> = {
   'bg-clip': '-webkit-background-clip',
   'bg-image': 'background-image',
   'bg-origin': 'background-origin',
+  'bg-pos': 'background-position',
   'bg-position': 'background-position',
   'bg-repeat': 'background-repeat',
   'bg-size': 'background-size',
@@ -31,28 +32,37 @@ const variablesAbbrMap: Record<string, string> = {
 }
 
 export const cssVariables: Rule<Theme>[] = [
-  [/^(.+?)-(\$.+)$/, ([, name, varname]) => {
-    const prop = variablesAbbrMap[name]
-    if (prop)
-      return { [prop]: h.cssvar(varname) }
-  }],
+  [
+    /^(.+?)-(\$.+)$/,
+    ([, name, varname]) => {
+      const prop = variablesAbbrMap[name]
+      if (prop) {
+        return {
+          [prop]: h.cssvar(varname),
+        }
+      }
+    },
+  ],
 ]
 
 export const cssProperty: Rule<Theme>[] = [
-  [/^\[(.*)\]$/, ([_, body], { theme }) => {
-    if (!body.includes(':'))
-      return
+  [
+    /^\[(.*)\]$/,
+    ([_, body], { theme }) => {
+      if (!body.includes(':'))
+        return
 
-    const [prop, ...rest] = body.split(':')
-    const value = rest.join(':')
+      const [prop, ...rest] = body.split(':')
+      const value = rest.join(':')
 
-    if (!isURI(body) && /^[\w-]+$/.test(prop) && isValidCSSBody(value)) {
-      const parsed = h.bracket(`[${value}]`, theme)
+      if (!isURI(body) && /^[\w-]+$/.test(prop) && isValidCSSBody(value)) {
+        const parsed = h.bracket(`[${value}]`, theme)
 
-      if (parsed)
-        return { [prop]: parsed }
-    }
-  }],
+        if (parsed)
+          return { [prop]: parsed }
+      }
+    },
+  ],
 ]
 
 function isValidCSSBody(body: string) {

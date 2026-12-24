@@ -21,7 +21,9 @@ async function checkReferences(references: Record<string, Reference>) {
     }
     else {
       const source = await readFile(new URL(reference.file, import.meta.url), 'utf8')
-      expect(source, family).toContain(reference.anchor)
+      // Formatting can put the first tuple element on a new line.
+      const normalized = source.replace(/\[\s+(?=')/g, '[')
+      expect(normalized, family).toContain(reference.anchor)
     }
   }
 }

@@ -31,7 +31,11 @@ provide('toggle-appearance', async ({ clientX: x, clientY: y }: MouseEvent) => {
   }).ready
 
   document.documentElement.animate(
-    { clipPath: isDark.value ? clipPath.reverse() : clipPath },
+    {
+      clipPath: isDark.value
+        ? clipPath.reverse()
+        : clipPath,
+    },
     {
       duration: 300,
       easing: 'ease-in',

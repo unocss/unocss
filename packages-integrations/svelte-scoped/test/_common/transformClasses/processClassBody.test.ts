@@ -6,7 +6,12 @@ import { shortcutName, unoMock } from '../../../src/_common/transformClasses/uno
 
 describe('processClassBody', () => {
   function process(body: string, options: TransformClassesOptions = {}) {
-    return processClassBody({ body, start: 0, end: body.length, type: 'regular' }, options, unoMock, 'Foo.svelte')
+    return processClassBody({
+      body,
+      start: 0,
+      end: body.length,
+      type: 'regular',
+    }, options, unoMock, 'Foo.svelte')
   }
 
   describe('handles two utility classes and an unknown', () => {
@@ -57,7 +62,9 @@ describe('processClassBody', () => {
   })
 
   it('shortcut', async () => {
-    expect((await process(shortcutName))!.rulesToGenerate).toEqual({ 'uno-jryqbp': [shortcutName] })
+    expect((await process(shortcutName))!.rulesToGenerate).toEqual({
+      'uno-jryqbp': [shortcutName],
+    })
   })
 
   it('expression', async () => {

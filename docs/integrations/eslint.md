@@ -112,8 +112,16 @@ You can customize messages for blocked rules to make them more informative and c
 ```ts [unocss.config.ts]
 export default defineConfig({
   blocklist: [
-    ['bg-red-500', { message: 'Use bg-red-600 instead' }],
-    [/-auto$/, { message: s => `Use ${s.replace(/-auto$/, '-a')} instead` }], // -> "my-auto" is in blocklist: Use "my-a" instead
+    [
+      'bg-red-500',
+      { message: 'Use bg-red-600 instead' }
+    ],
+    [
+      /-auto$/,
+      {
+        message: s => `Use ${s.replace(/-auto$/, '-a')} instead`
+      }
+    ], // -> "my-auto" is in blocklist: Use "my-a" instead
   ],
 })
 ```

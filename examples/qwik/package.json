@@ -13,13 +13,13 @@
     "qwik": "qwik"
   },
   "devDependencies": {
-    "@builder.io/qwik": "1.2.13",
-    "@builder.io/qwik-city": "1.2.13",
+    "@builder.io/qwik": "1.20.0",
+    "@builder.io/qwik-city": "1.19.2",
     "@types/node": "latest",
     "@unocss/reset": "link:../../packages-presets/reset",
     "typescript": "5.8.3",
     "unocss": "link:../../packages-presets/unocss",
-    "vite": "^8.4.1"
+    "vite": "^8.4.4"
   },
   "stackblitz": {
     "installDependencies": false,

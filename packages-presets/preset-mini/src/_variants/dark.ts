@@ -10,8 +10,12 @@ export function variantColorsMediaOrClass(options: PresetMiniOptions = {}): Vari
       : options.dark
 
     return [
-      variantMatcher('dark', toArray(dark).map(dark => (input: VariantHandlerContext, ctx: VariantContext) => ({ prefix: variantPrefix(input, `${dark} $$ `, ctx) }))),
-      variantMatcher('light', toArray(light).map(light => (input: VariantHandlerContext, ctx: VariantContext) => ({ prefix: variantPrefix(input, `${light} $$ `, ctx) }))),
+      variantMatcher('dark', toArray(dark).map(dark => (input: VariantHandlerContext, ctx: VariantContext) => ({
+        prefix: variantPrefix(input, `${dark} $$ `, ctx),
+      }))),
+      variantMatcher('light', toArray(light).map(light => (input: VariantHandlerContext, ctx: VariantContext) => ({
+        prefix: variantPrefix(input, `${light} $$ `, ctx),
+      }))),
     ]
   }
 

@@ -13,7 +13,10 @@ With this example:
 
 ```ts
 rules: [
-  ['m-1', { margin: '0.25rem' }],
+  [
+    'm-1',
+    { margin: '0.25rem' }
+  ],
 ]
 ```
 
@@ -29,7 +32,10 @@ The following CSS will be generated whenever `m-1` is detected in users' codebas
 >
 > ```ts
 > rules: [
->   ['font-bold', { 'font-weight': 700 }],
+>   [
+>     'font-bold',
+>     { 'font-weight': 700 }
+>   ],
 > ]
 > ```
 
@@ -39,9 +45,15 @@ To make it smarter, change the matcher to a `RegExp` and the body to a function:
 
 ```ts
 rules: [
-  [/^m-(\d+)$/, ([, d]) => ({ margin: `${d / 4}rem` })],
+  [
+    /^m-(\d+)$/,
+    ([, d]) => ({ margin: `${d / 4}rem` })
+  ],
   // You can get rich context information from the second argument, such as `theme`, `symbols`, etc.
-  [/^p-(\d+)$/, (match, ctx) => ({ padding: `${match[1] / 4}rem` })],
+  [
+    /^p-(\d+)$/,
+    (match, ctx) => ({ padding: `${match[1] / 4}rem` })
+  ],
 ]
 ```
 
@@ -76,12 +88,15 @@ In cases you might want to leverage CSS rules fallback to use new CSS features w
 
 ```ts
 rules: [
-  [/^h-(\d+)dvh$/, ([_, d]) => {
-    return [
-      ['height', `${d}vh`],
-      ['height', `${d}dvh`],
-    ]
-  }],
+  [
+    /^h-(\d+)dvh$/,
+    ([_, d]) => {
+      return [
+        ['height', `${d}vh`],
+        ['height', `${d}dvh`],
+      ]
+    }
+  ],
 ]
 ```
 
@@ -105,21 +120,27 @@ For example:
 import { symbols } from '@unocss/core'
 
 rules: [
-  ['grid', {
-    [symbols.parent]: '@supports (display: grid)',
-    display: 'grid',
-  }],
+  [
+    'grid',
+    {
+      [symbols.parent]: '@supports (display: grid)',
+      display: 'grid',
+    }
+  ],
 ]
 ```
 
 ```ts [Dynamic Rules]
 rules: [
-  [/^grid$/, ([, d], { symbols }) => {
-    return {
-      [symbols.parent]: '@supports (display: grid)',
-      display: 'grid',
+  [
+    /^grid$/,
+    ([, d], { symbols }) => {
+      return {
+        [symbols.parent]: '@supports (display: grid)',
+        display: 'grid',
+      }
     }
-  }],
+  ],
 ]
 ```
 
@@ -166,29 +187,35 @@ For example:
 
 ```ts [Static Rules]
 rules: [
-  ['button-red', [
-    { background: 'red' },
-    {
-      [symbols.selector]: selector => `${selector}:hover`,
-      // https://developer.mozilla.org/en-US/docs/Web/CSS/color_value/color-mix
-      background: `color-mix(in srgb, red 90%, black)`
-    },
-  ]],
+  [
+    'button-red',
+    [
+      { background: 'red' },
+      {
+        [symbols.selector]: selector => `${selector}:hover`,
+        // https://developer.mozilla.org/en-US/docs/Web/CSS/color_value/color-mix
+        background: `color-mix(in srgb, red 90%, black)`
+      },
+    ]
+  ],
 ]
 ```
 
 ```ts [Dynamic Rules]
 rules: [
-  [/^button-(.*)$/, function* ([, color], { symbols }) {
-    yield {
-      background: color
+  [
+    /^button-(.*)$/,
+    function* ([, color], { symbols }) {
+      yield {
+        background: color
+      }
+      yield {
+        [symbols.selector]: selector => `${selector}:hover`,
+        // https://developer.mozilla.org/en-US/docs/Web/CSS/color_value/color-mix
+        background: `color-mix(in srgb, ${color} 90%, black)`
+      }
     }
-    yield {
-      [symbols.selector]: selector => `${selector}:hover`,
-      // https://developer.mozilla.org/en-US/docs/Web/CSS/color_value/color-mix
-      background: `color-mix(in srgb, ${color} 90%, black)`
-    }
-  }],
+  ],
 ]
 ```
 
@@ -220,17 +247,19 @@ import { defineConfig, toEscapedSelector as e } from 'unocss'
 
 export default defineConfig({
   rules: [
-    [/^custom-(.+)$/, ([, name], { rawSelector, currentSelector, variantHandlers, theme }) => {
+    [
+      /^custom-(.+)$/,
+      ([, name], { rawSelector, currentSelector, variantHandlers, theme }) => {
       // discard mismatched rules
-      if (name.includes('something'))
-        return
+        if (name.includes('something'))
+          return
 
-      // if you want, you can disable the variants for this rule
-      if (variantHandlers.length)
-        return
-      const selector = e(rawSelector)
-      // return a string instead of an object
-      return `
+        // if you want, you can disable the variants for this rule
+        if (variantHandlers.length)
+          return
+        const selector = e(rawSelector)
+        // return a string instead of an object
+        return `
 ${selector} {
   font-size: ${theme.fontSize.sm};
 }
@@ -248,7 +277,8 @@ ${selector}::after {
   }
 }
 `
-    }],
+      }
+    ],
   ],
 })
 ```
@@ -267,9 +297,11 @@ So if you want to fully customize the output while still enjoying the convenienc
 import { symbols } from '@unocss/core'
 
 rules: [
-  ['custom-red', {
+  [
+    'custom-red',
+    {
     // symbols.body doesn't need `{}` wrapping the styles
-    [symbols.body]: `
+      [symbols.body]: `
       font-size: 1rem;
       &::after {
         content: 'after';
@@ -278,16 +310,19 @@ rules: [
         color: red;
       }
     `,
-    [symbols.selector]: selector => `:is(${selector})`,
-  }]
+      [symbols.selector]: selector => `:is(${selector})`,
+    }
+  ]
 ]
 ```
 
 ```ts [Dynamic Rules]
 rules: [
-  [/^custom-(.+)$/, ([_, c], { symbols }) => {
-    return {
-      [symbols.body]: `
+  [
+    /^custom-(.+)$/,
+    ([_, c], { symbols }) => {
+      return {
+        [symbols.body]: `
         font-size: 1rem;
         &::after {
           content: 'after';
@@ -296,9 +331,10 @@ rules: [
           color: ${c};
         }
       `,
-      [symbols.selector]: selector => `:is(${selector})`,
+        [symbols.selector]: selector => `:is(${selector})`,
+      }
     }
-  }]
+  ]
 ]
 ```
 
@@ -332,12 +368,15 @@ This means a custom dynamic (regex) rule does **not** take over an existing buil
 
 ```ts
 rules: [
-  [/^grid(\d*)$/, ([, d], { symbols }) => {
-    return {
-      [symbols.parent]: '@supports (display: grid)',
-      display: 'grid',
+  [
+    /^grid(\d*)$/,
+    ([, d], { symbols }) => {
+      return {
+        [symbols.parent]: '@supports (display: grid)',
+        display: 'grid',
+      }
     }
-  }],
+  ],
 ]
 ```
 

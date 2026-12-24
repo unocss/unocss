@@ -7,8 +7,14 @@ it('normal presets', async () => {
       {
         name: 'foo',
         rules: [
-          ['foo', { name: 'bar1' }],
-          ['foo', { name: 'bar2' }],
+          [
+            'foo',
+            { name: 'bar1' },
+          ],
+          [
+            'foo',
+            { name: 'bar2' },
+          ],
         ],
       },
     ],
@@ -23,8 +29,14 @@ it('promise presets', async () => {
       Promise.resolve({
         name: 'foo',
         rules: [
-          ['foo', { name: 'bar1' }],
-          ['foo', { name: 'bar2' }],
+          [
+            'foo',
+            { name: 'bar1' },
+          ],
+          [
+            'foo',
+            { name: 'bar2' },
+          ],
         ],
       }),
     ],
@@ -41,8 +53,14 @@ it('async function presets', async () => {
         return {
           name: 'foo',
           rules: [
-            ['foo', { name: 'bar1' }],
-            ['foo', { name: 'bar2' }],
+            [
+              'foo',
+              { name: 'bar1' },
+            ],
+            [
+              'foo',
+              { name: 'bar2' },
+            ],
           ],
         }
       },
@@ -60,8 +78,14 @@ it('async function presets with async nested presets', async () => {
         return {
           name: 'foo',
           rules: [
-            ['foo', { name: 'bar1' }],
-            ['foo', { name: 'bar2' }],
+            [
+              'foo',
+              { name: 'bar1' },
+            ],
+            [
+              'foo',
+              { name: 'bar2' },
+            ],
           ],
           presets: [
             async () => {
@@ -69,14 +93,20 @@ it('async function presets with async nested presets', async () => {
               return {
                 name: 'bar',
                 rules: [
-                  ['bar', { name: 'bar3' }],
+                  [
+                    'bar',
+                    { name: 'bar3' },
+                  ],
                 ],
               }
             },
             {
               name: 'baz',
               rules: [
-                ['baz', { name: 'bar4' }],
+                [
+                  'baz',
+                  { name: 'bar4' },
+                ],
               ],
             },
           ],

@@ -2,27 +2,72 @@ import type { CSSObject, Rule, RuleContext } from '@unocss/core'
 import type { Theme } from '../theme'
 import { colorResolver, globalKeywords, h, isCSSMathFn } from '../utils'
 
-const decorationStyles = ['solid', 'double', 'dotted', 'dashed', 'wavy', ...globalKeywords]
+const decorationStyles = [
+  'solid',
+  'double',
+  'dotted',
+  'dashed',
+  'wavy',
+  ...globalKeywords,
+]
 
 export const textDecorations: Rule<Theme>[] = [
-  [/^(?:decoration-)?(underline|overline|line-through)$/, ([, s]) => ({ 'text-decoration-line': s }), { autocomplete: 'decoration-(underline|overline|line-through)' }],
+  [
+    /^(?:decoration-)?(underline|overline|line-through)$/,
+    ([, s]) => ({ 'text-decoration-line': s }),
+    { autocomplete: 'decoration-(underline|overline|line-through)' },
+  ],
 
   // size
-  [/^(?:underline|decoration)-(?:size-)?(.+)$/, handleWidth, { autocomplete: '(underline|decoration)-<num>' }],
-  [/^(?:underline|decoration)-(auto|from-font)$/, ([, s]) => ({ 'text-decoration-thickness': s }), { autocomplete: '(underline|decoration)-(auto|from-font)' }],
+  [
+    /^(?:underline|decoration)-(?:size-)?(.+)$/,
+    handleWidth,
+    { autocomplete: '(underline|decoration)-<num>' },
+  ],
+  [
+    /^(?:underline|decoration)-(auto|from-font)$/,
+    ([, s]) => ({ 'text-decoration-thickness': s }),
+    { autocomplete: '(underline|decoration)-(auto|from-font)' },
+  ],
 
   // colors
-  [/^(?:underline|decoration)-(.+)$/, handleColorOrWidth, { autocomplete: '(underline|decoration)-$colors' }],
-  [/^(?:underline|decoration)-op(?:acity)?-?(.+)$/, ([, opacity]) => ({ '--un-line-opacity': h.bracket.percent.cssvar(opacity) }), { autocomplete: '(underline|decoration)-(op|opacity)-<percent>' }],
+  [
+    /^(?:underline|decoration)-(.+)$/,
+    handleColorOrWidth,
+    { autocomplete: '(underline|decoration)-$colors' },
+  ],
+  [
+    /^(?:underline|decoration)-op(?:acity)?-?(.+)$/,
+    ([, opacity]) => ({
+      '--un-line-opacity': h.bracket.percent.cssvar(opacity),
+    }),
+    { autocomplete: '(underline|decoration)-(op|opacity)-<percent>' },
+  ],
 
   // offset
-  [/^(?:underline|decoration)-offset-(.+)$/, ([, s], { theme }) => ({ 'text-underline-offset': theme.lineWidth?.[s] ?? h.auto.bracket.cssvar.global.px(s) }), { autocomplete: '(underline|decoration)-(offset)-<num>' }],
+  [
+    /^(?:underline|decoration)-offset-(.+)$/,
+    ([, s], { theme }) => ({ 'text-underline-offset': theme.lineWidth?.[s] ?? h.auto.bracket.cssvar.global.px(s) }),
+    { autocomplete: '(underline|decoration)-(offset)-<num>' },
+  ],
 
   // style
-  ...decorationStyles.map(v => [`underline-${v}`, { 'text-decoration-style': v }] as Rule<Theme>),
-  ...decorationStyles.map(v => [`decoration-${v}`, { 'text-decoration-style': v }] as Rule<Theme>),
-  ['no-underline', { 'text-decoration': 'none' }],
-  ['decoration-none', { 'text-decoration': 'none' }],
+  ...decorationStyles.map(v => [
+    `underline-${v}`,
+    { 'text-decoration-style': v },
+  ] as Rule<Theme>),
+  ...decorationStyles.map(v => [
+    `decoration-${v}`,
+    { 'text-decoration-style': v },
+  ] as Rule<Theme>),
+  [
+    'no-underline',
+    { 'text-decoration': 'none' },
+  ],
+  [
+    'decoration-none',
+    { 'text-decoration': 'none' },
+  ],
 ]
 
 function handleWidth([, b]: string[], { theme }: RuleContext<Theme>): CSSObject {

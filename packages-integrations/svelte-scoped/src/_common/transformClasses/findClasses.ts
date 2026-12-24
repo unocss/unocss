@@ -16,22 +16,37 @@ const classDirectivesShorthandRE = /class:([^=>\s/]+)[{>\s/]/g // class:logo (co
 const classClsxRE = /(?<prefix>class=\{\w*)[[{(]/g // class={[...]}, class={{...}} and class={clsx(...)} (in fact any function call)
 
 export function findClasses(code: string) {
-  const matchedClasses = [...code.matchAll(classesRE)]
-  const matchedClassDirectives = [...code.matchAll(classDirectivesRE)]
-  const matchedClassDirectivesShorthand = [...code.matchAll(classDirectivesShorthandRE)]
-  const matchedClassClsx = [...code.matchAll(classClsxRE)]
+  const matchedClasses = [
+    ...code.matchAll(classesRE),
+  ]
+  const matchedClassDirectives = [
+    ...code.matchAll(classDirectivesRE),
+  ]
+  const matchedClassDirectivesShorthand = [
+    ...code.matchAll(classDirectivesShorthandRE),
+  ]
+  const matchedClassClsx = [
+    ...code.matchAll(classClsxRE),
+  ]
 
   const classes = parseMatches(matchedClasses, 'regular', 'class="'.length)
   const classDirectives = parseMatches(matchedClassDirectives, 'directive', 'class:'.length)
   const classDirectivesShorthand = parseMatches(matchedClassDirectivesShorthand, 'directiveShorthand', 'class:'.length)
   const classClsx = parseMatchesWithAcorn(matchedClassClsx, code)
 
-  return [...classes, ...classDirectives, ...classDirectivesShorthand, ...classClsx]
+  return [
+    ...classes,
+    ...classDirectives,
+    ...classDirectivesShorthand,
+    ...classClsx,
+  ]
 }
 
 function parseMatches(matches: RegExpMatchArray[], type: ClassForms, prefixLength: number) {
   return matches.map((match): FoundClass => {
-    const body = match[type === 'regular' ? 2 : 1]
+    const body = match[type === 'regular'
+      ? 2
+      : 1]
     const start = match.index! + prefixLength
     return {
       body: body.trim(),

@@ -13,7 +13,9 @@ const displayId = computed(() => {
   // leaves the separator from the absolute path, which would render as `.//`.
   const normalizedRoot = root.replace(/\\/g, '/').replace(/\/+$/, '')
   const normalizedId = props.id.replace(/\\/g, '/')
-  const rootPrefix = normalizedRoot ? `${normalizedRoot}/` : '/'
+  const rootPrefix = normalizedRoot
+    ? `${normalizedRoot}/`
+    : '/'
 
   if (normalizedId === normalizedRoot)
     return './'

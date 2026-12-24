@@ -31,7 +31,11 @@ export const variantContainerQuery: VariantObject = {
           matcher: rest,
           handle: (input, next) => next({
             ...input,
-            parent: `${input.parent ? `${input.parent} $$ ` : ''}@container${label ? ` ${label} ` : ' '}(min-width: ${container})`,
+            parent: `${input.parent
+              ? `${input.parent} $$ `
+              : ''}@container${label
+              ? ` ${label} `
+              : ' '}(min-width: ${container})`,
             parentOrder: order,
           }),
         }

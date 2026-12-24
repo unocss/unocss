@@ -15,10 +15,12 @@ const config: UserConfig = {
     filesystem: [
       './test/assets/preset-wind-targets.ts',
     ],
-    inline: [{
-      code: targets.join(' '),
-      id: 'targets.html',
-    }],
+    inline: [
+      {
+        code: targets.join(' '),
+        id: 'targets.html',
+      },
+    ],
   },
   presets: [
     presetWind({
@@ -80,7 +82,11 @@ function pcssLite() {
           presetWind(),
           {
             rules: [
-              ['example', { color: 'red' }, { layer: 'my-layer' }],
+              [
+                'example',
+                { color: 'red' },
+                { layer: 'my-layer' },
+              ],
             ],
           },
         ],
@@ -160,7 +166,9 @@ describe('postcss', () => {
         return postcss(postcssPlugin({
           configOrPath: {
             content: { filesystem: [], inline: [] },
-            presets: [presetWind4()],
+            presets: [
+              presetWind4(),
+            ],
           },
         }))
       }
@@ -202,7 +210,7 @@ describe('postcss', () => {
         expect(css.match(/@property --un-border-opacity/g)).toHaveLength(1)
       })
 
-      it('nests space-y and divide under the rule', async () => {
+      it('applies space-y and divide to the children of the rule', async () => {
         const { css } = await pcssWind4().process(`.a { @apply space-y-2; }
 .b { @apply divide-y; }`, processOptions)
 
@@ -248,12 +256,20 @@ describe('postcss', () => {
 
   it('@screen rejects unknown breakpoints', async () => {
     await expect(
-      pcssScreen({ presets: [presetWind()] }).process('@screen missing { .test { color: red } }', processOptions),
+      pcssScreen({
+        presets: [
+          presetWind(),
+        ],
+      }).process('@screen missing { .test { color: red } }', processOptions),
     ).rejects.toThrow('breakpoint missing not found')
   })
 
   it('@screen preserves Wind3 breakpoint variants', async () => {
-    const { css } = await pcssScreen({ presets: [presetWind()] }).process(`
+    const { css } = await pcssScreen({
+      presets: [
+        presetWind(),
+      ],
+    }).process(`
       @screen sm { .sm { color: red } }
       @screen lt-md { .lt { color: red } }
       @screen at-md { .at { color: red } }
@@ -265,7 +281,11 @@ describe('postcss', () => {
   })
 
   it('@screen preserves configured directives and Wind4 breakpoints', async () => {
-    const { css } = await pcssScreen({ presets: [presetWind4()] }, 'custom-screen').process(`
+    const { css } = await pcssScreen({
+      presets: [
+        presetWind4(),
+      ],
+    }, 'custom-screen').process(`
       @custom-screen sm { .sm { color: red } }
       @custom-screen lt-md { .lt { color: red } }
       @custom-screen at-md { .at { color: red } }
@@ -277,7 +297,14 @@ describe('postcss', () => {
   })
 
   it('@screen resolves breakpoints from a renamed Wind4 preset', async () => {
-    const { css } = await pcssScreen({ presets: [{ ...presetWind4(), name: 'custom-wind4' }] }).process(`
+    const { css } = await pcssScreen({
+      presets: [
+        {
+          ...presetWind4(),
+          name: 'custom-wind4',
+        },
+      ],
+    }).process(`
       @screen sm { .sm { color: red } }
     `, processOptions)
 
@@ -309,13 +336,17 @@ export default {
     const processor = postcss(postcssPlugin({ cwd }))
 
     try {
-      await processor.process('a{color:black}', { from: join(cwd, 'plain.css') })
+      await processor.process('a{color:black}', {
+        from: join(cwd, 'plain.css'),
+      })
       await vi.waitFor(() => expect(globals.__unoPostcssConfigLoads).toBe(1))
       await writeFile(configFile, configSource('blue'))
       const future = new Date(Date.now() + 60_000)
       await utimes(configFile, future, future)
 
-      expect((await processor.process('@unocss;', { from: join(cwd, 'style.css') })).css).toContain('.probe{color:blue;}')
+      expect((await processor.process('@unocss;', {
+        from: join(cwd, 'style.css'),
+      })).css).toContain('.probe{color:blue;}')
     }
     finally {
       delete globals.__unoPostcssConfigLoads

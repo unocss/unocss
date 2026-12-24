@@ -13,7 +13,9 @@ vi.mock('tinyglobby', async (importOriginal) => {
     ...mod,
     glob: async (...args: Parameters<typeof mod.glob>) => {
       const files = await mod.glob(...args)
-      return globOrder.reverse ? files.reverse() : files
+      return globOrder.reverse
+        ? files.reverse()
+        : files
     },
   }
 })

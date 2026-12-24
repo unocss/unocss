@@ -35,10 +35,13 @@ To consume the theme in rules:
 
 ```ts
 rules: [
-  [/^text-(.*)$/, ([, c], { theme }) => {
-    if (theme.colors[c])
-      return { color: theme.colors[c] }
-  }],
+  [
+    /^text-(.*)$/,
+    ([, c], { theme }) => {
+      if (theme.colors[c])
+        return { color: theme.colors[c] }
+    }
+  ],
 ]
 ```
 
@@ -63,10 +66,13 @@ To consume the theme in dynamic shortcuts:
 
 ```ts
 shortcuts: [
-  [/^badge-(.*)$/, ([, c], { theme }) => {
-    if (Object.keys(theme.colors).includes(c))
-      return `bg-${c}4:10 text-${c}5 rounded`
-  }],
+  [
+    /^badge-(.*)$/,
+    ([, c], { theme }) => {
+      if (Object.keys(theme.colors).includes(c))
+        return `bg-${c}4:10 text-${c}5 rounded`
+    }
+  ],
 ]
 ```
 

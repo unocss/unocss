@@ -114,19 +114,25 @@ const testConfigs: {
   {
     name: 'prose-compatibility-no-colon-is',
     input: '<a prose class="prose"></a>',
-    typographyOptions: { compatibility: { noColonIs: true } },
+    typographyOptions: {
+      compatibility: { noColonIs: true },
+    },
   },
 
   {
     name: 'prose-compatibility-no-colon-where',
     input: '<a prose class="prose"></a>',
-    typographyOptions: { compatibility: { noColonWhere: true } },
+    typographyOptions: {
+      compatibility: { noColonWhere: true },
+    },
   },
 
   {
     name: 'prose-compatibility-no-colon-not',
     input: '<a prose class="prose"></a>',
-    typographyOptions: { compatibility: { noColonNot: true } },
+    typographyOptions: {
+      compatibility: { noColonNot: true },
+    },
   },
 
   // important
@@ -274,8 +280,12 @@ describe('typography cssVarPrefix', () => {
     })
 
     const { css } = await uno.generate('prose prose-gray prose-invert', { preflights: false })
-    const declared = new Set([...css.matchAll(/(--custom-prose-[\w-]+):/g)].map(m => m[1]))
-    const read = new Set([...css.matchAll(/var\((--custom-prose-[\w-]+)\)/g)].map(m => m[1]))
+    const declared = new Set([
+      ...css.matchAll(/(--custom-prose-[\w-]+):/g),
+    ].map(m => m[1]))
+    const read = new Set([
+      ...css.matchAll(/var\((--custom-prose-[\w-]+)\)/g),
+    ].map(m => m[1]))
 
     expect(css).not.toContain('--un-prose')
     expect(read).toContain('--custom-prose-body')

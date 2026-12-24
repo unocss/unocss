@@ -16,22 +16,49 @@ import { generateThemeVariable, trackTheme } from '../utils/track'
 
 export const fonts: Rule<Theme>[] = [
   // text
-  [/^text-(.+)$/, handleText, { autocomplete: 'text-$text' }],
+  [
+    /^text-(.+)$/,
+    handleText,
+    { autocomplete: 'text-$text' },
+  ],
 
   // // text size
-  [/^(?:text|font)-size-(.+)$/, handleSize, { autocomplete: 'text-size-$text' }],
+  [
+    /^(?:text|font)-size-(.+)$/,
+    handleSize,
+    { autocomplete: 'text-size-$text' },
+  ],
 
   // text colors
-  [/^text-(?:color-)?(.+)$/, handlerColorOrSize, { autocomplete: 'text-$colors' }],
+  [
+    /^text-(?:color-)?(.+)$/,
+    handlerColorOrSize,
+    { autocomplete: 'text-$colors' },
+  ],
 
   // colors
-  [/^(?:color|c)-(.+)$/, colorResolver('color', 'text')],
+  [
+    /^(?:color|c)-(.+)$/,
+    colorResolver('color', 'text'),
+  ],
 
   // style
-  [/^(?:text|color|c)-(.+)$/, ([, v]) => globalKeywords.includes(v) ? { color: v } : undefined, { autocomplete: `(text|color|c)-(${globalKeywords.join('|')})` }],
+  [
+    /^(?:text|color|c)-(.+)$/,
+    ([, v]) => globalKeywords.includes(v)
+      ? { color: v }
+      : undefined,
+    { autocomplete: `(text|color|c)-(${globalKeywords.join('|')})` },
+  ],
 
   // opacity
-  [/^(?:text|color|c)-op(?:acity)?-?(.+)$/, ([, opacity], { theme }) => ({ '--un-text-opacity': h.bracket.percent.cssvar(opacity, theme) }), { autocomplete: '(text|color|c)-(op|opacity)-<percent>' }],
+  [
+    /^(?:text|color|c)-op(?:acity)?-?(.+)$/,
+    ([, opacity], { theme }) => ({
+      '--un-text-opacity': h.bracket.percent.cssvar(opacity, theme),
+    }),
+    { autocomplete: '(text|color|c)-(op|opacity)-<percent>' },
+  ],
 
   // weights
   [
@@ -92,12 +119,34 @@ export const fonts: Rule<Theme>[] = [
   ],
 
   // synthesis
-  ['font-synthesis-weight', { 'font-synthesis': 'weight' }],
-  ['font-synthesis-style', { 'font-synthesis': 'style' }],
-  ['font-synthesis-small-caps', { 'font-synthesis': 'small-caps' }],
-  ['font-synthesis-none', { 'font-synthesis': 'none' }],
-  [/^font-synthesis-(.+)$/, ([, s], { theme }) => ({ 'font-synthesis': h.bracket.cssvar.global(s, theme) })],
-  [/^font-features-(.+)$/, ([, s], { theme }) => ({ 'font-feature-settings': h.bracket.cssvar(s, theme) })],
+  [
+    'font-synthesis-weight',
+    { 'font-synthesis': 'weight' },
+  ],
+  [
+    'font-synthesis-style',
+    { 'font-synthesis': 'style' },
+  ],
+  [
+    'font-synthesis-small-caps',
+    { 'font-synthesis': 'small-caps' },
+  ],
+  [
+    'font-synthesis-none',
+    { 'font-synthesis': 'none' },
+  ],
+  [
+    /^font-synthesis-(.+)$/,
+    ([, s], { theme }) => ({
+      'font-synthesis': h.bracket.cssvar.global(s, theme),
+    }),
+  ],
+  [
+    /^font-features-(.+)$/,
+    ([, s], { theme }) => ({
+      'font-feature-settings': h.bracket.cssvar(s, theme),
+    }),
+  ],
 
   // tracking
   [
@@ -126,7 +175,9 @@ export const fonts: Rule<Theme>[] = [
     /^(?:font-)?word-spacing-(.+)$/,
     ([, s], { theme }) => {
       // Use the same variable as tracking
-      const v = theme.tracking?.[s] ? generateThemeVariable('tracking', s) : h.bracket.cssvar.global.rem(s, theme)
+      const v = theme.tracking?.[s]
+        ? generateThemeVariable('tracking', s)
+        : h.bracket.cssvar.global.rem(s, theme)
       return {
         '--un-word-spacing': v,
         'word-spacing': v,
@@ -136,22 +187,51 @@ export const fonts: Rule<Theme>[] = [
   ],
 
   // stretch
-  ['font-stretch-normal', { 'font-stretch': 'normal' }],
-  ['font-stretch-ultra-condensed', { 'font-stretch': 'ultra-condensed' }],
-  ['font-stretch-extra-condensed', { 'font-stretch': 'extra-condensed' }],
-  ['font-stretch-condensed', { 'font-stretch': 'condensed' }],
-  ['font-stretch-semi-condensed', { 'font-stretch': 'semi-condensed' }],
-  ['font-stretch-semi-expanded', { 'font-stretch': 'semi-expanded' }],
-  ['font-stretch-expanded', { 'font-stretch': 'expanded' }],
-  ['font-stretch-extra-expanded', { 'font-stretch': 'extra-expanded' }],
-  ['font-stretch-ultra-expanded', { 'font-stretch': 'ultra-expanded' }],
+  [
+    'font-stretch-normal',
+    { 'font-stretch': 'normal' },
+  ],
+  [
+    'font-stretch-ultra-condensed',
+    { 'font-stretch': 'ultra-condensed' },
+  ],
+  [
+    'font-stretch-extra-condensed',
+    { 'font-stretch': 'extra-condensed' },
+  ],
+  [
+    'font-stretch-condensed',
+    { 'font-stretch': 'condensed' },
+  ],
+  [
+    'font-stretch-semi-condensed',
+    { 'font-stretch': 'semi-condensed' },
+  ],
+  [
+    'font-stretch-semi-expanded',
+    { 'font-stretch': 'semi-expanded' },
+  ],
+  [
+    'font-stretch-expanded',
+    { 'font-stretch': 'expanded' },
+  ],
+  [
+    'font-stretch-extra-expanded',
+    { 'font-stretch': 'extra-expanded' },
+  ],
+  [
+    'font-stretch-ultra-expanded',
+    { 'font-stretch': 'ultra-expanded' },
+  ],
   [
     /^font-stretch-(.+)$/,
     ([, s], { theme }) => {
       const percentage = Number(s.slice(0, -1))
       if (s.endsWith('%') && Number.isInteger(percentage) && percentage >= 50 && percentage <= 200)
         return { 'font-stretch': s }
-      return { 'font-stretch': h.bracket.cssvar.fraction.global(s, theme) }
+      return {
+        'font-stretch': h.bracket.cssvar.fraction.global(s, theme),
+      }
     },
     { autocomplete: 'font-stretch-<percentage>' },
   ],
@@ -208,56 +288,78 @@ export const fonts: Rule<Theme>[] = [
         return { 'font-family': v }
       }
     },
-    { autocomplete: ['font-$font', 'font-$fontWeight'] },
+    {
+      autocomplete: ['font-$font', 'font-$fontWeight'],
+    },
   ],
 ]
 
 export const tabSizes: Rule<Theme>[] = [
-  [/^tab(?:-(.+))?$/, ([, s], { theme }) => {
-    const v = h.bracket.cssvar.global.number(s || '4', theme)
-    if (v != null) {
-      return {
-        '-moz-tab-size': v,
-        '-o-tab-size': v,
-        'tab-size': v,
+  [
+    /^tab(?:-(.+))?$/,
+    ([, s], { theme }) => {
+      const v = h.bracket.cssvar.global.number(s || '4', theme)
+      if (v != null) {
+        return {
+          '-moz-tab-size': v,
+          '-o-tab-size': v,
+          'tab-size': v,
+        }
       }
-    }
-  }],
+    },
+  ],
 ]
 
 export const textIndents: Rule<Theme>[] = [
-  [/^indent-(.+)$/, ([, s], { theme }) => {
-    let v: string | number | undefined = numberResolver(s)
+  [
+    /^indent-(.+)$/,
+    ([, s], { theme }) => {
+      let v: string | number | undefined = numberResolver(s)
 
-    if (v != null) {
-      trackTheme(theme, `spacing`)
-      return { 'text-indent': `calc(var(--spacing) * ${v})` }
-    }
+      if (v != null) {
+        trackTheme(theme, `spacing`)
+        return { 'text-indent': `calc(var(--spacing) * ${v})` }
+      }
 
-    v = h.bracket.cssvar.auto.global.rem(s, theme)
+      v = h.bracket.cssvar.auto.global.rem(s, theme)
 
-    if (v != null) {
-      return { 'text-indent': v }
-    }
-  }],
+      if (v != null) {
+        return { 'text-indent': v }
+      }
+    },
+  ],
 ]
 
 export const textStrokes: Rule<Theme>[] = [
   // widths
-  [/^text-stroke(?:-(.+))?$/, ([, s = 'DEFAULT'], { theme }) => {
-    if (theme.textStrokeWidth?.[s]) {
-      trackTheme(theme, `textStrokeWidth`, s)
-    }
-    return {
-      '-webkit-text-stroke-width': theme.textStrokeWidth?.[s]
-        ? generateThemeVariable('textStrokeWidth', s)
-        : h.bracket.cssvar.px(s, theme),
-    }
-  }, { autocomplete: 'text-stroke-$textStrokeWidth' }],
+  [
+    /^text-stroke(?:-(.+))?$/,
+    ([, s = 'DEFAULT'], { theme }) => {
+      if (theme.textStrokeWidth?.[s]) {
+        trackTheme(theme, `textStrokeWidth`, s)
+      }
+      return {
+        '-webkit-text-stroke-width': theme.textStrokeWidth?.[s]
+          ? generateThemeVariable('textStrokeWidth', s)
+          : h.bracket.cssvar.px(s, theme),
+      }
+    },
+    { autocomplete: 'text-stroke-$textStrokeWidth' },
+  ],
 
   // colors
-  [/^text-stroke-(.+)$/, colorResolver('-webkit-text-stroke-color', 'text-stroke'), { autocomplete: 'text-stroke-$colors' }],
-  [/^text-stroke-op(?:acity)?-?(.+)$/, ([, opacity], { theme }) => ({ '--un-text-stroke-opacity': h.bracket.percent.cssvar(opacity, theme) }), { autocomplete: 'text-stroke-(op|opacity)-<percent>' }],
+  [
+    /^text-stroke-(.+)$/,
+    colorResolver('-webkit-text-stroke-color', 'text-stroke'),
+    { autocomplete: 'text-stroke-$colors' },
+  ],
+  [
+    /^text-stroke-op(?:acity)?-?(.+)$/,
+    ([, opacity], { theme }) => ({
+      '--un-text-stroke-opacity': h.bracket.percent.cssvar(opacity, theme),
+    }),
+    { autocomplete: 'text-stroke-(op|opacity)-<percent>' },
+  ],
 ]
 
 function handleTextShadow(match: RegExpMatchArray, ctx: RuleContext<Theme>): CSSObject | (CSSValueInput | string)[] | undefined {
@@ -268,10 +370,14 @@ function handleTextShadow(match: RegExpMatchArray, ctx: RuleContext<Theme>): CSS
     res = getStringComponents(s, '/', 2) ?? []
   }
   const v = theme.textShadow?.[res[0]]
-  const c = s ? h.bracket.cssvar(s, theme) : undefined
+  const c = s
+    ? h.bracket.cssvar(s, theme)
+    : undefined
 
   if ((v != null || c != null) && !hasParseableColor(c, theme)) {
-    const alpha = res[1] ? h.bracket.percent.cssvar(res[1], theme) : undefined
+    const alpha = res[1]
+      ? h.bracket.percent.cssvar(res[1], theme)
+      : undefined
     return {
       '--un-text-shadow-opacity': alpha,
       '--un-text-shadow': colorableShadows((v || c)!, '--un-text-shadow-color', alpha).join(','),
@@ -279,21 +385,37 @@ function handleTextShadow(match: RegExpMatchArray, ctx: RuleContext<Theme>): CSS
     }
   }
 
-  return colorResolver('--un-text-shadow-color', 'text-shadow')(match, ctx) ?? { 'text-shadow': h.bracket.cssvar.global(s, theme) }
+  return colorResolver('--un-text-shadow-color', 'text-shadow')(match, ctx) ?? {
+    'text-shadow': h.bracket.cssvar.global(s, theme),
+  }
 }
 
 export const textShadows: Rule<Theme>[] = [
-  [/^text-shadow-(.+)$/, handleTextShadow, {
-    autocomplete: [
-      'text-shadow-$textShadow',
-      'text-shadow(-color)?-$colors',
-      'text-shadow(-color)?-(op|opacity)-<percent>',
-    ],
-  }],
+  [
+    /^text-shadow-(.+)$/,
+    handleTextShadow,
+    {
+      autocomplete: [
+        'text-shadow-$textShadow',
+        'text-shadow(-color)?-$colors',
+        'text-shadow(-color)?-(op|opacity)-<percent>',
+      ],
+    },
+  ],
 
   // colors
-  [/^text-shadow-color-(.+)$/, colorResolver('--un-text-shadow-color', 'text-shadow'), { autocomplete: 'text-shadow-color-$colors' }],
-  [/^text-shadow(?:-color)?-op(?:acity)?-?(.+)$/, ([, opacity], { theme }) => ({ '--un-text-shadow-opacity': h.bracket.percent.cssvar(opacity, theme) }), { autocomplete: 'text-shadow(-color)?-(op|opacity)-<percent>' }],
+  [
+    /^text-shadow-color-(.+)$/,
+    colorResolver('--un-text-shadow-color', 'text-shadow'),
+    { autocomplete: 'text-shadow-color-$colors' },
+  ],
+  [
+    /^text-shadow(?:-color)?-op(?:acity)?-?(.+)$/,
+    ([, opacity], { theme }) => ({
+      '--un-text-shadow-opacity': h.bracket.percent.cssvar(opacity, theme),
+    }),
+    { autocomplete: 'text-shadow(-color)?-(op|opacity)-<percent>' },
+  ],
 ]
 
 const fontVariantNumericProperties = [
@@ -308,15 +430,68 @@ const baseFontVariantNumeric = {
 }
 
 export const fontVariantNumeric: Rule<Theme>[] = [
-  ['ordinal', [{ '--un-ordinal': 'ordinal', ...baseFontVariantNumeric }, ...fontVariantNumericProperties]],
-  ['slashed-zero', [{ '--un-slashed-zero': 'slashed-zero', ...baseFontVariantNumeric }, ...fontVariantNumericProperties]],
-  ['lining-nums', [{ '--un-numeric-figure': 'lining-nums', ...baseFontVariantNumeric }, ...fontVariantNumericProperties]],
-  ['oldstyle-nums', [{ '--un-numeric-figure': 'oldstyle-nums', ...baseFontVariantNumeric }, ...fontVariantNumericProperties]],
-  ['proportional-nums', [{ '--un-numeric-spacing': 'proportional-nums', ...baseFontVariantNumeric }, ...fontVariantNumericProperties]],
-  ['tabular-nums', [{ '--un-numeric-spacing': 'tabular-nums', ...baseFontVariantNumeric }, ...fontVariantNumericProperties]],
-  ['diagonal-fractions', [{ '--un-numeric-fraction': 'diagonal-fractions', ...baseFontVariantNumeric }, ...fontVariantNumericProperties]],
-  ['stacked-fractions', [{ '--un-numeric-fraction': 'stacked-fractions', ...baseFontVariantNumeric }, ...fontVariantNumericProperties]],
-  ['normal-nums', [{ 'font-variant-numeric': 'normal' }]],
+  [
+    'ordinal',
+    [
+      { '--un-ordinal': 'ordinal', ...baseFontVariantNumeric },
+      ...fontVariantNumericProperties,
+    ],
+  ],
+  [
+    'slashed-zero',
+    [
+      { '--un-slashed-zero': 'slashed-zero', ...baseFontVariantNumeric },
+      ...fontVariantNumericProperties,
+    ],
+  ],
+  [
+    'lining-nums',
+    [
+      { '--un-numeric-figure': 'lining-nums', ...baseFontVariantNumeric },
+      ...fontVariantNumericProperties,
+    ],
+  ],
+  [
+    'oldstyle-nums',
+    [
+      { '--un-numeric-figure': 'oldstyle-nums', ...baseFontVariantNumeric },
+      ...fontVariantNumericProperties,
+    ],
+  ],
+  [
+    'proportional-nums',
+    [
+      { '--un-numeric-spacing': 'proportional-nums', ...baseFontVariantNumeric },
+      ...fontVariantNumericProperties,
+    ],
+  ],
+  [
+    'tabular-nums',
+    [
+      { '--un-numeric-spacing': 'tabular-nums', ...baseFontVariantNumeric },
+      ...fontVariantNumericProperties,
+    ],
+  ],
+  [
+    'diagonal-fractions',
+    [
+      { '--un-numeric-fraction': 'diagonal-fractions', ...baseFontVariantNumeric },
+      ...fontVariantNumericProperties,
+    ],
+  ],
+  [
+    'stacked-fractions',
+    [
+      { '--un-numeric-fraction': 'stacked-fractions', ...baseFontVariantNumeric },
+      ...fontVariantNumericProperties,
+    ],
+  ],
+  [
+    'normal-nums',
+    [
+      { 'font-variant-numeric': 'normal' },
+    ],
+  ],
 ]
 
 function handleText([, s = 'base']: string[], { theme }: RuleContext<Theme>): CSSObject | undefined {
@@ -349,7 +524,9 @@ function handleText([, s = 'base']: string[], { theme }: RuleContext<Theme>): CS
     return {
       'font-size': generateThemeVariable('text', [size, 'fontSize']),
       'line-height': lineHeight ?? `var(--un-leading, ${generateThemeVariable('text', [size, 'lineHeight'])})`,
-      'letter-spacing': sizePairs.letterSpacing ? generateThemeVariable('text', [size, 'letterSpacing']) : undefined,
+      'letter-spacing': sizePairs.letterSpacing
+        ? generateThemeVariable('text', [size, 'letterSpacing'])
+        : undefined,
     }
   }
 
@@ -361,7 +538,9 @@ function handleText([, s = 'base']: string[], { theme }: RuleContext<Theme>): CS
     }
   }
 
-  return { 'font-size': h.bracketOfLength.rem(s, theme) }
+  return {
+    'font-size': h.bracketOfLength.rem(s, theme),
+  }
 }
 
 function handleSize([, s]: string[], { theme }: RuleContext<Theme>): CSSObject | undefined {

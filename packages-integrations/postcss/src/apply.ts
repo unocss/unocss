@@ -2,7 +2,7 @@ import type { StringifiedUtil, UnoGenerator } from '@unocss/core'
 import type { Rule, Selector, SelectorList } from 'css-tree'
 import type { ChildNode, Rule as PostcssRule, Root, Source } from 'postcss'
 import { expandVariantGroup, notNull, regexScopePlaceholder } from '@unocss/core'
-import { clone, generate, parse } from 'css-tree'
+import { clone, generate, parse, walk } from 'css-tree'
 import postcss from 'postcss'
 
 type Writeable<T> = { -readonly [P in keyof T]: T[P] }
@@ -25,7 +25,11 @@ export async function parseApply(root: Root, uno: UnoGenerator, directiveName: s
         .filter(notNull)
         .flat()
         .sort((a, b) => a[0] - b[0])
-        .sort((a, b) => (a[3] ? uno.getParentOrder(a[3]) ?? 0 : 0) - (b[3] ? uno.getParentOrder(b[3]) ?? 0 : 0))
+        .sort((a, b) => (a[3]
+          ? uno.getParentOrder(a[3]) ?? 0
+          : 0) - (b[3]
+          ? uno.getParentOrder(b[3]) ?? 0
+          : 0))
         .reduce((acc, item) => {
           // `@property` registrations are emitted at the root, not merged into the rule.
           if (item[4]?.layer === 'properties') {
@@ -69,9 +73,12 @@ export async function parseApply(root: Root, uno: UnoGenerator, directiveName: s
 
             prelude.children.forEach((child) => {
               const parentSelectorAst = clone(selectorAST) as Selector
-              parentSelectorAst.children.forEach((i) => {
-                if (i.type === 'ClassSelector' && i.name === '\\-')
-                  Object.assign(i, clone(child))
+              // `.\-` marks where the selector of the rule this directive applies to goes; it can
+              // sit inside a pseudo class, as it does in the `:where(.\->:not(:last-child))` of
+              // `space-y-*`, so replace it wherever it appears in the selector
+              walk(parentSelectorAst, (node) => {
+                if (node.type === 'ClassSelector' && node.name === '\\-')
+                  Object.assign(node, clone(child))
               })
               Object.assign(child, parentSelectorAst)
             })

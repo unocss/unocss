@@ -12,15 +12,40 @@ export class AutocompleteParseError extends Error {
   }
 
   toString() {
-    return `⚠️ [${this.name}]: ${this.message}. ${this.template ? `Template: ${this.template}.` : ''}`
+    return `⚠️ [${this.name}]: ${this.message}. ${this.template
+      ? `Template: ${this.template}.`
+      : ''}`
   }
 }
 
 export const shorthands: Record<string, string> = {
   directions: '(x|y|t|b|l|r|s|e)',
   num: `(${[0, 1, 2, 3, 4, 5, 6, 8, 10, 12, 24, 36].join('|')})`,
-  percent: `(${[0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100].join('|')})`,
-  percentage: `(${['10%', '20%', '30%', '40%', '50%', '60%', '70%', '80%', '90%', '100%'].join('|')})`,
+  percent: `(${[
+    0,
+    10,
+    20,
+    30,
+    40,
+    50,
+    60,
+    70,
+    80,
+    90,
+    100,
+  ].join('|')})`,
+  percentage: `(${[
+    '10%',
+    '20%',
+    '30%',
+    '40%',
+    '50%',
+    '60%',
+    '70%',
+    '80%',
+    '90%',
+    '100%',
+  ].join('|')})`,
 }
 
 export const ignoredThemeKeys = ['DEFAULT']

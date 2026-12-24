@@ -42,7 +42,13 @@ export function UnocssSveltePreprocess(options: UnocssSveltePreprocessOptions = 
 
       const s = new MagicString(content)
 
-      const transformed = await transformClasses({ s, filename: filename ?? '', uno, options, removeCommentsToMakeGlobalWrappingEasy: true })
+      const transformed = await transformClasses({
+        s,
+        filename: filename ?? '',
+        uno,
+        options,
+        removeCommentsToMakeGlobalWrappingEasy: true,
+      })
 
       if (!transformed)
         return

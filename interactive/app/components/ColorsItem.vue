@@ -6,7 +6,12 @@ const { level = 1 } = defineProps<{
   level?: number
 }>()
 
-const ignores = ['inherit', 'current', 'transparent', 'DEFAULT']
+const ignores = [
+  'inherit',
+  'current',
+  'transparent',
+  'DEFAULT',
+]
 </script>
 
 <template>

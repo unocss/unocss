@@ -11,7 +11,10 @@ import googleResponse from './assets/mock/google'
 
 export const restHandlers = [
   http.get(/googleapis/, () => {
-    return new HttpResponse(googleResponse, { status: 200, headers: { 'Content-Type': 'text/css' } })
+    return new HttpResponse(googleResponse, {
+      status: 200,
+      headers: { 'Content-Type': 'text/css' },
+    })
   }),
   http.get('https://api.fontsource.org/v1/variable/:id', () => {
     return HttpResponse.json(variableMockData, { status: 200 })
