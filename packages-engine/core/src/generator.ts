@@ -963,9 +963,11 @@ class UnoGeneratorInternal<Theme extends object = object> {
     const singleLayer = layers.length === 1
     const mergeSelectors = this.config.mergeSelectors
 
-    const getRawLayer = (layer: string = LAYER_DEFAULT) => {
-      if (rawLayerCache[layer] != null)
-        return rawLayerCache[layer]
+    // The parent order covers the whole sheet, so every layer reads the same sorted entries.
+    let sortedSheet: [string, StringifiedUtil<Theme>[]][] | undefined
+    const getSortedSheet = () => {
+      if (sortedSheet)
+        return sortedSheet
 
       const sheetEntries = Array.from(sheet)
       if (sheetEntries.length > 1) {
@@ -1019,6 +1021,14 @@ class UnoGeneratorInternal<Theme extends object = object> {
         })
       }
 
+      return sortedSheet = sheetEntries
+    }
+
+    const getRawLayer = (layer: string = LAYER_DEFAULT) => {
+      if (rawLayerCache[layer] != null)
+        return rawLayerCache[layer]
+
+      const sheetEntries = getSortedSheet()
       const parentBlocks: string[] = []
       for (let eIdx = 0; eIdx < sheetEntries.length; eIdx++) {
         const [parent, items] = sheetEntries[eIdx]
