@@ -1094,8 +1094,8 @@ unocss .scope-\[unocss\]\:block{display:block;}
 .antialiased{-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;}
 .ring,
 .ring-px{--un-ring-shadow:var(--un-ring-inset,) 0 0 0 calc(1px + var(--un-ring-offset-width)) var(--un-ring-color, currentColor);box-shadow:var(--un-inset-shadow), var(--un-inset-ring-shadow), var(--un-ring-offset-shadow), var(--un-ring-shadow), var(--un-shadow);}
+.ring-\[calc\(1rem-1px\)\]{--un-ring-shadow:var(--un-ring-inset,) 0 0 0 calc(calc(1rem - 1px) + var(--un-ring-offset-width)) var(--un-ring-color, currentColor);box-shadow:var(--un-inset-shadow), var(--un-inset-ring-shadow), var(--un-ring-offset-shadow), var(--un-ring-shadow), var(--un-shadow);}
 .ring-10{--un-ring-shadow:var(--un-ring-inset,) 0 0 0 calc(10px + var(--un-ring-offset-width)) var(--un-ring-color, currentColor);box-shadow:var(--un-inset-shadow), var(--un-inset-ring-shadow), var(--un-ring-offset-shadow), var(--un-ring-shadow), var(--un-shadow);}
-.ring-\[calc\(1rem-1px\)\]{--un-ring-color:color-mix(in oklab, calc(1rem - 1px) var(--un-ring-opacity), transparent) /* calc(1rem - 1px) */;}
 .ring-\[color\:red\]{--un-ring-color:color-mix(in oklab, red var(--un-ring-opacity), transparent) /* red */;}
 .data-dropdown\:ring-green[data-dropdown]{--un-ring-color:color-mix(in srgb, var(--colors-green-DEFAULT) var(--un-ring-opacity), transparent) /* oklch(79.2% 0.209 151.711) */;}
 .ring-op-\$opacity-variable{--un-ring-opacity:var(--opacity-variable);}
