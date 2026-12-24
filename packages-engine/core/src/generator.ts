@@ -179,6 +179,12 @@ class TokenProcessor<Theme extends object> {
     return this.aliasIndex
   }
 
+  peek(token: string) {
+    return this.blocked?.has(token)
+      ? null
+      : this.cache.get(token)
+  }
+
   parseSyncOrAsync(
     generator: UnoGeneratorInternal<Theme>,
     raw: string,
@@ -764,6 +770,16 @@ class UnoGeneratorInternal<Theme extends object = object> {
 
   getCachedTokens(input: string) {
     return this.tokenProcessor.getCachedTokens(input)
+  }
+
+  /**
+   * Get the cached result of a token without parsing it: `null` when it does not match,
+   * `undefined` when it has to be parsed.
+   *
+   * @internal
+   */
+  peekToken(token: string): readonly StringifiedUtil<Theme>[] | null | undefined {
+    return this.tokenProcessor.peek(token)
   }
 
   getCachedAliases(token: string) {

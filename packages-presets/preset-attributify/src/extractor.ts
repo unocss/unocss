@@ -1,6 +1,7 @@
 import type { Extractor, ExtractorContext } from '@unocss/core'
 import type { AttributifyOptions } from '.'
 import { isValidSelector } from '@unocss/core'
+import { markPureExtract } from '#integration/pure-extract'
 
 const strippedPrefixes = [
   'v-bind:',
@@ -26,7 +27,7 @@ export function extractorAttributify(options?: AttributifyOptions): Extractor {
 
   return {
     name: '@unocss/preset-attributify/extractor',
-    extract({ code }) {
+    extract: markPureExtract(function (this: Extractor, { code }) {
       return Array.from(code.matchAll(elementRE))
         .flatMap(match => Array.from((match[1] || '').matchAll(valuedAttributeRE)))
         .flatMap(([, name, ...contents]) => {
@@ -70,6 +71,6 @@ export function extractorAttributify(options?: AttributifyOptions): Extractor {
               .map(v => `[${name}~="${v}"]`)
           }
         })
-    },
+    }, () => [options?.prefixedOnly, options?.prefix, ...ignoreAttributes]),
   }
 }
