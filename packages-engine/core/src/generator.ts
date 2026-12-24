@@ -66,6 +66,13 @@ const TOKEN_PARSE_BATCH_SIZE = 4096
 
 const PREFIX_INDEX_DEPTH = 4
 
+const { exec: nativeExec, [Symbol.match]: nativeMatch } = RegExp.prototype
+
+/** Whether matching the same input again can give another result */
+function isStatefulMatcher(matcher: RegExp): boolean {
+  return matcher.sticky || matcher.exec !== nativeExec || matcher[Symbol.match] !== nativeMatch
+}
+
 function isThenable<T>(value: T | PromiseLike<T>): value is PromiseLike<T> {
   return value != null && (typeof value === 'object' || typeof value === 'function') && typeof (value as any).then === 'function'
 }
@@ -2890,6 +2897,8 @@ class UnoGeneratorInternal<Theme extends object = object> {
     let result: string | ShortcutValue[] | undefined
     let stringResult: string[] | undefined
     let inlineResult: ShortcutInlineValue[] | undefined
+    // a second lookup can only differ after a match, or with a stateful matcher
+    let retryLookup = false
 
     for (let i = 0; i < shortcutsLen; i++) {
       const s = shortcuts[i]
@@ -2903,6 +2912,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
       }
       if (isStaticShortcut(s)) {
         if (s[0] === unprefixed) {
+          retryLookup = true
           meta = meta || s[2]
           result = s[1]
           if (this.config.details) {
@@ -2914,6 +2924,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
       }
       else {
         const match = unprefixed.match(s[0])
+        retryLookup ||= !!match || isStatefulMatcher(s[0])
         if (match)
           result = s[1](match, context)
         if (result) {
@@ -2936,7 +2947,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
     }
 
     if (!result && !skipVariantMatch) {
-      return this.expandShortcutAsync(input, context, depth, skipVariantMatch)
+      return this.expandShortcutAsync(input, context, retryLookup, depth, skipVariantMatch)
     }
 
     if (!stringResult?.length && !inlineResult?.length)
@@ -2964,6 +2975,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
   private async expandShortcutAsync(
     input: string,
     context: RuleContext<Theme>,
+    retryLookup: boolean,
     depth = 5,
     skipVariantMatch = false,
   ): Promise<[(string | ShortcutInlineValue)[], RuleMeta | undefined] | undefined> {
@@ -2982,7 +2994,9 @@ class UnoGeneratorInternal<Theme extends object = object> {
     let stringResult: string[] | undefined
     let inlineResult: ShortcutInlineValue[] | undefined
 
-    for (const s of this.config.shortcuts) {
+    for (const s of retryLookup
+      ? this.config.shortcuts
+      : []) {
       let unprefixed = input
       if (s[2]?.prefix) {
         const prefixes = toArray(s[2].prefix)
