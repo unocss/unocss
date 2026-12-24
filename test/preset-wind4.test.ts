@@ -1875,7 +1875,7 @@ describe('preset-wind4', () => {
     expect([...matched].sort()).toEqual(['bg-radial', 'bg-radial-[at_50%_75%]'])
     expect(getLayer('default')).toMatchInlineSnapshot(`
       "/* layer: default */
-      .bg-radial-\\[at_50\\%_75\\%\\]{--un-gradient-position:at 50% 75%;background-image:radial-gradient(var(--un-gradient-stops));}
+      .bg-radial-\\[at_50\\%_75\\%\\]{--un-gradient-position:at 50% 75%;background-image:radial-gradient(var(--un-gradient-stops, var(--un-gradient-position)));}
       .bg-radial{--un-gradient-position: in oklab;background-image:radial-gradient(var(--un-gradient-stops));}"
     `)
   })
