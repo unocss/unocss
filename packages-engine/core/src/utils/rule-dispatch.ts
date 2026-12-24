@@ -70,6 +70,16 @@ export function getShortcutDispatch<Theme extends object>(
   return dispatch
 }
 
+// These flags change where a match starts or how the source is read. With the `u` flag,
+// a character outside the BMP is one atom, but the analysis reads it as two.
+function canAnalyze(matcher: RegExp): boolean {
+  return !matcher.global
+    && !matcher.multiline
+    && !matcher.sticky
+    && !matcher.unicodeSets
+    && !(matcher.unicode && /[\uD800-\uDFFF]/.test(matcher.source))
+}
+
 function addCharCode(code: number, ignoreCase: boolean, out: Set<number>) {
   out.add(code)
   if (ignoreCase) {
@@ -78,15 +88,6 @@ function addCharCode(code: number, ignoreCase: boolean, out: Set<number>) {
     }
     else if (code >= 97 && code <= 122) {
       out.add(code - 32)
-    }
-    else if (code >= 128) {
-      const ch = String.fromCharCode(code)
-      const lower = ch.toLowerCase()
-      const upper = ch.toUpperCase()
-      if (lower.length === 1)
-        out.add(lower.charCodeAt(0))
-      if (upper.length === 1)
-        out.add(upper.charCodeAt(0))
     }
   }
 }
@@ -197,15 +198,12 @@ function consumeQuantifier(src: string, pos: number, end: number): { nextPos: nu
     const close = src.indexOf('}', pos + 1)
     if (close !== -1 && close < end) {
       const inner = src.slice(pos + 1, close)
-      const comma = inner.indexOf(',')
-      const minStr = comma === -1
-        ? inner
-        : inner.slice(0, comma)
-      if (/^\d+$/.test(minStr)) {
+      // Without the `u` flag, a brace that does not form a valid quantifier is literal text
+      if (/^\d+(?:,\d*)?$/.test(inner)) {
         let nextPos = close + 1
         if (nextPos < end && src.charCodeAt(nextPos) === 63)
           nextPos++
-        return { nextPos, optional: Number(minStr) === 0 }
+        return { nextPos, optional: Number.parseInt(inner, 10) === 0 }
       }
     }
   }
@@ -361,10 +359,13 @@ function collectSequenceFirstChars(
 }
 
 function extractStartChars(matcher: RegExp): Set<number> | null {
-  if (matcher.global || matcher.sticky)
+  if (!canAnalyze(matcher))
     return null
   const src = matcher.source
   if (!src.length)
+    return null
+  // Only ASCII case folding without the `u` flag is a plain pair of characters
+  if (matcher.ignoreCase && (matcher.unicode || /[^\x20-\x7E]/.test(src)))
     return null
   const branches = splitTopLevelBranches(src, 0, src.length)
   const out = new Set<number>()
@@ -380,8 +381,9 @@ function extractStartChars(matcher: RegExp): Set<number> | null {
     : null
 }
 
+// Call this only after `extractStartChars` returns a result, which proves that `canAnalyze` is true
 function extractLiteralPrefix(matcher: RegExp): string | undefined {
-  if (matcher.ignoreCase || matcher.global || matcher.sticky)
+  if (matcher.ignoreCase)
     return undefined
   const src = matcher.source
   if (src.charCodeAt(0) !== 94) // ^
@@ -441,7 +443,7 @@ function extractLiteralPrefix(matcher: RegExp): string | undefined {
  * and whether a literal '-' is unconditionally required.
  */
 export function extractRequiredLiteral(matcher: RegExp): { requiredSub?: string, requiresDash: boolean } {
-  if (matcher.ignoreCase || matcher.global || matcher.sticky)
+  if (matcher.ignoreCase || !canAnalyze(matcher))
     return { requiresDash: false }
   const src = matcher.source
   const len = src.length
@@ -520,6 +522,9 @@ export function extractRequiredLiteral(matcher: RegExp): { requiredSub?: string,
         if (current.length > best.length)
           best = current
         current = ''
+        // Other escapes have a payload, which is not literal text
+        if (!/[bdsw]/i.test(src[i + 1]))
+          break
         i++
         continue
       }
@@ -545,6 +550,8 @@ export function extractRequiredLiteral(matcher: RegExp): { requiredSub?: string,
       if (current.length > best.length)
         best = current
       current = ''
+      // Skip the counts of {m,n}, which are not literal text
+      i = Math.max(i, consumeQuantifier(src, i, len).nextPos - 1)
       continue
     }
 
@@ -564,12 +571,6 @@ export function extractRequiredLiteral(matcher: RegExp): { requiredSub?: string,
   }
   if (current.length > best.length)
     best = current
-
-  // Also check for common '-($' pattern inside group
-  if (!best && src.includes('-(\\$')) {
-    best = '-$'
-    requiresDash = true
-  }
 
   return {
     requiredSub: best.length >= 2
@@ -601,7 +602,8 @@ export function createShortcutDispatch(shortcuts: readonly any[]): CompiledShort
 }
 
 function tryFastLiteralStart(matcher: RegExp): { charCode: number, prefix?: string } | null {
-  if (matcher.ignoreCase || matcher.global || matcher.sticky)
+  // The start is plain ASCII, so the `u` and `v` flags do not change how it is read
+  if (matcher.ignoreCase || matcher.global || matcher.multiline || matcher.sticky)
     return null
   const src = matcher.source
   const len = src.length
