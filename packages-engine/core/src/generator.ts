@@ -1,4 +1,4 @@
-import type { BlocklistMeta, BlocklistRule, BlocklistValue, ControlSymbols, ControlSymbolsEntry, CSSEntries, CSSEntriesInput, CSSEntry, CSSObject, CSSProcessorContext, CSSValueInput, ExtendedTokenInfo, ExtractorContext, GenerateOptions, GenerateResult, ParsedUtil, PreflightContext, PreparedRule, RawUtil, ResolvedConfig, Rule, RuleContext, RuleMeta, SafeListContext, Shortcut, ShortcutInlineValue, ShortcutValue, StringifiedUtil, UserConfig, UserConfigDefaults, UtilObject, Variant, VariantContext, VariantHandler, VariantHandlerContext, VariantMatchedResult, VariantObject } from './types'
+import type { BlocklistMeta, BlocklistRule, BlocklistValue, ControlSymbols, ControlSymbolsEntry, CSSEntries, CSSEntriesInput, CSSEntry, CSSObject, CSSProcessorContext, CSSValueInput, DynamicRule, ExtendedTokenInfo, ExtractorContext, GenerateOptions, GenerateResult, ParsedUtil, PreflightContext, PreparedRule, RawUtil, ResolvedConfig, Rule, RuleContext, RuleMeta, SafeListContext, Shortcut, ShortcutInlineValue, ShortcutValue, StringifiedUtil, UserConfig, UserConfigDefaults, UtilObject, Variant, VariantContext, VariantHandler, VariantHandlerContext, VariantMatchedResult, VariantObject } from './types'
 import { version } from '../package.json'
 import { resolveConfig } from './config'
 import { LAYER_DEFAULT, LAYER_PREFLIGHTS } from './constants'
@@ -66,8 +66,35 @@ const TOKEN_PARSE_BATCH_SIZE = 4096
 
 const PREFIX_INDEX_DEPTH = 4
 
+const { exec: nativeExec, [Symbol.match]: nativeMatch } = RegExp.prototype
+
+/** Whether matching the same input again can give another result */
+function isStatefulMatcher(matcher: RegExp): boolean {
+  return matcher.sticky || matcher.exec !== nativeExec || matcher[Symbol.match] !== nativeMatch
+}
+
 function isThenable<T>(value: T | PromiseLike<T>): value is PromiseLike<T> {
   return value != null && (typeof value === 'object' || typeof value === 'function') && typeof (value as any).then === 'function'
+}
+
+function getPrefixKey(rule: DynamicRule<any>): string | string[] | undefined {
+  const prefix = rule[2]?.prefix
+  return Array.isArray(prefix) && prefix.length === 1
+    ? prefix[0]
+    : prefix
+}
+
+/**
+ * Get the index of the last rule in the run of rules that share the prefix of the rule at `index`.
+ *
+ * A preset gives one prefix to all its rules, so a token without that prefix can skip the run.
+ * Nothing is cached, because users can edit `meta.prefix` and the matcher in place.
+ */
+function skipSamePrefix(candidates: readonly { rule: DynamicRule<any> }[], index: number): number {
+  const key = getPrefixKey(candidates[index].rule)
+  while (index + 1 < candidates.length && getPrefixKey(candidates[index + 1].rule) === key)
+    index++
+  return index
 }
 
 function getAliasKey<Theme extends object>(utilities: StringifiedUtil<Theme>[]): string {
@@ -952,9 +979,11 @@ class UnoGeneratorInternal<Theme extends object = object> {
     const singleLayer = layers.length === 1
     const mergeSelectors = this.config.mergeSelectors
 
-    const getRawLayer = (layer: string = LAYER_DEFAULT) => {
-      if (rawLayerCache[layer] != null)
-        return rawLayerCache[layer]
+    // The parent order covers the whole sheet, so every layer reads the same sorted entries.
+    let sortedSheet: [string, StringifiedUtil<Theme>[]][] | undefined
+    const getSortedSheet = () => {
+      if (sortedSheet)
+        return sortedSheet
 
       const sheetEntries = Array.from(sheet)
       if (sheetEntries.length > 1) {
@@ -1008,6 +1037,14 @@ class UnoGeneratorInternal<Theme extends object = object> {
         })
       }
 
+      return sortedSheet = sheetEntries
+    }
+
+    const getRawLayer = (layer: string = LAYER_DEFAULT) => {
+      if (rawLayerCache[layer] != null)
+        return rawLayerCache[layer]
+
+      const sheetEntries = getSortedSheet()
       const parentBlocks: string[] = []
       for (let eIdx = 0; eIdx < sheetEntries.length; eIdx++) {
         const [parent, items] = sheetEntries[eIdx]
@@ -1441,8 +1478,10 @@ class UnoGeneratorInternal<Theme extends object = object> {
         if (meta?.prefix) {
           const prefixes = toArray(meta.prefix)
           const prefix = prefixes.find(p => processed.startsWith(p))
-          if (prefix == null)
+          if (prefix == null) {
+            i = skipSamePrefix(small, i)
             continue
+          }
           unprefixed = processed.slice(prefix.length)
         }
 
@@ -1526,8 +1565,10 @@ class UnoGeneratorInternal<Theme extends object = object> {
         if (meta?.prefix) {
           const prefixes = toArray(meta.prefix)
           const prefix = prefixes.find(p => processed.startsWith(p))
-          if (prefix == null)
+          if (prefix == null) {
+            i = skipSamePrefix(candidates, i)
             continue
+          }
           unprefixed = processed.slice(prefix.length)
         }
 
@@ -2402,8 +2443,10 @@ class UnoGeneratorInternal<Theme extends object = object> {
         if (meta?.prefix) {
           const prefixes = toArray(meta.prefix)
           const prefix = prefixes.find(p => processed.startsWith(p))
-          if (prefix == null)
+          if (prefix == null) {
+            i = skipSamePrefix(small, i)
             continue
+          }
           unprefixed = processed.slice(prefix.length)
         }
 
@@ -2465,8 +2508,10 @@ class UnoGeneratorInternal<Theme extends object = object> {
         if (meta?.prefix) {
           const prefixes = toArray(meta.prefix)
           const prefix = prefixes.find(p => processed.startsWith(p))
-          if (prefix == null)
+          if (prefix == null) {
+            i = skipSamePrefix(candidates, i)
             continue
+          }
           unprefixed = processed.slice(prefix.length)
         }
 
@@ -2878,6 +2923,8 @@ class UnoGeneratorInternal<Theme extends object = object> {
     let result: string | ShortcutValue[] | undefined
     let stringResult: string[] | undefined
     let inlineResult: ShortcutInlineValue[] | undefined
+    // a second lookup can only differ after a match, or with a stateful matcher
+    let retryLookup = false
 
     for (let i = 0; i < shortcutsLen; i++) {
       const s = shortcuts[i]
@@ -2891,6 +2938,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
       }
       if (isStaticShortcut(s)) {
         if (s[0] === unprefixed) {
+          retryLookup = true
           meta = meta || s[2]
           result = s[1]
           if (this.config.details) {
@@ -2902,6 +2950,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
       }
       else {
         const match = unprefixed.match(s[0])
+        retryLookup ||= !!match || isStatefulMatcher(s[0])
         if (match)
           result = s[1](match, context)
         if (result) {
@@ -2924,7 +2973,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
     }
 
     if (!result && !skipVariantMatch) {
-      return this.expandShortcutAsync(input, context, depth, skipVariantMatch)
+      return this.expandShortcutAsync(input, context, retryLookup, depth, skipVariantMatch)
     }
 
     if (!stringResult?.length && !inlineResult?.length)
@@ -2952,6 +3001,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
   private async expandShortcutAsync(
     input: string,
     context: RuleContext<Theme>,
+    retryLookup: boolean,
     depth = 5,
     skipVariantMatch = false,
   ): Promise<[(string | ShortcutInlineValue)[], RuleMeta | undefined] | undefined> {
@@ -2970,7 +3020,9 @@ class UnoGeneratorInternal<Theme extends object = object> {
     let stringResult: string[] | undefined
     let inlineResult: ShortcutInlineValue[] | undefined
 
-    for (const s of this.config.shortcuts) {
+    for (const s of retryLookup
+      ? this.config.shortcuts
+      : []) {
       let unprefixed = input
       if (s[2]?.prefix) {
         const prefixes = toArray(s[2].prefix)

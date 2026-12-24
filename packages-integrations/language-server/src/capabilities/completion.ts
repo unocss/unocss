@@ -8,8 +8,8 @@ import { fileURLToPath } from 'node:url'
 import { createAutocomplete } from '@unocss/autocomplete'
 import { CompletionItemKind } from 'vscode-languageserver'
 import { isCssId } from '#integration/utils'
-import { getColorString } from '../utils/color'
-import { getCSS, getPrettiedCSS, getPrettiedMarkdown } from '../utils/css'
+import { getSuggestionColor } from '../core/suggestion-color'
+import { getPrettiedCSS, getPrettiedMarkdown } from '../utils/css'
 import { isVueWithPug, shouldProvideAutocomplete } from '../utils/position'
 
 const autoCompletes = new Map<UnocssPluginContext, UnocssAutocomplete>()
@@ -135,16 +135,12 @@ export function registerCompletion(
       if (!result || !result.suggestions.length)
         return null
 
-      const isAttributify = ctx.uno.config.presets.some(p => p.name === '@unocss/preset-attributify')
       const suggestions = result.suggestions.slice(0, settings.autocompleteMaxItems)
 
       const items: CompletionItem[] = []
       for (let i = 0; i < suggestions.length; i++) {
         const [value, label] = suggestions[i]
-        const css = await getCSS(ctx.uno, isAttributify
-          ? [value, `[${value}=""]`]
-          : value)
-        const colorString = getColorString(css)
+        const colorString = await getSuggestionColor(ctx.uno, value)
         const resolved = result.resolveReplacement(value)
 
         const item: CompletionItem = {
