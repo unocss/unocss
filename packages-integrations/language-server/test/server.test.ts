@@ -257,6 +257,30 @@ it('applies settings and keeps a watcher when a registration is rejected', async
   }, { timeout: 5000 })
 })
 
+it('returns current completion colors after a request during startup and after a config reload', async () => {
+  const { client, root } = await startServer(undefined, {}, false)
+  const text = 'export const view = <div className="prob" />\n'
+  const uri = await openDocument(client, root, text)
+  const complete = () => client.sendRequest<{ items: { label: string, documentation?: string }[] } | null>('textDocument/completion', {
+    textDocument: { uri },
+    position: { line: 0, character: text.indexOf('prob"') + 4 },
+  })
+  const color = async () => (await complete())?.items.find(item => item.label === 'probe')?.documentation
+
+  // The config can still be loading, so this answer can be empty.
+  await complete()
+  // This request waits for the config.
+  await client.sendRequest('unocss/getMatchedCount', { uri })
+  expect(await color()).toBe('#ff0000')
+  expect(await color()).toBe('#ff0000')
+
+  // Node caches the native `.mjs` import, so the changed config is a `.ts` file.
+  await rm(path.join(root, 'uno.config.mjs'))
+  await writeFile(path.join(root, 'uno.config.ts'), `export default { rules: [['probe', { color: '#00ff00' }]] }\n`)
+  expect(await client.sendRequest('unocss/reloadConfig')).toEqual({ success: true })
+  expect(await color()).toBe('#00ff00')
+})
+
 it('disables completion, hover, color, positions, count, and references for files matched by exclude', async () => {
   const { client, root } = await startServer()
   const scssUri = pathToFileURL(path.join(root, 'src', 'styles', 'theme.scss')).href

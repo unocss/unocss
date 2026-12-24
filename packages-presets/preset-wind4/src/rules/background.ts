@@ -121,6 +121,7 @@ export const backgroundStyles: Rule<Theme>[] = [
     /^bg-(linear|radial|conic)-([^/]+)(?:\/(.+))?$/,
     ([, m, d, s], { theme }) => {
       let v
+      let stops = 'var(--un-gradient-stops)'
 
       if (h.number(d) != null) {
         if (m === 'radial')
@@ -131,12 +132,13 @@ export const backgroundStyles: Rule<Theme>[] = [
       }
       else {
         v = h.bracket(d, theme)
+        stops = 'var(--un-gradient-stops, var(--un-gradient-position))'
       }
 
       if (v) {
         return {
           '--un-gradient-position': v,
-          'background-image': `${m}-gradient(var(--un-gradient-stops))`,
+          'background-image': `${m}-gradient(${stops})`,
         }
       }
     },
