@@ -4,6 +4,9 @@ import { colorResolver, defineProperty, h } from '../utils'
 import { borderStyles } from './border'
 import { notLastChildSelectorVariant } from './spacing'
 
+// `divide-inherit` is a color, like in Tailwind v4
+const divideStyles = borderStyles.filter(i => i !== 'inherit')
+
 export const divides: Rule<Theme>[] = [
 // color & opacity
   [
@@ -69,7 +72,7 @@ export const divides: Rule<Theme>[] = [
 
   // styles
   [
-    new RegExp(`^divide-(${borderStyles.join('|')})$`),
+    new RegExp(`^divide-(${divideStyles.join('|')})$`),
     function* ([match, style]: string[], { symbols }: RuleContext<Theme>) {
       yield {
         [symbols.variants]: [
@@ -79,7 +82,7 @@ export const divides: Rule<Theme>[] = [
       }
     },
     {
-      autocomplete: borderStyles.map(i => `divide-${i}`),
+      autocomplete: divideStyles.map(i => `divide-${i}`),
     },
   ],
 ]

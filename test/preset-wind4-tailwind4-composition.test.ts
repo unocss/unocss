@@ -393,4 +393,56 @@ describe('wind4 / Tailwind composition contracts', () => {
     for (const root of [tailwind, wind])
       expect(declarations(root, candidate)['text-decoration-color']).toBe(value)
   })
+
+  it.each([
+    [
+      'border-inherit',
+      ['border-color'],
+    ],
+    [
+      'border-x-inherit',
+      ['border-inline-color'],
+    ],
+    [
+      'border-t-inherit',
+      ['border-top-color'],
+    ],
+    [
+      'border-s-inherit',
+      ['border-inline-start-color'],
+    ],
+    [
+      'border-be-inherit',
+      ['border-block-end-color'],
+    ],
+    [
+      'outline-inherit',
+      ['outline-color'],
+    ],
+    [
+      'decoration-inherit',
+      ['text-decoration-color'],
+    ],
+  ])('%s inherits the color and leaves the style alone', async (candidate, properties) => {
+    const { wind, tailwind } = await generate(candidate)
+    for (const root of [tailwind, wind]) {
+      const styles = declarations(root, candidate)
+      expect(styles).toMatchObject(Object.fromEntries(properties.map(property => [property, 'inherit'])))
+      expect(Object.keys(styles).filter(property => property.endsWith('-style'))).toEqual([])
+    }
+  })
+
+  it('divide-inherit inherits the color of the dividers', async () => {
+    const { wind, tailwind } = await generate('divide-inherit')
+    for (const root of [tailwind, wind]) {
+      expect(declarationPaths(root, 'border-color', 'inherit').some(path => path.includes('.divide-inherit'))).toBe(true)
+      expect(declarationPaths(root, 'border-style', 'inherit')).toEqual([])
+    }
+  })
+
+  it('border-style-inherit still inherits the style', async () => {
+    const { wind } = await generate(['border-style-inherit', 'border-t-style-inherit'])
+    expect(declarations(wind, 'border-style-inherit')['border-style']).toBe('inherit')
+    expect(declarations(wind, 'border-t-style-inherit')['border-top-style']).toBe('inherit')
+  })
 })
