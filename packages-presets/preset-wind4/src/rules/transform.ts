@@ -28,6 +28,10 @@ const transformGpu = [
 
 const translateProperties = ['x', 'y', 'z'].map(d => defineProperty(`--un-translate-${d}`, { initialValue: 0 }))
 const scaleProperties = ['x', 'y', 'z'].map(d => defineProperty(`--un-scale-${d}`, { initialValue: 1 }))
+const transformProperties = [
+  ...['x', 'y', 'z'].map(d => defineProperty(`--un-rotate-${d}`, { initialValue: `rotate${d.toUpperCase()}(0)` })),
+  ...['x', 'y'].map(d => defineProperty(`--un-skew-${d}`, { initialValue: `skew${d.toUpperCase()}(0)` })),
+]
 
 export const transformBase = {
   // transform
@@ -179,7 +183,10 @@ export const transforms: Rule<Theme>[] = [
   ],
   [
     'transform-gpu',
-    { transform: transformGpu },
+    [
+      { transform: transformGpu },
+      ...transformProperties,
+    ],
   ],
   [
     'transform-none',
@@ -261,8 +268,7 @@ function handleRotate([, d = '', b]: string[], { theme }: RuleContext<Theme>): C
             : v, 'rotate'),
           ['transform', transform],
         ],
-        ...['x', 'y', 'z'].map(d => defineProperty(`--un-rotate-${d}`, { initialValue: `rotate${d.toUpperCase()}(0)` })),
-        ...['x', 'y'].map(d => defineProperty(`--un-skew-${d}`, { initialValue: `skew${d.toUpperCase()}(0)` })),
+        ...transformProperties,
       ]
     }
     else {
@@ -287,8 +293,7 @@ function handleSkew([, d, b]: string[], { theme }: RuleContext<Theme>): CSSValue
         ]) as any,
         ['transform', transform],
       ],
-      ...['x', 'y', 'z'].map(d => defineProperty(`--un-rotate-${d}`, { initialValue: `rotate${d.toUpperCase()}(0)` })),
-      ...['x', 'y'].map(d => defineProperty(`--un-skew-${d}`, { initialValue: `skew${d.toUpperCase()}(0)` })),
+      ...transformProperties,
     ]
   }
 }

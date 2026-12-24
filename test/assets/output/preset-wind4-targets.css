@@ -39,14 +39,14 @@
 @property --un-translate-x{syntax:"*";inherits:false;initial-value:0;}
 @property --un-translate-y{syntax:"*";inherits:false;initial-value:0;}
 @property --un-translate-z{syntax:"*";inherits:false;initial-value:0;}
+@property --un-scale-x{syntax:"*";inherits:false;initial-value:1;}
+@property --un-scale-y{syntax:"*";inherits:false;initial-value:1;}
+@property --un-scale-z{syntax:"*";inherits:false;initial-value:1;}
 @property --un-rotate-x{syntax:"*";inherits:false;initial-value:rotateX(0);}
 @property --un-rotate-y{syntax:"*";inherits:false;initial-value:rotateY(0);}
 @property --un-rotate-z{syntax:"*";inherits:false;initial-value:rotateZ(0);}
 @property --un-skew-x{syntax:"*";inherits:false;initial-value:skewX(0);}
 @property --un-skew-y{syntax:"*";inherits:false;initial-value:skewY(0);}
-@property --un-scale-x{syntax:"*";inherits:false;initial-value:1;}
-@property --un-scale-y{syntax:"*";inherits:false;initial-value:1;}
-@property --un-scale-z{syntax:"*";inherits:false;initial-value:1;}
 @property --un-duration{syntax:"*";inherits:false;}
 @property --un-ease{syntax:"*";inherits:false;}
 @property --un-fill-opacity{syntax:"<percentage>";inherits:false;initial-value:100%;}

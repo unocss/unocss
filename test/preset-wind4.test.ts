@@ -53,6 +53,21 @@ describe('preset-wind4', () => {
     expect(css).toContain(`.${escapeSelector(utility)}:hover{${declaration};transform:var(--un-rotate-x) var(--un-rotate-y) var(--un-rotate-z) var(--un-skew-x) var(--un-skew-y);}`)
   })
 
+  it('registers rotation and skew defaults for transform-gpu alone', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+    const { css } = await uno.generate('transform-gpu', { preflights: false })
+
+    expect(css).toContain('@property --un-rotate-x{syntax:"*";inherits:false;initial-value:rotateX(0);}')
+    expect(css).toContain('@property --un-rotate-y{syntax:"*";inherits:false;initial-value:rotateY(0);}')
+    expect(css).toContain('@property --un-rotate-z{syntax:"*";inherits:false;initial-value:rotateZ(0);}')
+    expect(css).toContain('@property --un-skew-x{syntax:"*";inherits:false;initial-value:skewX(0);}')
+    expect(css).toContain('@property --un-skew-y{syntax:"*";inherits:false;initial-value:skewY(0);}')
+  })
+
   it.each(['-translate-3d', '-scale-3d'])('%s emits no utility rule', async (utility) => {
     const uno = await createGenerator({
       presets: [
