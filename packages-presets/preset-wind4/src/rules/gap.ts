@@ -125,7 +125,7 @@ export const gapRules: Rule<Theme>[] = [
       const value = h.bracket.cssvar.px(v)
       if (value != null) {
         return {
-          [[p, 'rule', 'inset', kind, edge].filter(Boolean).join('-')]: value,
+          [[`${p}rule-inset`, kind, edge].filter(Boolean).join('-')]: value,
         }
       }
     },
