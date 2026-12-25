@@ -84,9 +84,9 @@ export const borders: Rule<Theme>[] = [
   [/^(?:border-|b-)?(?:rounded|rd)-([bise][se])(?:-(.+))?$/, handlerRounded],
   [/^(?:border-|b-)?(?:rounded|rd)-([bi][se]-[bi][se])(?:-(.+))?$/, handlerRounded],
 
-  // style
+  // style, `border-inherit` is a color like in Tailwind v4
   [
-    /^(?:border|b)-(?:style-)?()(.+)$/,
+    /^(?:border|b)-(?:style-|(?!inherit$))()(.+)$/,
     handlerBorderStyle,
     {
       autocomplete: [
@@ -99,10 +99,10 @@ export const borders: Rule<Theme>[] = [
       ],
     },
   ],
-  [/^(?:border|b)-([xy])-(?:style-)?(.+)$/, handlerBorderStyle],
-  [/^(?:border|b)-([rltbse])-(?:style-)?(.+)$/, handlerBorderStyle],
-  [/^(?:border|b)-(block|inline)-(?:style-)?(.+)$/, handlerBorderStyle],
-  [/^(?:border|b)-([bi][se])-(?:style-)?(.+)$/, handlerBorderStyle],
+  [/^(?:border|b)-([xy])-(?:style-|(?!inherit$))(.+)$/, handlerBorderStyle],
+  [/^(?:border|b)-([rltbse])-(?:style-|(?!inherit$))(.+)$/, handlerBorderStyle],
+  [/^(?:border|b)-(block|inline)-(?:style-|(?!inherit$))(.+)$/, handlerBorderStyle],
+  [/^(?:border|b)-([bi][se])-(?:style-|(?!inherit$))(.+)$/, handlerBorderStyle],
 ]
 
 function borderColorResolver(direction: string) {
