@@ -547,6 +547,35 @@ describe('preset-wind4', () => {
   // Arbitrary var() values are complete colors and must not be wrapped in
   // color-mix(). This matches preset-mini/preset-wind3 and Tailwind v4, where
   // bg-[var(--x)] emits background-color: var(--x).
+  it('uses arbitrary border colors as literal CSS colors', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4({
+          preflights: { reset: false },
+        }),
+      ],
+    })
+
+    const { css } = await uno.generate([
+      'border-[red]',
+      'border-t-[blue]',
+      'border-x-[white]',
+      'border-[color:red]',
+      'border-[red]/50',
+      'border-red',
+      'border-[2px]',
+    ].join(' '), { preflights: false })
+
+    // a bracketed value is a literal color, even when the name is also a theme key
+    expect(css).toContain('border-color:color-mix(in oklab, red var(--un-border-opacity), transparent);')
+    expect(css).toContain('border-top-color:color-mix(in oklab, blue var(--un-border-top-opacity), transparent);')
+    expect(css).toContain('border-inline-color:color-mix(in oklab, white var(--un-border-inline-opacity), transparent);')
+    // opacity and unbracketed theme colors keep working
+    expect(css).toContain('border-color:color-mix(in oklab, red 50%, transparent);')
+    expect(css).toContain('.border-red{border-color:color-mix(in oklab, var(--colors-red-DEFAULT) var(--un-border-opacity), transparent);}')
+    expect(css).toContain('border-width:2px;')
+  })
+
   it('arbitrary css variables are not wrapped in color-mix', async () => {
     const uno = await createGenerator({
       envMode: 'dev',
