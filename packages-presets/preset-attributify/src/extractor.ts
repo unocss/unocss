@@ -8,6 +8,7 @@ const strippedPrefixes = [
 ]
 
 const splitterRE = /[\s'"`;]/
+const classSplitterRE = /[\s`;]/
 // eslint-disable-next-line regexp/no-super-linear-backtracking, regexp/no-dupe-disjunctions
 const elementRE = /<[^>\s]*\s((?:'[^']*'|"[^"]*"|`[^`\n]*`|\{[^}]*\}|=>|[^>]*?)*)/g
 const valuedAttributeRE = /(\?|(?!\d|-{2}|-\d)[\w\u00A0-\uFFFF:!%.~<-]+)=?(?:"([^"]*)"|'([^']*)'|\{([^}]*)\})?/g
@@ -15,10 +16,21 @@ const valuedAttributeRE = /(\?|(?!\d|-{2}|-\d)[\w\u00A0-\uFFFF:!%.~<-]+)=?(?:"([
 export const defaultIgnoreAttributes = ['placeholder', 'fill', 'opacity', 'stroke-opacity']
 
 function splitClassValues(content: string) {
-  const quotedValues: string[] = []
+  const values: string[] = []
   let quote = ''
   let current = ''
   let escaped = false
+  const brackets: string[] = []
+  let balanced = true
+  let quoteIsLiteral = false
+
+  const flush = () => {
+    const value = current.trim()
+    if (balanced && value)
+      values.push(value)
+    current = ''
+    balanced = true
+  }
 
   for (const char of content) {
     if (quote) {
@@ -29,8 +41,14 @@ function splitClassValues(content: string) {
         escaped = true
       }
       else if (char === quote) {
-        quotedValues.push(current)
-        current = ''
+        if (quoteIsLiteral) {
+          current += char
+        }
+        else {
+          values.push(...splitAttributeValues(current))
+          current = ''
+        }
+        quoteIsLiteral = false
         quote = ''
         continue
       }
@@ -39,17 +57,49 @@ function splitClassValues(content: string) {
     }
 
     if (char === '\'' || char === '"' || char === '`') {
-      quote = char
+      quoteIsLiteral = brackets.at(-1) === '['
+      if (quoteIsLiteral) {
+        current += char
+        quote = char
+        continue
+      }
+
       current = ''
+      quote = char
+      continue
+    }
+
+    if (char === '(' || char === '[' || char === '{') {
+      brackets.push(char)
+      current += char
+      continue
+    }
+
+    if (char === ')' || char === ']' || char === '}') {
+      const expected = char === ')' ? '(' : char === ']' ? '[' : '{'
+      if (brackets.at(-1) !== expected) {
+        balanced = false
+      }
+      else {
+        brackets.pop()
+      }
+      if (current)
+        current += char
+      continue
+    }
+
+    if (brackets.length === 0 && classSplitterRE.test(char)) {
+      flush()
       continue
     }
 
     current += char
   }
 
-  return quotedValues.length
-    ? quotedValues.flatMap(splitAttributeValues)
-    : splitAttributeValues(content)
+  if (quote || brackets.length > 0)
+    balanced = false
+  flush()
+  return values.flatMap(value => value.includes('(') ? splitAttributeValues(value) : value)
 }
 
 function splitAttributeValues(content: string) {
@@ -154,8 +204,7 @@ export function extractorAttributify(options?: AttributifyOptions): Extractor {
           }
 
           if (['class', 'className'].includes(name)) {
-            return splitClassValues(content)
-              .filter(isValidSelector)
+            return splitClassValues(content).filter(isValidSelector)
           }
           else if (elementRE.test(content)) {
             elementRE.lastIndex = 0
@@ -165,9 +214,11 @@ export function extractorAttributify(options?: AttributifyOptions): Extractor {
             if (options?.prefixedOnly && options.prefix && !name.startsWith(options.prefix))
               return []
 
-            return splitAttributeValues(content)
+            const values = splitAttributeValues(content)
+            const needsBoundary = values.length > 1 || content.trim() !== content
+            return values
               .filter(v => Boolean(v) && v !== ':')
-              .map(v => `[${name}${/\s/.test(v) ? '=' : '~='}"${v}"]`)
+              .map(v => `[${name}${/\s/.test(v) && !needsBoundary ? '=' : '~='}"${v}"]`)
           }
         })
     },

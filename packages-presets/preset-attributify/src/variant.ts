@@ -1,9 +1,19 @@
 import type { VariantObject } from '@unocss/core'
 import type { AttributifyOptions } from './types'
-import { isAttributifySelector } from '@unocss/core'
+import { e, isAttributifySelector } from '@unocss/core'
 
 // eslint-disable-next-line regexp/no-super-linear-backtracking
 export const variantsRE = /^(?!.*\[[^:]+:.+\]$)((?:.+:)?!?)(.*)$/
+const attributifySelectorRE = /^\[(.+?)(~?=)"(.*)"\]$/
+
+function boundaryAttributeSelector(name: string, value: string): string {
+  const escapedName = e(name)
+  const exact = e(value)
+  const prefix = e(`${value} `)
+  const suffix = e(` ${value}`)
+  const middle = e(` ${value} `)
+  return `:is([${escapedName}="${exact}"],[${escapedName}^="${prefix}"],[${escapedName}$="${suffix}"],[${escapedName}*="${middle}"])`
+}
 
 export function variantAttributify(options: AttributifyOptions = {}): VariantObject {
   const prefix = options.prefix ?? 'un-'
@@ -19,6 +29,7 @@ export function variantAttributify(options: AttributifyOptions = {}): VariantObj
       if (!match)
         return
 
+      const [, attributeName, operator, attributeValue] = input.match(attributifySelectorRE) || []
       let name = match[1]
       if (name.startsWith(prefix))
         name = name.slice(prefix.length)
@@ -59,6 +70,13 @@ export function variantAttributify(options: AttributifyOptions = {}): VariantObj
           { matcher: `${variants}${name}-${body}` },
           { matcher: `${_variants}${name}-${_body}` },
         ]
+      }
+
+      if (operator === '~=' && /\s/.test(attributeValue)) {
+        return {
+          matcher: `${variants}${name}-${body}`,
+          selector: () => boundaryAttributeSelector(attributeName, attributeValue),
+        }
       }
 
       return `${variants}${name}-${body}`
