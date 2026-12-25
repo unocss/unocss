@@ -172,6 +172,19 @@ describe('runtime dom manipulation', async () => {
     expect(cssForLateElement).toBe(cssOnFirstScan)
   })
 
+  it('runtime updates the styles when tokens are extracted as an array', async () => {
+    const runtime = await initRuntime()
+
+    await runtime?.extract(['m-1'])
+
+    const style = document.querySelector('style[data-unocss-runtime-layer="default"]')
+    expect(style?.textContent).toContain('.m-1{margin:0.25rem;}')
+
+    const generate = vi.spyOn(runtime!.uno, 'generate')
+    await runtime?.extract(['m-1'])
+    expect(generate).not.toHaveBeenCalled()
+  })
+
   it('runtime skips regenerating when only known tokens are extracted again', async () => {
     const runtime = await initRuntime()
 
