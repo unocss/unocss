@@ -63,11 +63,10 @@ async function reloadIfConfigChanged(entry: CachedContext): Promise<LoadedContex
     catch {
       // a removed config file counts as a change
     }
-    if (mtimes.get(file) !== mtime) {
-      // The first run primes the map for a config the context just loaded itself.
-      changed = mtimes.size > 0
-      mtimes.set(file, mtime)
-    }
+    // A file seen for the first time belongs to a config the context just loaded itself.
+    if (mtimes.has(file) && mtimes.get(file) !== mtime)
+      changed = true
+    mtimes.set(file, mtime)
   }
 
   if (changed) {
