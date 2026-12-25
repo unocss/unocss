@@ -1,13 +1,13 @@
 import type { CSSValueInput, Rule, RuleContext } from '@unocss/core'
 import type { Theme } from '../theme'
-import { colorResolver, h, isSize } from '../utils'
+import { colorResolver, cssMathFnRE, h } from '../utils'
 import { shadowProperties } from './shadow'
 
 // leaves `ring-[calc(1px+2px)]` to the width rule
 function ringColorResolver(property: string, varName: string) {
   const resolve = colorResolver(property, varName)
   return (match: string[], ctx: RuleContext<Theme>): (CSSValueInput | string)[] | undefined => {
-    if (!isSize(match[1]))
+    if (!cssMathFnRE.test(h.bracket(match[1]) ?? ''))
       return resolve(match, ctx)
   }
 }

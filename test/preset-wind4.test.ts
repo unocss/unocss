@@ -2750,6 +2750,10 @@ describe('tailwind v4 not-supports variants', () => {
       expect(await generate(`ring-offset-${input}`)).toContain(`--un-ring-offset-width:${width};`)
     }
 
+    // a number without a unit is not a width, same as in Tailwind
+    expect(await generate('ring-[2]')).toContain('--un-ring-color:')
+    expect(await generate('inset-ring-[2]')).toContain('--un-inset-ring-color:')
+    expect(await generate('ring-offset-[2]')).toContain('--un-ring-offset-color:')
     expect(await generate('ring-[#f00]')).toContain('--un-ring-color:')
     expect(await generate('inset-ring-[var(--c)]')).toContain('--un-inset-ring-color:var(--c)')
   })
