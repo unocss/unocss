@@ -14,16 +14,36 @@ function fakeHookCheck(name: string, report: string[]): Plugin {
   }
 }
 
-// A SvelteKit app has both plugins, Storybook's SvelteKit preset removes `vite-plugin-sveltekit-compile`
-function sveltekitApp(report: string[]) {
+const guard: Plugin = { name: 'vite-plugin-sveltekit-guard' }
+const storybookPlugin: Plugin = { name: 'storybook:sveltekit-overrides' }
+
+// SvelteKit 2 adds `vite-plugin-sveltekit-compile` in every mode, SvelteKit 3 only when building
+function sveltekit2App(report: string[]) {
   return [
     fakeHookCheck('vite-plugin-sveltekit-setup', report),
+    guard,
     { name: 'vite-plugin-sveltekit-compile' },
   ]
 }
+function sveltekit3App(report: string[]) {
+  return [
+    fakeHookCheck('vite-plugin-sveltekit-setup', report),
+    guard,
+    { name: 'vite-plugin-sveltekit-compile', apply: 'build' } as Plugin,
+  ]
+}
+// Storybook's SvelteKit preset removes `vite-plugin-sveltekit-compile`, newer versions also remove `vite-plugin-sveltekit-guard`
 function storybook(report: string[]) {
   return [
     fakeHookCheck('vite-plugin-sveltekit-setup', report),
+    storybookPlugin,
+  ]
+}
+function legacyStorybook(report: string[]) {
+  return [
+    fakeHookCheck('vite-plugin-sveltekit-setup', report),
+    guard,
+    storybookPlugin,
   ]
 }
 function plainVite(report: string[]) {
@@ -32,7 +52,7 @@ function plainVite(report: string[]) {
   ]
 }
 
-async function collectHtmlHookPlugins(unoPlugins: Plugin[], extraPlugins: (report: string[]) => Plugin[]) {
+async function collectHtmlHookPlugins(unoPlugins: Plugin[], extraPlugins: (report: string[]) => Plugin[], command: 'serve' | 'build' = 'serve') {
   const report: string[] = []
   await resolveConfig({
     configFile: false,
@@ -41,29 +61,46 @@ async function collectHtmlHookPlugins(unoPlugins: Plugin[], extraPlugins: (repor
       unoPlugins,
       extraPlugins(report),
     ],
-  }, 'serve')
+  }, command)
   return report.filter(name => name.startsWith('unocss:'))
 }
 
 const createPlugins = () => UnoCSS({ configFile: false, presets: [] })
-const keptHooks = expect.arrayContaining(['unocss:global', 'unocss:transformers:default'])
+function keptHooks(command: 'serve' | 'build' = 'serve') {
+  return expect.arrayContaining([
+    command === 'serve'
+      ? 'unocss:global'
+      : 'unocss:global:build:scan',
+    'unocss:transformers:default',
+  ])
+}
 
 describe('vite plugin with SvelteKit', () => {
-  it('drops transformIndexHtml hooks before SvelteKit checks them', async () => {
-    expect(await collectHtmlHookPlugins(createPlugins(), sveltekitApp)).toEqual([])
+  describe.each(['serve', 'build'] as const)('%s', (command) => {
+    it('drops transformIndexHtml hooks before SvelteKit 2 checks them', async () => {
+      expect(await collectHtmlHookPlugins(createPlugins(), sveltekit2App, command)).toEqual([])
+    })
+
+    it('drops transformIndexHtml hooks before SvelteKit 3 checks them', async () => {
+      expect(await collectHtmlHookPlugins(createPlugins(), sveltekit3App, command)).toEqual([])
+    })
+
+    it('keeps transformIndexHtml hooks for Storybook, which serves its iframe through them', async () => {
+      expect(await collectHtmlHookPlugins(createPlugins(), storybook, command)).toEqual(keptHooks(command))
+    })
+
+    it('keeps transformIndexHtml hooks for Storybook versions that keep the guard plugin', async () => {
+      expect(await collectHtmlHookPlugins(createPlugins(), legacyStorybook, command)).toEqual(keptHooks(command))
+    })
   })
 
   it('keeps transformIndexHtml hooks without SvelteKit', async () => {
-    expect(await collectHtmlHookPlugins(createPlugins(), plainVite)).toEqual(keptHooks)
-  })
-
-  it('keeps transformIndexHtml hooks for Storybook, which serves its iframe through them', async () => {
-    expect(await collectHtmlHookPlugins(createPlugins(), storybook)).toEqual(keptHooks)
+    expect(await collectHtmlHookPlugins(createPlugins(), plainVite)).toEqual(keptHooks())
   })
 
   it('restores transformIndexHtml hooks when the same plugins are reused without SvelteKit', async () => {
     const plugins = createPlugins()
-    expect(await collectHtmlHookPlugins(plugins, sveltekitApp)).toEqual([])
-    expect(await collectHtmlHookPlugins(plugins, plainVite)).toEqual(keptHooks)
+    expect(await collectHtmlHookPlugins(plugins, sveltekit3App)).toEqual([])
+    expect(await collectHtmlHookPlugins(plugins, plainVite)).toEqual(keptHooks())
   })
 })
