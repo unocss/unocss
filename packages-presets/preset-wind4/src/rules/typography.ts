@@ -152,15 +152,7 @@ export const fonts: Rule<Theme>[] = [
   [
     /^(?:font-)?tracking-(.+)$/,
     ([, s], { theme }) => {
-      let v: string | undefined
-
-      if (theme.tracking?.[s]) {
-        trackTheme(theme, `tracking`, s)
-        v = generateThemeVariable('tracking', s)
-      }
-      else {
-        v = h.bracket.cssvar.global.rem(s, theme)
-      }
+      const v = resolveTracking(s, theme)
 
       return {
         '--un-tracking': v,
@@ -174,10 +166,8 @@ export const fonts: Rule<Theme>[] = [
   [
     /^(?:font-)?word-spacing-(.+)$/,
     ([, s], { theme }) => {
-      // Use the same variable as tracking
-      const v = theme.tracking?.[s]
-        ? generateThemeVariable('tracking', s)
-        : h.bracket.cssvar.global.rem(s, theme)
+      const v = resolveTracking(s, theme)
+
       return {
         '--un-word-spacing': v,
         'word-spacing': v,
@@ -493,6 +483,14 @@ export const fontVariantNumeric: Rule<Theme>[] = [
     ],
   ],
 ]
+
+function resolveTracking(s: string, theme: Theme) {
+  if (theme.tracking?.[s]) {
+    trackTheme(theme, 'tracking', s)
+    return generateThemeVariable('tracking', s)
+  }
+  return h.bracket.cssvar.global.rem(s, theme)
+}
 
 function handleText([, s = 'base']: string[], { theme }: RuleContext<Theme>): CSSObject | undefined {
   const split = splitShorthand(s, 'length')

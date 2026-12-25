@@ -600,6 +600,18 @@ describe('preset-wind4', () => {
     expect(css).toContain('width:calc(100% - (var(---x)));')
   })
 
+  it('emits the tracking variable for standalone word-spacing-wide', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+
+    const { getLayer } = await uno.generate('word-spacing-wide')
+
+    expect(getLayer('theme')).toContain('--tracking-wide: 0.025em;')
+  })
+
   // Passing a var() through must not drop the on-demand theme dependency,
   // otherwise the utility references --colors-* while nothing defines it.
   it('keeps the theme dependency for arbitrary css variable colors', async () => {
