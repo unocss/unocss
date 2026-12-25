@@ -26,6 +26,25 @@ describe('wind4 / Tailwind values and nested utilities', () => {
     expect(declarationPaths(wind, '--colors-red-500', 'oklch(63.7% 0.237 25.331)')).toHaveLength(1)
   })
 
+  it.each([
+    ['bg-red-500/[0.3]', 'background-color', '30%'],
+    ['text-red-500/[.075]', 'color', '7.5%'],
+    ['bg-current/[0.3]', 'background-color', '30%'],
+    ['bg-[#123456]/[0.3]', 'background-color', '30%'],
+    ['bg-red-500/[30%]', 'background-color', '30%'],
+    ['bg-red-500/[var(--alpha)]', 'background-color', 'var(--alpha)'],
+  ])('%s passes the arbitrary alpha to color-mix() as a percentage', async (candidate, property, alpha) => {
+    const { wind, tailwind } = await generate(candidate)
+    for (const root of [wind, tailwind]) {
+      const values: string[] = []
+      root.walkDecls(property, (decl) => {
+        values.push(decl.value)
+      })
+      expect(values.at(-1)).toMatch(/^color-mix\(in oklab, /)
+      expect(values.at(-1)).toContain(` ${alpha}, transparent)`)
+    }
+  })
+
   it('custom theme values use each engine configuration, not identical variable names', async () => {
     const uno = await createGenerator({
       presets: [
