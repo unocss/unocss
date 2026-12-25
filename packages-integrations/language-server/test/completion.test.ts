@@ -49,10 +49,20 @@ async function setup(config: UserConfig<any>, autocompleteMaxItems = defaultSett
     return result?.items ?? []
   }
 
+  async function completeInFile(filePath: string, languageId: string, text: string, offset = text.length): Promise<CompletionList | null> {
+    const fileUri = pathToFileURL(path.resolve(filePath)).href
+    doc = TextDocument.create(fileUri, languageId, 1, text)
+    return await onCompletion({
+      textDocument: { uri: fileUri },
+      position: doc.positionAt(offset),
+    })
+  }
+
   return {
     uno,
     generate,
     complete,
+    completeInFile,
     probeColor: async () => (await complete('probe')).find(item => item.label === 'probe')?.documentation,
     async reload(next: UserConfig<any>) {
       await uno.setConfig(next)
@@ -380,4 +390,115 @@ it('does not reuse a color from a request that started before the config changed
 
   await pending
   expect(await probeColor()).toBe('#0000ff')
+})
+
+describe('theme() function completion', () => {
+  it('completes nested theme keys and values in CSS files', async () => {
+    const { completeInFile } = await setup({
+      theme: {
+        colors: {
+          red: {
+            DEFAULT: '#ef4444',
+            300: '#fca5a5',
+          },
+          blue: '#3b82f6',
+        },
+        spacing: {
+          sm: '0.5rem',
+        },
+        fontSize: {
+          base: ['1rem', '1.5rem'],
+        },
+      },
+    })
+
+    const top = await completeInFile('/workspace/style.css', 'css', '.a { color: theme(\'')
+    expect(top?.isIncomplete).toBe(false)
+    expect(top?.items.map(i => i.label)).toEqual(['colors', 'spacing', 'fontSize'])
+
+    const nested = await completeInFile('/workspace/style.css', 'css', '.a { color: theme(\'colors.')
+    expect(nested?.items).toEqual([
+      expect.objectContaining({ label: 'red', kind: CompletionItemKind.Property, detail: '#ef4444' }),
+      expect.objectContaining({
+        label: 'blue',
+        kind: CompletionItemKind.Color,
+        detail: '#3b82f6',
+        documentation: '#3b82f6',
+      }),
+    ])
+
+    const shadeText = '.a { color: theme("colors.red.3") }'
+    const shadeOffset = shadeText.indexOf('3"') + 1
+    const shades = await completeInFile('/workspace/style.css', 'css', shadeText, shadeOffset)
+    expect(shades?.items).toEqual([
+      {
+        label: '300',
+        kind: CompletionItemKind.Color,
+        detail: '#fca5a5',
+        documentation: '#fca5a5',
+        textEdit: {
+          range: {
+            start: { line: 0, character: shadeOffset - 1 },
+            end: { line: 0, character: shadeOffset },
+          },
+          newText: '300',
+        },
+      },
+    ])
+    expect(shades?.items[0].data).toBeUndefined()
+
+    const spacing = await completeInFile('/workspace/style.css', 'css', '.a { padding: theme(\'spacing.')
+    expect(spacing?.items).toEqual([
+      expect.objectContaining({ label: 'sm', kind: CompletionItemKind.Value, detail: '0.5rem' }),
+    ])
+
+    const fontSize = await completeInFile('/workspace/style.css', 'css', '.a { font-size: theme(\'fontSize.')
+    expect(fontSize).toBeNull()
+  })
+
+  it('completes inside Vue <style> blocks and respects boundaries and guards', async () => {
+    const { completeInFile } = await setup({
+      theme: {
+        colors: {
+          red: { 300: '#fca5a5' },
+          blue: '#3b82f6',
+        },
+      },
+    }, 1)
+
+    const limited = await completeInFile('/workspace/style.css', 'css', '.a { color: theme(\'colors.')
+    expect(limited?.isIncomplete).toBe(true)
+    expect(limited?.items).toHaveLength(1)
+
+    const vueCss = '<template><div /></template>\n<style>\n.a { color: theme(\'colors.re\'); }\n</style>'
+    const vueOffset = vueCss.indexOf('re\'') + 2
+    const vueResult = await completeInFile('/workspace/App.vue', 'vue', vueCss, vueOffset)
+    expect(vueResult?.items).toEqual([
+      expect.objectContaining({
+        label: 'red',
+        textEdit: {
+          range: {
+            start: { line: 2, character: 26 },
+            end: { line: 2, character: 28 },
+          },
+          newText: 'red',
+        },
+      }),
+    ])
+
+    const outsideStyle = await completeInFile('/workspace/App.vue', 'vue', '<template><div :x="theme(\'colors." /></template>')
+    expect(outsideStyle?.items.some(i => i.label === 'red')).not.toBe(true)
+
+    const inTs = await completeInFile('/workspace/app.ts', 'typescript', 'theme(\'colors.')
+    expect(inTs?.items.some(i => i.label === 'red')).not.toBe(true)
+
+    const alpha = await completeInFile('/workspace/style.css', 'css', '.a { color: theme(\'colors.red.300/5')
+    expect(alpha?.items.some(i => i.label === '300')).not.toBe(true)
+
+    const customFn = await completeInFile('/workspace/style.css', 'css', '.a { color: my-theme(\'colors.')
+    expect(customFn?.items.some(i => i.label === 'red')).not.toBe(true)
+
+    const proto = await completeInFile('/workspace/style.css', 'css', '.a { color: theme(\'__proto__.')
+    expect(proto?.items ?? []).toEqual([])
+  })
 })

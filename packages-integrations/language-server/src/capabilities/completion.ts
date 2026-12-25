@@ -1,16 +1,125 @@
 import type { UnocssAutocomplete } from '@unocss/autocomplete'
-import type { SuggestResult, UnocssPluginContext, UserConfig } from '@unocss/core'
-import type { CompletionItem, CompletionParams, Connection, TextDocuments } from 'vscode-languageserver'
+import type { SuggestResult, UnocssPluginContext, UnoGenerator, UserConfig } from '@unocss/core'
+import type { CompletionItem, CompletionList, CompletionParams, Connection, TextDocuments } from 'vscode-languageserver'
 import type { TextDocument } from 'vscode-languageserver-textdocument'
 import type { ContextManager } from '../core/context'
 import type { ServerSettings } from '../types'
 import { fileURLToPath } from 'node:url'
 import { createAutocomplete } from '@unocss/autocomplete'
 import { CompletionItemKind } from 'vscode-languageserver'
+import { STYLE_BLOCK_ID_RE, STYLE_BLOCK_RE } from '#integration/constants'
 import { isCssId } from '#integration/utils'
 import { getSuggestionColor } from '../core/suggestion-color'
+import { parseColorToRGBA } from '../utils/color'
 import { getPrettiedCSS, getPrettiedMarkdown } from '../utils/css'
 import { isVueWithPug, shouldProvideAutocomplete } from '../utils/position'
+
+const themeFnArgRE = /(?<![-\w])theme\(\s*(['"])([^'"()]*)$/
+
+function isInCssContext(code: string, id: string, offset: number) {
+  if (isCssId(id))
+    return true
+  if (!STYLE_BLOCK_ID_RE.test(id))
+    return false
+  for (const match of code.matchAll(STYLE_BLOCK_RE)) {
+    const start = match.index
+    if (start !== undefined && offset > start && offset < start + match[0].length)
+      return true
+  }
+  return false
+}
+
+function getThemeCompletions(
+  uno: UnoGenerator,
+  doc: TextDocument,
+  code: string,
+  id: string,
+  offset: number,
+  maxItems: number,
+): CompletionList | null | undefined {
+  if (!isInCssContext(code, id, offset))
+    return undefined
+
+  const match = code.slice(0, offset).match(themeFnArgRE)
+  if (!match)
+    return undefined
+
+  const rawInput = match[2]
+  if (rawInput.includes('/'))
+    return null
+
+  const lastDot = rawInput.lastIndexOf('.')
+  const parentPath = lastDot === -1
+    ? []
+    : rawInput.slice(0, lastDot).split('.')
+  if (parentPath.some(key => !key))
+    return null
+
+  const prefix = lastDot === -1
+    ? rawInput
+    : rawInput.slice(lastDot + 1)
+
+  let target: unknown = uno.config.theme
+  for (const key of parentPath) {
+    if (!target || typeof target !== 'object' || Array.isArray(target) || !Object.hasOwn(target, key))
+      return null
+    target = (target as Record<string, unknown>)[key]
+  }
+  if (!target || typeof target !== 'object' || Array.isArray(target))
+    return null
+
+  const range = {
+    start: doc.positionAt(offset - prefix.length),
+    end: doc.positionAt(offset),
+  }
+
+  const allItems: CompletionItem[] = []
+  for (const [key, value] of Object.entries(target)) {
+    if (!key.startsWith(prefix))
+      continue
+
+    if (typeof value === 'string') {
+      const isColor = parseColorToRGBA(value) !== undefined
+      const item: CompletionItem = {
+        label: key,
+        kind: isColor ? CompletionItemKind.Color : CompletionItemKind.Value,
+        detail: value,
+        textEdit: {
+          range,
+          newText: key,
+        },
+      }
+      if (isColor)
+        item.documentation = value
+      allItems.push(item)
+    }
+    else if (value && typeof value === 'object' && !Array.isArray(value)) {
+      const defaultValue = (value as Record<string, unknown>).DEFAULT
+      allItems.push({
+        label: key,
+        kind: CompletionItemKind.Property,
+        ...(typeof defaultValue === 'string'
+          ? { detail: defaultValue }
+          : {}),
+        textEdit: {
+          range,
+          newText: key,
+        },
+      })
+    }
+  }
+
+  if (!allItems.length)
+    return null
+
+  const isIncomplete = allItems.length > maxItems
+  return {
+    isIncomplete,
+    items: isIncomplete
+      ? allItems.slice(0, maxItems)
+      : allItems,
+  }
+}
 
 const autoCompletes = new Map<UnocssPluginContext, UnocssAutocomplete>()
 
@@ -121,6 +230,10 @@ export function registerCompletion(
 
     if (settings.autocompleteStrict && !shouldProvideAutocomplete(code, id, offset))
       return null
+
+    const themeCompletions = getThemeCompletions(ctx.uno, doc, code, id, offset, settings.autocompleteMaxItems)
+    if (themeCompletions !== undefined)
+      return themeCompletions
 
     try {
       const result = await getSuggestionResult({
