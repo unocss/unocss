@@ -3,6 +3,8 @@ import type { Theme } from '../theme'
 import { CONTROL_NO_NEGATIVE, defineProperty, generateThemeVariable, h, makeGlobalStaticRules, numberResolver, positionMap, trackTheme, xyzArray, xyzMap } from '../utils'
 import { splitComma } from '../utils/handlers/regex'
 
+const angleUnitRE = /(?:deg|rad|grad|turn)$/i
+
 const transformValues = [
   'translate',
   'rotate',
@@ -26,6 +28,10 @@ const transformGpu = [
 
 const translateProperties = ['x', 'y', 'z'].map(d => defineProperty(`--un-translate-${d}`, { initialValue: 0 }))
 const scaleProperties = ['x', 'y', 'z'].map(d => defineProperty(`--un-scale-${d}`, { initialValue: 1 }))
+const transformProperties = [
+  ...['x', 'y', 'z'].map(d => defineProperty(`--un-rotate-${d}`, { initialValue: `rotate${d.toUpperCase()}(0)` })),
+  ...['x', 'y'].map(d => defineProperty(`--un-skew-${d}`, { initialValue: `skew${d.toUpperCase()}(0)` })),
+]
 
 export const transformBase = {
   // transform
@@ -40,6 +46,15 @@ export const transformBase = {
 }
 
 export const transforms: Rule<Theme>[] = [
+  [
+    /^transform-(.+)$/,
+    ([, v], { theme }) => {
+      const value = h.bracket.cssvar(v, theme)
+      if (value != null)
+        return { transform: value }
+    },
+  ],
+
   // origins
   [
     /^(?:transform-)?origin-(.+)$/,
@@ -168,7 +183,10 @@ export const transforms: Rule<Theme>[] = [
   ],
   [
     'transform-gpu',
-    { transform: transformGpu },
+    [
+      { transform: transformGpu },
+      ...transformProperties,
+    ],
   ],
   [
     'transform-none',
@@ -245,13 +263,12 @@ function handleRotate([, d = '', b]: string[], { theme }: RuleContext<Theme>): C
     if (d) {
       return [
         [
-          ...transformXYZ(d, v.endsWith('deg')
+          ...transformXYZ(d, angleUnitRE.test(v)
             ? `rotate${d.toUpperCase()}(${v})`
             : v, 'rotate'),
           ['transform', transform],
         ],
-        ...['x', 'y', 'z'].map(d => defineProperty(`--un-rotate-${d}`, { initialValue: `rotate${d.toUpperCase()}(0)` })),
-        ...['x', 'y'].map(d => defineProperty(`--un-skew-${d}`, { initialValue: `skew${d.toUpperCase()}(0)` })),
+        ...transformProperties,
       ]
     }
     else {
@@ -270,14 +287,13 @@ function handleSkew([, d, b]: string[], { theme }: RuleContext<Theme>): CSSValue
       [
         ...ds.map(_d => [
           `--un-skew${_d}`,
-          v.endsWith('deg')
+          angleUnitRE.test(v)
             ? `skew${_d.slice(1).toUpperCase()}(${v})`
             : v,
         ]) as any,
         ['transform', transform],
       ],
-      ...['x', 'y', 'z'].map(d => defineProperty(`--un-rotate-${d}`, { initialValue: `rotate${d.toUpperCase()}(0)` })),
-      ...['x', 'y'].map(d => defineProperty(`--un-skew-${d}`, { initialValue: `skew${d.toUpperCase()}(0)` })),
+      ...transformProperties,
     ]
   }
 }

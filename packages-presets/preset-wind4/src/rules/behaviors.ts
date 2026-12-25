@@ -1,7 +1,7 @@
 import type { CSSValueInput, Rule, RuleContext } from '@unocss/core'
 import type { Theme } from '../theme'
 import { symbols } from '@unocss/core'
-import { colorResolver, defineProperty, globalKeywords, h, isSize, makeGlobalStaticRules } from '../utils'
+import { colorResolver, defineProperty, detectThemeValue, globalKeywords, h, hasParseableColor, isSize, makeGlobalStaticRules } from '../utils'
 
 export const outline: Rule<Theme>[] = [
   // size
@@ -95,13 +95,25 @@ function* handleWidth([, b]: string[], { theme }: RuleContext<Theme>): Generator
 function* handleColorOrWidth(match: RegExpMatchArray, ctx: RuleContext<Theme>): Generator<CSSValueInput | string | undefined> {
   if (isSize(match[1])) {
     yield* handleWidth(match, ctx)
+    return
   }
-  else {
-    const result = colorResolver('outline-color', 'outline')(match, ctx)
-    if (result) {
-      for (const i of result) {
-        yield i
-      }
+
+  // A bracket value that is not a color (`outline-[none]`, `outline-[url(#g)]`,
+  // `outline-[dashed]`) is assigned to `outline-color` as is, like Tailwind v4,
+  // instead of being wrapped in color-mix(). Sizes are handled above. See the
+  // fill/stroke handling in svg.ts and the decoration handling in decoration.ts.
+  const value = h.bracket.cssvar(match[1], ctx.theme)
+  if (value != null && !hasParseableColor(value, ctx.theme)) {
+    if (ctx.theme)
+      detectThemeValue(value, ctx.theme)
+    yield { 'outline-color': value }
+    return
+  }
+
+  const result = colorResolver('outline-color', 'outline')(match, ctx)
+  if (result) {
+    for (const i of result) {
+      yield i
     }
   }
 }
@@ -158,8 +170,8 @@ export const listStyle: Rule<Theme>[] = [
   // base
   [
     /^list-(.+?)(?:-(outside|inside))?$/,
-    ([, alias, position]) => {
-      const style = listStyles[alias]
+    ([, alias, position], { theme }) => {
+      const style = listStyles[alias] ?? h.bracket.cssvar(alias, theme)
       if (style) {
         if (position) {
           return {

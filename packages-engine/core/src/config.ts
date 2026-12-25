@@ -139,6 +139,11 @@ function mergeContentOptions(optionsArray: ContentOptions[]): ContentOptions {
   return mergedContent
 }
 
+/** Used when the config has no `sortLayers`. Compare with `config.sortLayers` to detect a custom one. */
+export function defaultSortLayers(layers: string[]): string[] {
+  return layers
+}
+
 export async function resolveConfig<Theme extends object = object>(
   userConfig: UserConfig<Theme> = {},
   defaults: UserConfigDefaults<Theme> = {},
@@ -296,7 +301,7 @@ export async function resolveConfig<Theme extends object = object>(
   const resolved: ResolvedConfig<Theme> = {
     mergeSelectors: true,
     warn: true,
-    sortLayers: layers => layers,
+    sortLayers: defaultSortLayers,
     ...config,
     blocklist: getMerged('blocklist'),
     presets: sortedPresets,

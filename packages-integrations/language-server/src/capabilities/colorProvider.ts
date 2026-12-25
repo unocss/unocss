@@ -12,16 +12,16 @@ import { getCSS } from '../utils/css'
 export function registerColorProvider(
   connection: Connection,
   documents: TextDocuments<TextDocument>,
-  getContextManager: () => ContextManager | undefined,
+  getContextManager: () => Promise<ContextManager | undefined>,
   getSettings: () => ServerSettings,
 ) {
   connection.onDocumentColor(async (params): Promise<ColorInformation[]> => {
-    const settings = getSettings()
-    if (!settings.colorPreview)
+    const contextManager = await getContextManager()
+    if (!contextManager)
       return []
 
-    const contextManager = getContextManager()
-    if (!contextManager)
+    const settings = getSettings()
+    if (!settings.colorPreview)
       return []
 
     const doc = documents.get(params.textDocument.uri)
