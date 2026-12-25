@@ -1,7 +1,7 @@
 {
   "name": "@unocss/next",
   "type": "module",
-  "version": "66.11.0",
+  "version": "66.15.0",
   "description": "Next.js plugin for UnoCSS",
   "author": "Kyle Zheng <kylezheng73@gmail.com>",
   "license": "MIT",
