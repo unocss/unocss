@@ -2729,4 +2729,32 @@ describe('tailwind v4 not-supports variants', () => {
     const { css } = await uno.generate('not-supports-[(content:"(")_and_(content:")")]:flex', { preflights: false })
     expect(css).toContain('@supports not ((content:"(") and (content:")")){')
   })
+
+  it('treats a math function in ring utilities as a width', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+    const generate = async (input: string) => (await uno.generate(input, { preflights: false })).css
+
+    for (const width of [
+      'calc(1px + 2px)',
+      'clamp(1px,2vw,3px)',
+      'min(1px,2vw)',
+      'max(1px,2vw)',
+    ]) {
+      const input = `[${width.replaceAll(' ', '')}]`
+      expect(await generate(`ring-${input}`)).toContain(`--un-ring-shadow:var(--un-ring-inset,) 0 0 0 calc(${width} + var(--un-ring-offset-width))`)
+      expect(await generate(`inset-ring-${input}`)).toContain(`--un-inset-ring-shadow:inset 0 0 0 ${width} var(--un-inset-ring-color, currentColor)`)
+      expect(await generate(`ring-offset-${input}`)).toContain(`--un-ring-offset-width:${width};`)
+    }
+
+    // a number without a unit is not a width, same as in Tailwind
+    expect(await generate('ring-[2]')).toContain('--un-ring-color:')
+    expect(await generate('inset-ring-[2]')).toContain('--un-inset-ring-color:')
+    expect(await generate('ring-offset-[2]')).toContain('--un-ring-offset-color:')
+    expect(await generate('ring-[#f00]')).toContain('--un-ring-color:')
+    expect(await generate('inset-ring-[var(--c)]')).toContain('--un-inset-ring-color:var(--c)')
+  })
 })
