@@ -2,6 +2,7 @@ import type { CSSValueInput, Rule, RuleContext } from '@unocss/core'
 import type { Theme } from '../theme'
 import { symbols } from '@unocss/core'
 import { colorResolver, defineProperty, detectThemeValue, globalKeywords, h, hasParseableColor, isSize, makeGlobalStaticRules } from '../utils'
+import { sizeTypeHintRE } from '../utils/handlers/regex'
 
 export const outline: Rule<Theme>[] = [
   // size
@@ -93,7 +94,7 @@ function* handleWidth([, b]: string[], { theme }: RuleContext<Theme>): Generator
 }
 
 function* handleColorOrWidth(match: RegExpMatchArray, ctx: RuleContext<Theme>): Generator<CSSValueInput | string | undefined> {
-  if (isSize(match[1])) {
+  if (isSize(match[1]) || sizeTypeHintRE.test(match[1])) {
     yield* handleWidth(match, ctx)
     return
   }

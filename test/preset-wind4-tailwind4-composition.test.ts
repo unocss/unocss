@@ -372,6 +372,19 @@ describe('wind4 / Tailwind composition contracts', () => {
   })
 
   it.each([
+    ['(length:--size)', 'var(--size)'],
+    ['[length:var(--size)]', 'var(--size)'],
+    ['[length:3px]', '3px'],
+  ])('outline and decoration use the length type hint as a width: %s', async (value, expected) => {
+    const { wind, tailwind } = await generate([`outline-${value}`, `decoration-${value}`])
+    for (const root of [tailwind, wind]) {
+      expect(declarations(root, `outline-${value}`)['outline-width']).toBe(expected)
+      expect(declarations(root, `outline-${value}`)).not.toHaveProperty('outline-color')
+      expect(declarations(root, `decoration-${value}`)).toEqual({ 'text-decoration-thickness': expected })
+    }
+  })
+
+  it.each([
     ['outline-[none]', 'none'],
     ['outline-[url(#grad)]', 'url(#grad)'],
     ['outline-[dashed]', 'dashed'],
