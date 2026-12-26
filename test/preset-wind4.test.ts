@@ -2636,6 +2636,10 @@ describe('transform arbitrary values', () => {
     ['transform-[scaleZ(2)_rotateY(45deg)]', 'transform:scaleZ(2) rotateY(45deg);'],
     ['transform-(--my-transform)', 'transform:var(--my-transform);'],
     ['transform-$my-transform', 'transform:var(--my-transform);'],
+    ['translate-[clamp(8px,var(--gap),48px),0px]', '--un-translate-x:clamp(8px,var(--gap),48px);--un-translate-y:0px;translate:var(--un-translate-x) var(--un-translate-y);'],
+    ['translate-[1px,2px,3px,4px]', '--un-translate-x:1px;--un-translate-y:2px;--un-translate-z:3px;translate:var(--un-translate-x) var(--un-translate-y);'],
+    ['scale-[clamp(0.5,var(--zoom),2)]', '--un-scale-x:clamp(0.5,var(--zoom),2);--un-scale-y:clamp(0.5,var(--zoom),2);scale:var(--un-scale-x) var(--un-scale-y);'],
+    ['scale-[1,2,3,4]', '--un-scale-x:1;--un-scale-y:2;--un-scale-z:3;scale:var(--un-scale-x) var(--un-scale-y);'],
   ])('supports %s', async (utility, declaration) => {
     const uno = await createGenerator({
       presets: [
