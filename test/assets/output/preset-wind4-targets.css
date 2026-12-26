@@ -790,7 +790,11 @@
 .\@container{container-type:inline-size;}
 .\@container-normal{container-type:normal;}
 .\@container\/label{container-type:inline-size;container-name:label;}
+.\@container\/label-inline-size{container-type:inline-size;container-name:label-inline-size;}
 .\@container\/label-normal{container-type:normal;container-name:label;}
+.\@container\/label-size{container-type:inline-size;container-name:label-size;}
+.\@container\/product-card{container-type:inline-size;container-name:product-card;}
+.\@container\/product-card-normal{container-type:normal;container-name:product-card;}
 .decoration-underline,
 .underline{text-decoration-line:underline;}
 .decoration-size-unset{text-decoration-thickness:unset;}
