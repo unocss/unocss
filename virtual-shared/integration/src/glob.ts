@@ -9,7 +9,9 @@ import { sep } from 'node:path'
  * Node-only: browser-facing packages must not import this module.
  */
 export function normalizeFilesystemGlob(glob: string): string {
-  return sep === '\\' ? glob.replaceAll('\\', '/') : glob
+  return sep === '\\'
+    ? glob.replaceAll('\\', '/')
+    : glob
 }
 
 export const nodeModulesGlobIgnore = '**/node_modules/**'
@@ -33,7 +35,17 @@ export function groupFilesystemGlobs(globs: string[]) {
   }
 
   return {
-    regular: regular.length ? [...regular, ...negated] : [],
-    nodeModules: nodeModules.length ? [...nodeModules, ...negated] : [],
+    regular: regular.length
+      ? [
+          ...regular,
+          ...negated,
+        ]
+      : [],
+    nodeModules: nodeModules.length
+      ? [
+          ...nodeModules,
+          ...negated,
+        ]
+      : [],
   }
 }

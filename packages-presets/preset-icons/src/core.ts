@@ -118,68 +118,73 @@ export function createPresetIcons(lookupIconLoader: (options: IconsOptions) => P
         encodeSvgForCss,
         parseIcon: parseWithPresetOptions,
       },
-      rules: [[
-        /^([\w:-]+)(?:\?(mask|bg|auto))?$/,
-        async (matcher) => {
-          let [full, body, _mode = mode] = matcher as [string, string, IconsOptions['mode']]
+      rules: [
+        [
+          /^([\w:-]+)(?:\?(mask|bg|auto))?$/,
+          async (matcher) => {
+            let [full, body, _mode = mode] = matcher as [string, string, IconsOptions['mode']]
 
-          const usedProps: Record<string, string> = {}
-          const parsed = await parseWithPresetOptions(body, { usedProps })
+            const usedProps: Record<string, string> = {}
+            const parsed = await parseWithPresetOptions(body, { usedProps })
 
-          const fallbackSize = `${scale}${unit ?? 'em'}`
-          for (const prop of ['width', 'height']) {
-            const value = usedProps[prop]
-            const match = value?.match(numberWithUnitRE)
+            const fallbackSize = `${scale}${unit ?? 'em'}`
+            for (const prop of ['width', 'height']) {
+              const value = usedProps[prop]
+              const match = value?.match(numberWithUnitRE)
 
-            if (!value || (match && !match[2]))
-              usedProps[prop] = fallbackSize
-          }
+              if (!value || (match && !match[2]))
+                usedProps[prop] = fallbackSize
+            }
 
-          if (!parsed) {
-            if (warn && !flags.isESLint)
-              warnOnce(`failed to load icon "${full}"`)
-            return
-          }
+            if (!parsed) {
+              if (warn && !flags.isESLint)
+                warnOnce(`failed to load icon "${full}"`)
+              return
+            }
 
-          let cssObject: CSSObject
-          const url = `url("data:image/svg+xml;utf8,${encodeSvgForCss(parsed.svg)}")`
+            let cssObject: CSSObject
+            const url = `url("data:image/svg+xml;utf8,${encodeSvgForCss(parsed.svg)}")`
 
-          if (_mode === 'auto')
-            _mode = parsed.svg.includes('currentColor') ? 'mask' : 'bg'
+            if (_mode === 'auto') {
+              _mode = parsed.svg.includes('currentColor')
+                ? 'mask'
+                : 'bg'
+            }
 
-          if (_mode === 'mask') {
+            if (_mode === 'mask') {
             // Thanks to https://codepen.io/noahblon/post/coloring-svgs-in-css-background-images
-            cssObject = {
-              '--un-icon': url,
-              '-webkit-mask': 'var(--un-icon) no-repeat',
-              'mask': 'var(--un-icon) no-repeat',
-              '-webkit-mask-size': '100% 100%',
-              'mask-size': '100% 100%',
-              'background-color': 'currentColor',
-              // for Safari https://github.com/elk-zone/elk/pull/264
-              'color': 'inherit',
-              ...usedProps,
+              cssObject = {
+                '--un-icon': url,
+                '-webkit-mask': 'var(--un-icon) no-repeat',
+                'mask': 'var(--un-icon) no-repeat',
+                '-webkit-mask-size': '100% 100%',
+                'mask-size': '100% 100%',
+                'background-color': 'currentColor',
+                // for Safari https://github.com/elk-zone/elk/pull/264
+                'color': 'inherit',
+                ...usedProps,
+              }
             }
-          }
-          else {
-            cssObject = {
-              'background': `${url} no-repeat`,
-              'background-size': '100% 100%',
-              'background-color': 'transparent',
-              ...usedProps,
+            else {
+              cssObject = {
+                'background': `${url} no-repeat`,
+                'background-size': '100% 100%',
+                'background-color': 'transparent',
+                ...usedProps,
+              }
             }
-          }
 
-          processor?.(cssObject, {
-            ...parsed,
-            icon: parsed.name,
-            mode: _mode,
-          })
+            processor?.(cssObject, {
+              ...parsed,
+              icon: parsed.name,
+              mode: _mode,
+            })
 
-          return cssObject
-        },
-        { layer, prefix },
-      ]],
+            return cssObject
+          },
+          { layer, prefix },
+        ],
+      ],
     }
   })
 }

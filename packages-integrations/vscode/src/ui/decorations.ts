@@ -63,7 +63,9 @@ export function registerDecorations(
       }
     }
     catch (err) {
-      log.error('[Decorations] Error fetching matched positions', err instanceof Error ? err : String(err))
+      log.error('[Decorations] Error fetching matched positions', err instanceof Error
+        ? err
+        : String(err))
       reset(editor)
     }
   }
@@ -79,7 +81,14 @@ export function registerDecorations(
 
   context.subscriptions.push(
     config.watchChanged(
-      ['underline', 'colorPreview', 'remToPxPreview', 'remToPxRatio', 'include', 'exclude'],
+      [
+        'underline',
+        'colorPreview',
+        'remToPxPreview',
+        'remToPxRatio',
+        'include',
+        'exclude',
+      ],
       () => {
         updateDecorations(window.activeTextEditor)
       },

@@ -4,11 +4,14 @@ import { expect, it } from 'vitest'
 it('rule-css-value-input', async () => {
   const uno = await createGenerator({
     rules: [
-      ['static-rule', [
-        { color: 'red' },
-        { 'background-color': 'blue' },
-        'css raw string',
-      ]],
+      [
+        'static-rule',
+        [
+          { color: 'red' },
+          { 'background-color': 'blue' },
+          'css raw string',
+        ],
+      ],
     ],
   })
   const { css } = await uno.generate('static-rule')

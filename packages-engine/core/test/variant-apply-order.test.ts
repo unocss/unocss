@@ -3,60 +3,208 @@ import { createGenerator, symbols } from '@unocss/core'
 import { variantMatcher } from '@unocss/rule-utils'
 import { describe, expect, it } from 'vitest'
 
-const shared: VariantHandler = { matcher: 'foo', selector: () => '.target' }
+const shared: VariantHandler = {
+  matcher: 'foo',
+  selector: () => '.target',
+}
 
 const rules: Rule[] = [
-  ['foo', { name: 'bar' }],
-  [/^sup$/, () => ({ name: 'sup', [symbols.parent]: '@supports (x)' })],
-  [/^grid$/, () => ({ name: 'grid', [symbols.variants]: [{ parent: '@supports (display: grid)' }] })],
-  [/^target$/, () => ({ name: 'target', [symbols.selector]: () => '.target' })],
+  [
+    'foo',
+    { name: 'bar' },
+  ],
+  [
+    /^sup$/,
+    () => ({ name: 'sup', [symbols.parent]: '@supports (x)' }),
+  ],
+  [
+    /^grid$/,
+    () => ({
+      name: 'grid',
+      [symbols.variants]: [
+        { parent: '@supports (display: grid)' },
+      ],
+    }),
+  ],
+  [
+    /^target$/,
+    () => ({
+      name: 'target',
+      [symbols.selector]: () => '.target',
+    }),
+  ],
   // a callback mutating the handlers in place
-  [/^mut$/, () => ({ name: 'mut', [symbols.variants]: (variants: VariantHandler[]) => {
-    variants.unshift({ selector: () => '.target' })
-    return variants
-  } })],
+  [
+    /^mut$/,
+    () => ({
+      name: 'mut',
+      [symbols.variants]: (variants: VariantHandler[]) => {
+        variants.unshift({
+          selector: () => '.target',
+        })
+        return variants
+      },
+    }),
+  ],
   // a callback cloning the handlers
-  [/^copied$/, () => ({ name: 'copied', [symbols.variants]: (variants: VariantHandler[]) => variants.map(v => ({ ...v })) })],
+  [
+    /^copied$/,
+    () => ({
+      name: 'copied',
+      [symbols.variants]: (variants: VariantHandler[]) => variants.map(v => ({ ...v })),
+    }),
+  ],
   // a callback rebuilding the handlers
-  [/^rebuilt$/, () => ({ name: 'rebuilt', [symbols.variants]: (variants: VariantHandler[]) => variants.map(({ matcher, handle, selector, order }) => ({ matcher, handle, selector, order })) })],
+  [
+    /^rebuilt$/,
+    () => ({
+      name: 'rebuilt',
+      [symbols.variants]: (variants: VariantHandler[]) => variants.map(({ matcher, handle, selector, order }) => ({ matcher, handle, selector, order })),
+    }),
+  ],
   // a parent with an order provided by the rule
-  [/^gridp$/, () => ({ name: 'gridp', [symbols.parent]: ['@supports (display: grid)', -1] })],
+  [
+    /^gridp$/,
+    () => ({
+      name: 'gridp',
+      [symbols.parent]: ['@supports (display: grid)', -1],
+    }),
+  ],
   // an order provided by the rule equal to the one of the leftmost variant
-  [/^gridp2$/, () => ({ name: 'gridp2', [symbols.parent]: ['@supports (display: grid)', 3] })],
-  [/^sorted$/, () => ({ name: 'sorted', [symbols.variants]: [{ sort: 2 }] })],
+  [
+    /^gridp2$/,
+    () => ({
+      name: 'gridp2',
+      [symbols.parent]: ['@supports (display: grid)', 3],
+    }),
+  ],
+  [
+    /^sorted$/,
+    () => ({
+      name: 'sorted',
+      [symbols.variants]: [
+        { sort: 2 },
+      ],
+    }),
+  ],
   // a rule injecting the handler object of a variant
-  [/^inj$/, () => ({ name: 'inj', [symbols.variants]: [shared] })],
+  [
+    /^inj$/,
+    () => ({
+      name: 'inj',
+      [symbols.variants]: [shared],
+    }),
+  ],
   // a callback replacing the handlers with as many new ones
-  [/^replaced$/, () => ({ name: 'replaced', [symbols.variants]: () => [{ selector: () => '.target' }] })],
+  [
+    /^replaced$/,
+    () => ({
+      name: 'replaced',
+      [symbols.variants]: () => [
+        {
+          selector: () => '.target',
+        },
+      ],
+    }),
+  ],
   // a callback appending a handler
-  [/^icon$/, () => ({ name: 'icon', [symbols.variants]: (variants: VariantHandler[]) => [...variants, { selector: (s: string) => `${s} > .icon` }] })],
+  [
+    /^icon$/,
+    () => ({
+      name: 'icon',
+      [symbols.variants]: (variants: VariantHandler[]) => [
+        ...variants,
+        {
+          selector: (s: string) => `${s} > .icon`,
+        },
+      ],
+    }),
+  ],
   // a callback appending a modified copy of a handler
-  [/^mixed$/, () => ({ name: 'mixed', [symbols.variants]: (variants: VariantHandler[]) => [...variants, { ...variants[0], handle: undefined, selector: (s: string) => `${s} > .icon` }] })],
+  [
+    /^mixed$/,
+    () => ({
+      name: 'mixed',
+      [symbols.variants]: (variants: VariantHandler[]) => [
+        ...variants,
+        {
+          ...variants[0],
+          handle: undefined,
+          selector: (s: string) => `${s} > .icon`,
+        },
+      ],
+    }),
+  ],
   // a layer provided by the rule
-  [/^layered$/, () => ({ name: 'layered', [symbols.layer]: 'rule' })],
+  [
+    /^layered$/,
+    () => ({ name: 'layered', [symbols.layer]: 'rule' }),
+  ],
   // handlers injected by the rule, the second one clearing the values set by the first one
-  [/^cleared$/, () => ({ name: 'cleared', [symbols.variants]: [
-    { parent: ['@media cleared', 5], layer: 'custom', sort: 2 },
-    { handle: (input, next) => next({ ...input, parentOrder: undefined, layer: undefined, sort: undefined }) },
-  ] as VariantHandler[] })],
+  [
+    /^cleared$/,
+    () => ({
+      name: 'cleared',
+      [symbols.variants]: [
+        {
+          parent: ['@media cleared', 5],
+          layer: 'custom',
+          sort: 2,
+        },
+        {
+          handle: (input, next) => next({
+            ...input,
+            parentOrder: undefined,
+            layer: undefined,
+            sort: undefined,
+          }),
+        },
+      ] as VariantHandler[],
+    }),
+  ],
   // a position provided by the rule, reversing the alphabetical order (`ms-2` before `ms-1`)
-  [/^ms-(\d+)$/, ([, n]) => ({ name: `ms-${n}`, [symbols.sort]: -Number(n) })],
+  [
+    /^ms-(\d+)$/,
+    ([, n]) => ({ name: `ms-${n}`, [symbols.sort]: -Number(n) }),
+  ],
   // a callback appending a copy of a handler with a property removed
-  [/^dropped$/, () => ({ name: 'dropped', [symbols.variants]: (variants: VariantHandler[]) => {
-    const { handle: _, ...rest } = variants[0]
-    return [...variants, { ...rest, selector: (s: string) => `${s} > .icon` }]
-  } })],
+  [
+    /^dropped$/,
+    () => ({
+      name: 'dropped',
+      [symbols.variants]: (variants: VariantHandler[]) => {
+        const { handle: _, ...rest } = variants[0]
+        return [
+          ...variants,
+          {
+            ...rest,
+            selector: (s: string) => `${s} > .icon`,
+          },
+        ]
+      },
+    }),
+  ],
 ]
 
 const variants: Variant[] = [
   variantMatcher('a', input => ({ selector: `${input.selector}:a` })),
   variantMatcher('b', input => ({ selector: `${input.selector}:b` })),
   variantMatcher('first', input => ({ selector: `${input.selector}:first` }), { order: -1 }),
-  variantMatcher('pa', input => ({ parent: `${input.parent ? `${input.parent} $$ ` : ''}@media a`, parentOrder: 3 })),
-  variantMatcher('pb', input => ({ parent: `${input.parent ? `${input.parent} $$ ` : ''}@media b`, parentOrder: 2 })),
-  variantMatcher('pc', input => ({ parent: `${input.parent ? `${input.parent} $$ ` : ''}@media c`, parentOrder: 1 })),
-  variantMatcher('pd', input => ({ parent: `${input.parent ? `${input.parent} $$ ` : ''}@media d` })),
-  variantMatcher('pe', input => ({ parent: `${input.parent ? `${input.parent} $$ ` : ''}@media e` })),
+  variantMatcher('pa', input => ({ parent: `${input.parent
+    ? `${input.parent} $$ `
+    : ''}@media a`, parentOrder: 3 })),
+  variantMatcher('pb', input => ({ parent: `${input.parent
+    ? `${input.parent} $$ `
+    : ''}@media b`, parentOrder: 2 })),
+  variantMatcher('pc', input => ({ parent: `${input.parent
+    ? `${input.parent} $$ `
+    : ''}@media c`, parentOrder: 1 })),
+  variantMatcher('pd', input => ({ parent: `${input.parent
+    ? `${input.parent} $$ `
+    : ''}@media d` })),
+  variantMatcher('pe', input => ({ parent: `${input.parent
+    ? `${input.parent} $$ `
+    : ''}@media e` })),
   variantMatcher('sa', input => ({ selector: `${input.selector}:sa`, sort: 2 })),
   variantMatcher('sb', input => ({ selector: `${input.selector}:sb`, sort: 1 })),
   // a variant resetting the position, like an arbitrary `group-[...]` or a pseudo element
@@ -66,9 +214,30 @@ const variants: Variant[] = [
   variantMatcher('la', () => ({ layer: 'la' })),
   variantMatcher('lb', () => ({ layer: 'lb' })),
   // handlers that cannot be mutated
-  { name: 'sealed', match: (matcher: string) => matcher.startsWith('sealed:') ? Object.seal({ matcher: matcher.slice(7), selector: (s: string) => `${s}:sealed` }) : undefined },
-  { name: 'frozen', match: (matcher: string) => matcher.startsWith('frozen:') ? Object.freeze({ matcher: matcher.slice(7), selector: (s: string) => `${s}:frozen` }) : undefined },
-  { name: 'sharedv', match: (matcher: string) => matcher === 'sharedv:foo' ? shared : undefined },
+  {
+    name: 'sealed',
+    match: (matcher: string) => matcher.startsWith('sealed:')
+      ? Object.seal({
+          matcher: matcher.slice(7),
+          selector: (s: string) => `${s}:sealed`,
+        })
+      : undefined,
+  },
+  {
+    name: 'frozen',
+    match: (matcher: string) => matcher.startsWith('frozen:')
+      ? Object.freeze({
+          matcher: matcher.slice(7),
+          selector: (s: string) => `${s}:frozen`,
+        })
+      : undefined,
+  },
+  {
+    name: 'sharedv',
+    match: (matcher: string) => matcher === 'sharedv:foo'
+      ? shared
+      : undefined,
+  },
 ]
 
 async function generate(code: string, config: UserConfig = {}) {
@@ -76,7 +245,19 @@ async function generate(code: string, config: UserConfig = {}) {
     presets: [],
     rules,
     variants,
-    shortcuts: [['sc', 'b:foo'], ['sc2', 'sup'], ['sc3', 'mut'], ['sc4', 'b:copied'], ['sc5', 'b:rebuilt'], ['sc6', 'a:replaced'], ['plain', 'icon'], ['strong', 'bo:icon'], ['sc7', 'b:mixed'], ['sc8', 'b:dropped'], ['alias', 'a:icon']],
+    shortcuts: [
+      ['sc', 'b:foo'],
+      ['sc2', 'sup'],
+      ['sc3', 'mut'],
+      ['sc4', 'b:copied'],
+      ['sc5', 'b:rebuilt'],
+      ['sc6', 'a:replaced'],
+      ['plain', 'icon'],
+      ['strong', 'bo:icon'],
+      ['sc7', 'b:mixed'],
+      ['sc8', 'b:dropped'],
+      ['alias', 'a:icon'],
+    ],
     ...config,
   })
   const { css } = await uno.generate(code, { preflights: false })
@@ -168,7 +349,10 @@ describe('variantApplyOrder', () => {
   })
 
   it('lets the leftmost variant decide the position of the rule and of its block in both orders', async () => {
-    for (const config of [{}, { variantApplyOrder: 'left-to-right' as const }]) {
+    for (const config of [
+      {},
+      { variantApplyOrder: 'left-to-right' as const },
+    ]) {
       // `pa:pc:foo` takes the `parentOrder` of `pa` (3), `pc:pa:foo` the one of `pc` (1)
       const blocks = await generate('pb:foo pa:pc:foo pc:pa:foo', config)
       expect(blocks.indexOf('.pc\\:pa\\:foo')).toBeLessThan(blocks.indexOf('.pb\\:foo'))
@@ -194,8 +378,16 @@ describe('variantApplyOrder', () => {
   })
 
   it('lets a handler injected by the rule clear the values set by a previous one in both orders', async () => {
-    for (const config of [{}, { variantApplyOrder: 'left-to-right' as const }]) {
-      const uno = await createGenerator({ presets: [], rules, variants, ...config })
+    for (const config of [
+      {},
+      { variantApplyOrder: 'left-to-right' as const },
+    ]) {
+      const uno = await createGenerator({
+        presets: [],
+        rules,
+        variants,
+        ...config,
+      })
       const result = await uno.generate('cleared sb:cleared pa:foo', { preflights: false })
       // the layer falls back to the default one
       expect(result.getLayer()).toContain('.cleared')
@@ -208,8 +400,19 @@ describe('variantApplyOrder', () => {
   })
 
   it('lets the leftmost variant decide the layer in both orders', async () => {
-    for (const config of [{}, { variantApplyOrder: 'left-to-right' as const }]) {
-      const uno = await createGenerator({ presets: [], rules, variants, shortcuts: [['red', 'lb:foo']], ...config })
+    for (const config of [
+      {},
+      { variantApplyOrder: 'left-to-right' as const },
+    ]) {
+      const uno = await createGenerator({
+        presets: [],
+        rules,
+        variants,
+        shortcuts: [
+          ['red', 'lb:foo'],
+        ],
+        ...config,
+      })
       const result = await uno.generate('la:lb:foo la:red la:layered layered', { preflights: false })
       expect(result.getLayer('la')).toContain('.la\\:lb\\:foo')
       expect(result.getLayer('la')).toContain('.la\\:red')
@@ -220,13 +423,24 @@ describe('variantApplyOrder', () => {
   })
 
   it('gives the handlers of a utility the same `application`', async () => {
-    for (const config of [{}, { variantApplyOrder: 'left-to-right' as const }]) {
+    for (const config of [
+      {},
+      { variantApplyOrder: 'left-to-right' as const },
+    ]) {
       const seen: { raw: string, application: object | undefined }[] = []
       const record = (name: string) => variantMatcher(name, (input, ctx) => {
         seen.push({ raw: ctx.rawSelector, application: input.application })
         return {}
       })
-      const uno = await createGenerator({ presets: [], rules, variants: [record('t1'), record('t2')], ...config })
+      const uno = await createGenerator({
+        presets: [],
+        rules,
+        variants: [
+          record('t1'),
+          record('t2'),
+        ],
+        ...config,
+      })
       await uno.generate('t1:t2:foo t1:foo', { preflights: false })
 
       const stacked = seen.filter(i => i.raw === 't1:t2:foo').map(i => i.application)
@@ -245,10 +459,15 @@ describe('variantApplyOrder', () => {
     const fromDefault = await createGenerator({ presets: [] })
     expect(fromDefault.config.variantApplyOrder).toBe('right-to-left')
 
-    const fromPreset = await createGenerator({ presets: [preset] })
+    const fromPreset = await createGenerator({
+      presets: [preset],
+    })
     expect(fromPreset.config.variantApplyOrder).toBe('left-to-right')
 
-    const fromUser = await createGenerator({ presets: [preset], variantApplyOrder: 'right-to-left' })
+    const fromUser = await createGenerator({
+      presets: [preset],
+      variantApplyOrder: 'right-to-left',
+    })
     expect(fromUser.config.variantApplyOrder).toBe('right-to-left')
   })
 })

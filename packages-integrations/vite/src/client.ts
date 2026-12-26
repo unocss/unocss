@@ -35,7 +35,10 @@ function schedule() {
   _timer = setTimeout(() => {
     if (pendingClasses.size) {
       post(
-        { type: 'add-classes', data: Array.from(pendingClasses) },
+        {
+          type: 'add-classes',
+          data: Array.from(pendingClasses),
+        },
         { mode: '__POST_FETCH_MODE__' },
       )
       include(visitedClasses, pendingClasses)

@@ -52,8 +52,12 @@ export const scrolls: Rule<Theme>[] = [
       }
       if (value != null) {
         return {
-          [symbols.variants]: [scrollbarPseudoVariant('::-webkit-scrollbar')],
-          [w === 'w' ? 'width' : 'height']: value,
+          [symbols.variants]: [
+            scrollbarPseudoVariant('::-webkit-scrollbar'),
+          ],
+          [w === 'w'
+            ? 'width'
+            : 'height']: value,
         }
       }
     },
@@ -75,24 +79,48 @@ export const scrolls: Rule<Theme>[] = [
         value = h.bracket.cssvar.global.fraction.rem(v, theme)
       }
       if (value != null) {
-        for (const target of part ? [part] : ['thumb', 'track']) {
+        for (const target of part
+          ? [part]
+          : ['thumb', 'track']) {
           yield {
-            [symbols.variants]: [scrollbarPseudoVariant(`::-webkit-scrollbar-${target}`)],
+            [symbols.variants]: [
+              scrollbarPseudoVariant(`::-webkit-scrollbar-${target}`),
+            ],
             'border-radius': value,
           }
         }
       }
     },
-    { autocomplete: ['scrollbar-radius-$radius', 'scrollbar-(track|thumb)-radius-$radius'] },
+    {
+      autocomplete: ['scrollbar-radius-$radius', 'scrollbar-(track|thumb)-radius-$radius'],
+    },
   ],
 
-  ['scrollbar-auto', { 'scrollbar-width': 'auto' }],
-  ['scrollbar-thin', { 'scrollbar-width': 'thin' }],
-  ['scrollbar-none', { 'scrollbar-width': 'none' }],
+  [
+    'scrollbar-auto',
+    { 'scrollbar-width': 'auto' },
+  ],
+  [
+    'scrollbar-thin',
+    { 'scrollbar-width': 'thin' },
+  ],
+  [
+    'scrollbar-none',
+    { 'scrollbar-width': 'none' },
+  ],
 
-  ['scrollbar-gutter-auto', { 'scrollbar-gutter': 'auto' }],
-  ['scrollbar-gutter-stable', { 'scrollbar-gutter': 'stable' }],
-  ['scrollbar-gutter-both', { 'scrollbar-gutter': 'stable both-edges' }],
+  [
+    'scrollbar-gutter-auto',
+    { 'scrollbar-gutter': 'auto' },
+  ],
+  [
+    'scrollbar-gutter-stable',
+    { 'scrollbar-gutter': 'stable' },
+  ],
+  [
+    'scrollbar-gutter-both',
+    { 'scrollbar-gutter': 'stable both-edges' },
+  ],
 
   ...['x', 'y', 'both'].map<StaticRule>(d => [
     `snap-${d}`,
@@ -108,17 +136,38 @@ export const scrolls: Rule<Theme>[] = [
       defineProperty('--un-scroll-snap-strictness', { initialValue: 'proximity' }),
     ],
   ]),
-  ['snap-none', { 'scroll-snap-type': 'none' }],
+  [
+    'snap-none',
+    { 'scroll-snap-type': 'none' },
+  ],
 
   // snap align
-  ['snap-start', { 'scroll-snap-align': 'start' }],
-  ['snap-end', { 'scroll-snap-align': 'end' }],
-  ['snap-center', { 'scroll-snap-align': 'center' }],
-  ['snap-align-none', { 'scroll-snap-align': 'none' }],
+  [
+    'snap-start',
+    { 'scroll-snap-align': 'start' },
+  ],
+  [
+    'snap-end',
+    { 'scroll-snap-align': 'end' },
+  ],
+  [
+    'snap-center',
+    { 'scroll-snap-align': 'center' },
+  ],
+  [
+    'snap-align-none',
+    { 'scroll-snap-align': 'none' },
+  ],
 
   // snap stop
-  ['snap-normal', { 'scroll-snap-stop': 'normal' }],
-  ['snap-always', { 'scroll-snap-stop': 'always' }],
+  [
+    'snap-normal',
+    { 'scroll-snap-stop': 'normal' },
+  ],
+  [
+    'snap-always',
+    { 'scroll-snap-stop': 'always' },
+  ],
 
   // scroll margin
 
@@ -134,18 +183,45 @@ export const scrolls: Rule<Theme>[] = [
       ],
     },
   ],
-  [/^scroll-m-?([xy])-?(.+)$/, directionSize('scroll-margin')],
-  [/^scroll-m-?([rltbse])-?(.+)$/, directionSize('scroll-margin')],
-  [/^scroll-m-(block|inline)-(.+)$/, directionSize('scroll-margin')],
-  [/^scroll-m-?([bi][se])-?(.+)$/, directionSize('scroll-margin')],
+  [
+    /^scroll-m-?([xy])-?(.+)$/,
+    directionSize('scroll-margin'),
+  ],
+  [
+    /^scroll-m-?([rltbse])-?(.+)$/,
+    directionSize('scroll-margin'),
+  ],
+  [
+    /^scroll-m-(block|inline)-(.+)$/,
+    directionSize('scroll-margin'),
+  ],
+  [
+    /^scroll-m-?([bi][se])-?(.+)$/,
+    directionSize('scroll-margin'),
+  ],
 
   // scroll padding
 
-  [/^scroll-pa?()-?(.+)$/, directionSize('scroll-padding')],
-  [/^scroll-p-?([xy])-?(.+)$/, directionSize('scroll-padding')],
-  [/^scroll-p-?([rltbse])-?(.+)$/, directionSize('scroll-padding')],
-  [/^scroll-p-(block|inline)-(.+)$/, directionSize('scroll-padding')],
-  [/^scroll-p-?([bi][se])-?(.+)$/, directionSize('scroll-padding')],
+  [
+    /^scroll-pa?()-?(.+)$/,
+    directionSize('scroll-padding'),
+  ],
+  [
+    /^scroll-p-?([xy])-?(.+)$/,
+    directionSize('scroll-padding'),
+  ],
+  [
+    /^scroll-p-?([rltbse])-?(.+)$/,
+    directionSize('scroll-padding'),
+  ],
+  [
+    /^scroll-p-(block|inline)-(.+)$/,
+    directionSize('scroll-padding'),
+  ],
+  [
+    /^scroll-p-?([bi][se])-?(.+)$/,
+    directionSize('scroll-padding'),
+  ],
 ]
 
 function scrollbarPseudoVariant(pseudo: string): VariantHandler {

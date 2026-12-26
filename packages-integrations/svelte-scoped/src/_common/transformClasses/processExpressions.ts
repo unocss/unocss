@@ -16,10 +16,14 @@ export async function processExpressions(
   const updatedExpressions: string[] = []
   let restOfBody = body
 
-  const expressions = [...body.matchAll(expressionsRE)]
+  const expressions = [
+    ...body.matchAll(expressionsRE),
+  ]
   for (let [expression] of expressions) {
     restOfBody = restOfBody.replace(expression, '').trim()
-    const classes = [...expression.matchAll(classesRE)]
+    const classes = [
+      ...expression.matchAll(classesRE),
+    ]
 
     for (const [withQuotes, quoteMark, withoutQuotes] of classes) {
       const { rulesToGenerate: rulesFromExpression, ignore }

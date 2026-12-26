@@ -18,7 +18,11 @@ describe('resolveFilesystemGlobs', () => {
 
       // `app` stands in for a build tool root (Nuxt reports `srcDir`), `dir` for
       // the project root where the patterns are written relative to.
-      const files = await resolveFilesystemGlobs(['**/*.md'], [join(dir, 'app'), dir, dir])
+      const files = await resolveFilesystemGlobs(['**/*.md'], [
+        join(dir, 'app'),
+        dir,
+        dir,
+      ])
 
       expect(files.map(file => relative(dir, file).replace(/\\/g, '/')).sort())
         .toEqual(['app/only-app.md', 'slides.md'])
@@ -79,8 +83,14 @@ describe('resolveFilesystemGlobs', () => {
       const ctx = {
         root: join(dir, 'app'),
         tasks: [],
-        uno: { config: { transformers: [] } },
-        getConfig: async () => ({ content: { filesystem: ['project-root.md'] } }),
+        uno: {
+          config: { transformers: [] },
+        },
+        getConfig: async () => ({
+          content: {
+            filesystem: ['project-root.md'],
+          },
+        }),
         filter: () => true,
         extract: async (_code: string, id?: string) => {
           if (id)

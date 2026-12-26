@@ -34,7 +34,10 @@ export function GlobalModeDevPlugin(ctx: UnocssPluginContext): Plugin[] {
     const hash = getHash(css || '', HASH_LENGTH)
     lastServedHashes.set(layer, hash)
     lastServedTime = Date.now()
-    return { hash: getHash(css || '', HASH_LENGTH), css }
+    return {
+      hash: getHash(css || '', HASH_LENGTH),
+      css,
+    }
   }
 
   return buildGlobalModeDevPlugin(

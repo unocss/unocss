@@ -300,6 +300,9 @@
       "#integration/nuxt-options": [
         "./virtual-shared/integration/src/nuxt-options.ts"
       ],
+      "#integration/pure-extract": [
+        "./virtual-shared/integration/src/pure-extract.ts"
+      ],
       "#integration/transformers": [
         "./virtual-shared/integration/src/transformers.ts"
       ],

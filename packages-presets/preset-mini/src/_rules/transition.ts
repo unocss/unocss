@@ -64,19 +64,25 @@ export const transitions: Rule<Theme>[] = [
   [
     /^(?:transition-)?duration-(.+)$/,
     ([, d], { theme }) => ({ 'transition-duration': theme.duration?.[d || 'DEFAULT'] ?? h.bracket.cssvar.time(d) }),
-    { autocomplete: ['transition-duration-$duration', 'duration-$duration'] },
+    {
+      autocomplete: ['transition-duration-$duration', 'duration-$duration'],
+    },
   ],
 
   [
     /^(?:transition-)?delay-(.+)$/,
     ([, d], { theme }) => ({ 'transition-delay': theme.duration?.[d || 'DEFAULT'] ?? h.bracket.cssvar.time(d) }),
-    { autocomplete: ['transition-delay-$duration', 'delay-$duration'] },
+    {
+      autocomplete: ['transition-delay-$duration', 'delay-$duration'],
+    },
   ],
 
   [
     /^(?:transition-)?ease(?:-(.+))?$/,
     ([, d], { theme }) => ({ 'transition-timing-function': theme.easing?.[d || 'DEFAULT'] ?? h.bracket.cssvar(d) }),
-    { autocomplete: ['transition-ease-(linear|in|out|in-out|DEFAULT)', 'ease-(linear|in|out|in-out|DEFAULT)'] },
+    {
+      autocomplete: ['transition-ease-(linear|in|out|in-out|DEFAULT)', 'ease-(linear|in|out|in-out|DEFAULT)'],
+    },
   ],
 
   // props
@@ -87,18 +93,29 @@ export const transitions: Rule<Theme>[] = [
       if (p)
         return { 'transition-property': p }
     },
-    { autocomplete: [
-      `transition-property-(${[...globalKeywords].join('|')})`,
-      'transition-property-$transitionProperty',
-      'property-$transitionProperty',
-    ] },
+    {
+      autocomplete: [
+        `transition-property-(${[...globalKeywords].join('|')})`,
+        'transition-property-$transitionProperty',
+        'property-$transitionProperty',
+      ],
+    },
   ],
 
   // none
-  ['transition-none', { transition: 'none' }],
+  [
+    'transition-none',
+    { transition: 'none' },
+  ],
   ...makeGlobalStaticRules('transition'),
 
   // behavior
-  ['transition-discrete', { 'transition-behavior': 'allow-discrete' }],
-  ['transition-normal', { 'transition-behavior': 'normal' }],
+  [
+    'transition-discrete',
+    { 'transition-behavior': 'allow-discrete' },
+  ],
+  [
+    'transition-normal',
+    { 'transition-behavior': 'normal' },
+  ],
 ]

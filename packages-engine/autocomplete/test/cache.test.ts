@@ -130,7 +130,9 @@ describe('lru cache', () => {
         const random = createRandom(seed * 7919 + max)
         const cache = new LRUCache<string[]>(max)
         const reference = createReference(max)
-        const keys = Array.from({ length: Math.max(max * 2, 20) }, (_, i) => `k${i}`)
+        const keys = Array.from({
+          length: Math.max(max * 2, 20),
+        }, (_, i) => `k${i}`)
 
         for (let step = 0; step < 2000; step++) {
           const key = keys[Math.floor(random() * keys.length)]

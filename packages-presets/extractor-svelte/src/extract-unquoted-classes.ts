@@ -42,7 +42,9 @@ export function skipExpression(code: string, start: number): number {
     }
     if (code[i] === '/' && code[i + 1] === '*') {
       const end = code.indexOf('*/', i + 2)
-      i = end === -1 ? code.length : end + 2
+      i = end === -1
+        ? code.length
+        : end + 2
       continue
     }
     // A slash following an operand is division, not a regular expression.

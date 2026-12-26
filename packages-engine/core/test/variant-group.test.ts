@@ -97,7 +97,12 @@ describe('variant-group', () => {
     expect(expand(input)).toBe(input)
   })
 
-  it.each(['[&[data-a=b]]:', '[&foo]:', '[>foo]:', '[:foo]:'])('repeated arbitrary variant prefixes: %s', (variant) => {
+  it.each([
+    '[&[data-a=b]]:',
+    '[&foo]:',
+    '[>foo]:',
+    '[:foo]:',
+  ])('repeated arbitrary variant prefixes: %s', (variant) => {
     // Optional prefix markers used to multiply backtracking paths at each bracket.
     const prefix = variant.repeat(32)
     const cases = [

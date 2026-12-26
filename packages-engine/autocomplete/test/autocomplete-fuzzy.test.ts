@@ -13,7 +13,13 @@ describe('autocomplete-fuzzy', async () => {
         'foo': 'text-red',
         'foo-bar': 'text-red',
       },
-      [/^bg-mode-(.+)$/, ([, mode]) => `bg-blend-${mode}`, { autocomplete: ['bg-mode-(color|normal)'] }],
+      [
+        /^bg-mode-(.+)$/,
+        ([, mode]) => `bg-blend-${mode}`,
+        {
+          autocomplete: ['bg-mode-(color|normal)'],
+        },
+      ],
     ],
   })
 

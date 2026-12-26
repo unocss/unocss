@@ -16,9 +16,16 @@ import { relative } from 'pathe'
  * ---------------------+----------------------
  */
 export function debugDetailsTable(options: ResolvedCliOptions, outFile: string, files: FileEntryItem[]) {
-  const table = [['Output File', `Source Files (${files.length})`]]
+  const table = [
+    ['Output File', `Source Files (${files.length})`],
+  ]
   files.forEach((f, i) => {
-    table.push([i === 0 ? relative(options.cwd!, outFile) : '', relative(options.cwd, f.id)])
+    table.push([
+      i === 0
+        ? relative(options.cwd!, outFile)
+        : '',
+      relative(options.cwd, f.id),
+    ])
   })
 
   const colWidths = table[0].map((_, colIndex) =>

@@ -1,6 +1,6 @@
 import type { TSESTree } from '@typescript-eslint/utils'
 import type { RuleListener } from '@typescript-eslint/utils/ts-eslint'
-import { CLASS_FIELDS } from '../constants'
+import { isJsxClassField, isVueClassField } from '../constants'
 import { createRule, syncAction } from './_'
 import { IGNORE_ATTRIBUTES } from './order-attributify'
 
@@ -36,7 +36,9 @@ export default createRule({
           messageId: 'in-blocklist',
           data: {
             name,
-            reason: meta?.message ? `: ${meta.message}` : '',
+            reason: meta?.message
+              ? `: ${meta.message}`
+              : '',
           },
         })
       })
@@ -44,7 +46,7 @@ export default createRule({
 
     const scriptVisitor: RuleListener = {
       JSXAttribute(node) {
-        if (typeof node.name.name === 'string' && CLASS_FIELDS.includes(node.name.name.toLowerCase()) && node.value) {
+        if (typeof node.name.name === 'string' && isJsxClassField(node.name.name) && node.value) {
           if (node.value.type === 'Literal')
             checkLiteral(node.value)
         }
@@ -59,10 +61,8 @@ export default createRule({
 
     const templateBodyVisitor: RuleListener = {
       VAttribute(node: any) {
-        if (node.key.name === 'class') {
-          if (node.value.type === 'VLiteral')
-            checkLiteral(node.value)
-        }
+        if (typeof node.key.name === 'string' && isVueClassField(node.key.name) && node.value?.type === 'VLiteral')
+          checkLiteral(node.value)
       },
       // Attributify
       VStartTag(node: any) {
@@ -85,7 +85,9 @@ export default createRule({
               messageId: 'in-blocklist',
               data: {
                 name,
-                reason: meta?.message ? `: ${meta.message}` : '',
+                reason: meta?.message
+                  ? `: ${meta.message}`
+                  : '',
               },
             })
           })

@@ -19,10 +19,18 @@ export function variantTagify(options: TagifyOptions): VariantObject {
       }
 
       if (extraProperties) {
-        if (typeof extraProperties === 'function')
-          handler.body = entries => [...entries, ...Object.entries(extraProperties(matcher) ?? {})]
-        else
-          handler.body = entries => [...entries, ...Object.entries(extraProperties)]
+        if (typeof extraProperties === 'function') {
+          handler.body = entries => [
+            ...entries,
+            ...Object.entries(extraProperties(matcher) ?? {}),
+          ]
+        }
+        else {
+          handler.body = entries => [
+            ...entries,
+            ...Object.entries(extraProperties),
+          ]
+        }
       }
 
       return handler

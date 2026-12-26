@@ -28,7 +28,10 @@ function assertPseudoTargets(root: ReturnType<typeof parse>, candidate: string, 
 
 describe('wind4 / Tailwind explicit capability boundaries', () => {
   describe.each(['translate', 'scale'])('%s-3d', (property) => {
-    for (const [engine, prefix] of [['tailwind', 'tw'], ['wind', 'un']] as const) {
+    for (const [engine, prefix] of [
+      ['tailwind', 'tw'],
+      ['wind', 'un'],
+    ] as const) {
       it(`${engine}: 3d composition utility`, async () => {
         const output = await generate(`${property}-3d`)
         expect(declarations(output[engine], `${property}-3d`)[property]).toBe(`var(--${prefix}-${property}-x) var(--${prefix}-${property}-y) var(--${prefix}-${property}-z)`)
@@ -37,7 +40,10 @@ describe('wind4 / Tailwind explicit capability boundaries', () => {
   })
 
   describe.each(['before', 'after'])('%s auto-content', (pseudo) => {
-    for (const [engine, prefix] of [['tailwind', 'tw'], ['wind', 'un']] as const) {
+    for (const [engine, prefix] of [
+      ['tailwind', 'tw'],
+      ['wind', 'un'],
+    ] as const) {
       it.skipIf(engine === 'wind')(`${engine}: Wind4 does not insert default pseudo-element content`, async () => {
         const output = await generate(`${pseudo}:flex`)
         expect(declarationPaths(output[engine], 'content', `var(--${prefix}-content)`)[0]).toContain(`::${pseudo}`)
@@ -66,19 +72,28 @@ describe('wind4 / Tailwind explicit capability boundaries', () => {
       })
     }
     it('wind4 media dark mode is available by configuration', async () => {
-      const uno = await createGenerator({ presets: [presetWind4({ dark: 'media' })] })
+      const uno = await createGenerator({
+        presets: [
+          presetWind4({ dark: 'media' }),
+        ],
+      })
       const root = parse((await uno.generate(['dark:flex'])).css)
       expect(declarationPaths(root, 'display', 'flex')[0]).toContain('@media (prefers-color-scheme: dark)')
     })
   })
 
   describe('arbitrary drop-shadow color replacement', () => {
-    for (const [engine, prefix] of [['tailwind', 'tw'], ['wind', 'un']] as const) {
+    for (const [engine, prefix] of [
+      ['tailwind', 'tw'],
+      ['wind', 'un'],
+    ] as const) {
       it(`${engine}: black becomes the override fallback`, async () => {
         const candidate = 'drop-shadow-[1px_2px_3px_black]'
         const output = await generate([candidate, 'drop-shadow-red-500'])
         const css = declarations(output[engine], candidate)
-        const component = engine === 'tailwind' ? `--${prefix}-drop-shadow-size` : `--${prefix}-drop-shadow`
+        const component = engine === 'tailwind'
+          ? `--${prefix}-drop-shadow-size`
+          : `--${prefix}-drop-shadow`
         expect(css[component]).toBe(`drop-shadow(1px 2px 3px var(--${prefix}-drop-shadow-color, black))`)
         expect(css.filter).toContain(`var(--${prefix}-drop-shadow,`)
       })
@@ -89,8 +104,19 @@ describe('wind4 / Tailwind explicit capability boundaries', () => {
     for (const engine of ['tailwind', 'wind'] as const) {
       it.skipIf(engine === 'wind')(`${engine}: Wind4 hard-codes the bare utility width to 1px`, async () => {
         const tw = await compile(`${await tailwindTheme}\n@theme { --default-border-width: 3px; }\n@tailwind utilities;`)
-        const uno = await createGenerator({ presets: [presetWind4()], preflights: [{ getCSS: () => ':root { --default-border-width: 3px; }' }] })
-        const root = engine === 'tailwind' ? parse(tw.build([candidate])) : parse((await uno.generate([candidate])).css)
+        const uno = await createGenerator({
+          presets: [
+            presetWind4(),
+          ],
+          preflights: [
+            {
+              getCSS: () => ':root { --default-border-width: 3px; }',
+            },
+          ],
+        })
+        const root = engine === 'tailwind'
+          ? parse(tw.build([candidate]))
+          : parse((await uno.generate([candidate])).css)
         const values: string[] = []
         root.walkDecls((decl) => {
           if (decl.prop.startsWith('border-') && decl.prop.endsWith('width'))
@@ -103,24 +129,44 @@ describe('wind4 / Tailwind explicit capability boundaries', () => {
   })
 
   it.each(['translate', 'scale', 'skew'])('%s without axis sets both x and y', async (family) => {
-    const candidate = `${family}-${family === 'translate' ? '[13px]' : family === 'scale' ? '125' : '12'}`
+    const candidate = `${family}-${family === 'translate'
+      ? '[13px]'
+      : family === 'scale'
+        ? '125'
+        : '12'}`
     const { wind, tailwind } = await generate(candidate)
-    for (const [root, prefix] of [[tailwind, 'tw'], [wind, 'un']] as const) {
+    for (const [root, prefix] of [
+      [tailwind, 'tw'],
+      [wind, 'un'],
+    ] as const) {
       const css = declarations(root, candidate)
       for (const axis of ['x', 'y']) {
-        const value = family === 'translate' ? '13px' : family === 'scale' ? '125%' : `skew${axis.toUpperCase()}(12deg)`
+        const value = family === 'translate'
+          ? '13px'
+          : family === 'scale'
+            ? '125%'
+            : `skew${axis.toUpperCase()}(12deg)`
         expect(css[`--${prefix}-${family}-${axis}`]).toBe(value)
       }
     }
   })
 
   it.each(['linear', 'conic', 'radial'])('mask-%s gradient shape', async (gradient) => {
-    const candidate = `mask-${gradient}-${gradient === 'radial' ? '[50%]' : '45'}`
+    const candidate = `mask-${gradient}-${gradient === 'radial'
+      ? '[50%]'
+      : '45'}`
     const { wind, tailwind } = await generate(candidate)
-    for (const [root, prefix] of [[tailwind, 'tw'], [wind, 'un']] as const) {
+    for (const [root, prefix] of [
+      [tailwind, 'tw'],
+      [wind, 'un'],
+    ] as const) {
       const css = declarations(root, candidate)
-      const field = gradient === 'radial' ? 'size' : 'position'
-      expect(css[`--${prefix}-mask-${gradient}-${field}`]).toBe(gradient === 'radial' ? '50%' : 'calc(1deg * 45)')
+      const field = gradient === 'radial'
+        ? 'size'
+        : 'position'
+      expect(css[`--${prefix}-mask-${gradient}-${field}`]).toBe(gradient === 'radial'
+        ? '50%'
+        : 'calc(1deg * 45)')
       expect(css[`--${prefix}-mask-${gradient}`]).toBe(`${gradient}-gradient(var(--${prefix}-mask-${gradient}-stops, var(--${prefix}-mask-${gradient}-${field})))`)
       expect(css['mask-image']).toContain(`var(--${prefix}-mask-${gradient})`)
       expect(css['mask-composite']).toBe('intersect')
@@ -141,7 +187,10 @@ describe('wind4 / Tailwind explicit capability boundaries', () => {
 
   it.each(['before', 'after'])('%s explicit content', async (pseudo) => {
     const { wind, tailwind } = await generate(`${pseudo}:content-['hello']`)
-    for (const [root, prefix] of [[tailwind, 'tw'], [wind, 'un']] as const) {
+    for (const [root, prefix] of [
+      [tailwind, 'tw'],
+      [wind, 'un'],
+    ] as const) {
       expect(declarationPaths(root, `--${prefix}-content`, '\'hello\'')[0]).toContain(`::${pseudo}`)
       expect(declarationPaths(root, 'content', `var(--${prefix}-content)`)[0]).toContain(`::${pseudo}`)
     }
@@ -156,7 +205,9 @@ describe('wind4 / Tailwind explicit capability boundaries', () => {
       for (const removeOwn of [true, false]) {
         const mutated = root.clone()
         mutated.walkRules((rule) => {
-          const remaining = rule.selectors.filter(selector => !selector.endsWith(`::${pseudo}`) || (removeOwn ? selector !== own : selector === own))
+          const remaining = rule.selectors.filter(selector => !selector.endsWith(`::${pseudo}`) || (removeOwn
+            ? selector !== own
+            : selector === own))
           if (remaining.length)
             rule.selectors = remaining
           else
@@ -230,7 +281,10 @@ describe('wind4 / Tailwind explicit capability boundaries', () => {
   })
 
   it('margin sort order is independent of input order', async () => {
-    for (const candidates of [['mt-4', 'm-2'], ['m-2', 'mt-4']]) {
+    for (const candidates of [
+      ['mt-4', 'm-2'],
+      ['m-2', 'mt-4'],
+    ]) {
       const { wind, tailwind } = await generate(candidates)
       for (const root of [wind, tailwind]) {
         const rules: string[] = []

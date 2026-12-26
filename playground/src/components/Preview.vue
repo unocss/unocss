@@ -26,7 +26,9 @@ const { width, height, style, onResizeEnd, isResizing } = useResize(frameRef, {
   minWidth: 270,
   minHeight: 300,
   mode: 'manual',
-  edgeWidth: computed(() => options.value.responsive ? [0, 16] : [0, 0]),
+  edgeWidth: computed(() => options.value.responsive
+    ? [0, 16]
+    : [0, 0]),
 })
 
 const size = useElementSize(canvasRef)
@@ -34,7 +36,9 @@ const { width: frameWidth, height: frameHeight, update } = useElementBounding(fr
 
 watch([size.width, size.height, width, height], () => {
   const scaleSize = Math.min(size.width.value / width.value, size.height.value / height.value)
-  scale.value = scaleSize > 1 ? 1 : scaleSize
+  scale.value = scaleSize > 1
+    ? 1
+    : scaleSize
 
   setTimeout(update, 0)
 })

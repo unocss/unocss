@@ -14,7 +14,9 @@ async function createAstroViteServer() {
   const plugins: Plugin[] = []
   const integration = UnoCSSAstro({
     configFile: false,
-    presets: [presetWind3()],
+    presets: [
+      presetWind3(),
+    ],
     safelist: ['text-red-500'],
   })
   const setup = integration.hooks!['astro:config:setup']!

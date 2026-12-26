@@ -46,7 +46,9 @@ export function getCSS(preflights: TypographyCSSObject, options: TypographyOptio
     }
     else {
       const [selectorOrGroup, pseudo] = selectorOrKey.split('::')
-      const _selector = `:where(${selectorOrGroup})${notProseSelector}${pseudo ? `::${pseudo}` : ''}`
+      const _selector = `:where(${selectorOrGroup})${notProseSelector}${pseudo
+        ? `::${pseudo}`
+        : ''}`
       css += `${_selector} {`
       for (const [key, value] of Object.entries(cssObjectOrValue)) {
         css += `${prefixVars(key)}:${prefixVars(value)}${important ? ' !important' : ''};`
@@ -61,8 +63,11 @@ export function getCSS(preflights: TypographyCSSObject, options: TypographyOptio
 // #region modifiers
 export function getElements(modifier: string) {
   for (const [name, ...selectors] of modifiers) {
-    if (name === modifier)
-      return selectors.length > 0 ? selectors : [name]
+    if (name === modifier) {
+      return selectors.length > 0
+        ? selectors
+        : [name]
+    }
   }
 }
 // #endregion

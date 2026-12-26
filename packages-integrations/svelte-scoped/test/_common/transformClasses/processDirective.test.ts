@@ -22,7 +22,9 @@ describe('processDirective', () => {
       end: 3,
       type: 'directive',
     }
-    expect((await processDirective(shortcut, {}, unoMock, 'Foo.svelte'))!.rulesToGenerate).toEqual({ 'uno-jryqbp': [shortcutName] })
+    expect((await processDirective(shortcut, {}, unoMock, 'Foo.svelte'))!.rulesToGenerate).toEqual({
+      'uno-jryqbp': [shortcutName],
+    })
   })
 
   it('handles directive', async () => {

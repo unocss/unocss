@@ -82,7 +82,10 @@ safelist: [
   () => 'single-class',
 
   // Return nested array (will be flattened)
-  () => [['nested1', 'nested2'], 'normal3']
+  () => [
+    ['nested1', 'nested2'],
+    'normal3'
+  ]
 ]
 ```
 
@@ -124,7 +127,12 @@ safelist: [
 
   // Dynamically generate component variants
   () => {
-    const variants = ['primary', 'secondary', 'danger', 'success']
+    const variants = [
+      'primary',
+      'secondary',
+      'danger',
+      'success'
+    ]
     const sizes = ['sm', 'md', 'lg']
 
     return variants.flatMap(variant =>

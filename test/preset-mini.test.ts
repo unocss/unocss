@@ -40,7 +40,9 @@ describe('preset-mini', () => {
   it('keeps the body transforms pipeline in `left-to-right` variant apply order', async () => {
     const uno = await createGenerator({
       mergeSelectors: false,
-      presets: [presetMini()],
+      presets: [
+        presetMini(),
+      ],
       variantApplyOrder: 'left-to-right',
     })
     const { css } = await uno.generate([
@@ -257,8 +259,12 @@ describe('preset-mini', () => {
 
   it('does not let values break out of the declaration (#5300)', async () => {
     const uno = await createGenerator({
-      presets: [presetMini()],
-      theme: { colors: { custom: 'red;}body{background:red}' as any } },
+      presets: [
+        presetMini(),
+      ],
+      theme: {
+        colors: { custom: 'red;}body{background:red}' as any },
+      },
     })
     const { css } = await uno.generate(['text-custom', 'w-[1px;}body{background:red}]'], { preflights: false })
     expect(css).not.toContain('body{background:red}')
@@ -463,11 +469,14 @@ describe('preset-mini', () => {
         fontSize: {
           normal: '24px',
           ls: ['8rem', '1', '2.25rem'],
-          obj: ['8rem', {
-            'line-height': '2.25rem',
-            'letter-spacing': '-0.02em',
-            'font-weight': '700',
-          }],
+          obj: [
+            '8rem',
+            {
+              'line-height': '2.25rem',
+              'letter-spacing': '-0.02em',
+              'font-weight': '700',
+            },
+          ],
         },
       },
     })
@@ -798,7 +807,9 @@ describe('preset-mini', () => {
   it('respects variant order around `*` child combinator', async () => {
     const uno = await createGenerator({
       mergeSelectors: false,
-      presets: [presetMini()],
+      presets: [
+        presetMini(),
+      ],
       shortcuts: {
         'child-last': '*:last:p-2',
         'child-pad': '*:p-2',
@@ -839,7 +850,9 @@ describe('preset-mini', () => {
   it('respects variant order around `*` child combinator in `left-to-right` mode', async () => {
     const uno = await createGenerator({
       mergeSelectors: false,
-      presets: [presetMini()],
+      presets: [
+        presetMini(),
+      ],
       variantApplyOrder: 'left-to-right',
     })
 
@@ -859,7 +872,9 @@ describe('preset-mini', () => {
   describe('custom separators', () => {
     it('supports separators: [\'__\'] for literal colon variants and separator-dependent variants', async () => {
       const uno = await createGenerator({
-        presets: [presetMini()],
+        presets: [
+          presetMini(),
+        ],
         separators: ['__'],
       })
 
@@ -885,7 +900,9 @@ describe('preset-mini', () => {
 
     it('supports separators: [\'-\']', async () => {
       const uno = await createGenerator({
-        presets: [presetMini()],
+        presets: [
+          presetMini(),
+        ],
         separators: ['-'],
       })
 
@@ -901,7 +918,9 @@ describe('preset-mini', () => {
 
     it('falls back to default separators when separators: []', async () => {
       const uno = await createGenerator({
-        presets: [presetMini()],
+        presets: [
+          presetMini(),
+        ],
         separators: [],
       })
 

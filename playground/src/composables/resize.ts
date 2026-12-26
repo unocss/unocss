@@ -30,7 +30,16 @@ export function useResize(element: MaybeElementRef, options: UseResizeOptions = 
     xMultiplier = 1,
     yMultiplier = 1,
     borderRadius = 0,
-    edges = ['top-left', 'top-right', 'bottom-left', 'bottom-right', 'left', 'right', 'top', 'bottom'],
+    edges = [
+      'top-left',
+      'top-right',
+      'bottom-left',
+      'bottom-right',
+      'left',
+      'right',
+      'top',
+      'bottom',
+    ],
     edgeWidth = [16, 8],
   } = options
   let {
@@ -74,7 +83,12 @@ export function useResize(element: MaybeElementRef, options: UseResizeOptions = 
   const leftStartMin = ref(0)
   const topStartMin = ref(0)
 
-  const pointer = reactive({ startX: 0, startY: 0, currentX: 0, currentY: 0 })
+  const pointer = reactive({
+    startX: 0,
+    startY: 0,
+    currentX: 0,
+    currentY: 0,
+  })
 
   const widthRef = ref(0)
   const heightRef = ref(0)
@@ -193,17 +207,29 @@ export function useResize(element: MaybeElementRef, options: UseResizeOptions = 
     const xDiff = Math.abs(evt.x - pointer.startX) * xMultiplierStatic
     const yDiff = Math.abs(evt.y - pointer.startY) * yMultiplierStatic
 
-    if (direction.value.includes('bottom'))
-      newHeight += (evt.y > pointer.startY ? Math.abs(yDiff) : -Math.abs(yDiff))
+    if (direction.value.includes('bottom')) {
+      newHeight += (evt.y > pointer.startY
+        ? Math.abs(yDiff)
+        : -Math.abs(yDiff))
+    }
 
-    if (direction.value.includes('top'))
-      newHeight += (evt.y > pointer.startY ? -Math.abs(yDiff) : Math.abs(yDiff))
+    if (direction.value.includes('top')) {
+      newHeight += (evt.y > pointer.startY
+        ? -Math.abs(yDiff)
+        : Math.abs(yDiff))
+    }
 
-    if (direction.value.includes('left'))
-      newWidth += (evt.x > pointer.startX ? -Math.abs(xDiff) : Math.abs(xDiff))
+    if (direction.value.includes('left')) {
+      newWidth += (evt.x > pointer.startX
+        ? -Math.abs(xDiff)
+        : Math.abs(xDiff))
+    }
 
-    if (direction.value.includes('right'))
-      newWidth += (evt.x > pointer.startX ? Math.abs(xDiff) : -Math.abs(xDiff))
+    if (direction.value.includes('right')) {
+      newWidth += (evt.x > pointer.startX
+        ? Math.abs(xDiff)
+        : -Math.abs(xDiff))
+    }
 
     const { left, top } = target.value.getBoundingClientRect()
 
@@ -304,8 +330,12 @@ export function useResize(element: MaybeElementRef, options: UseResizeOptions = 
     edgeWidthOutside += 1
 
     if (
-      (((currentY - top) < 0 ? Math.abs(currentY - top) < edgeWidthOutside : (currentY - top) <= edgeWidthInside)
-        && ((currentX - left) < 0 ? Math.abs(currentX - left) < edgeWidthOutside : (currentX - left) <= edgeWidthInside))
+      (((currentY - top) < 0
+        ? Math.abs(currentY - top) < edgeWidthOutside
+        : (currentY - top) <= edgeWidthInside)
+      && ((currentX - left) < 0
+        ? Math.abs(currentX - left) < edgeWidthOutside
+        : (currentX - left) <= edgeWidthInside))
       && isEdgeActive('top-left')
       && isOnForeground(left, top, true, 1, 1)
     ) {
@@ -313,8 +343,12 @@ export function useResize(element: MaybeElementRef, options: UseResizeOptions = 
     }
 
     else if (
-      (((currentY - top) < 0 ? Math.abs(currentY - top) < edgeWidthOutside : (currentY - top) < edgeWidthInside)
-        && ((currentX - right) > 0 ? Math.abs(currentX - right) < edgeWidthOutside : Math.abs(currentX - right) < edgeWidthInside))
+      (((currentY - top) < 0
+        ? Math.abs(currentY - top) < edgeWidthOutside
+        : (currentY - top) < edgeWidthInside)
+      && ((currentX - right) > 0
+        ? Math.abs(currentX - right) < edgeWidthOutside
+        : Math.abs(currentX - right) < edgeWidthInside))
       && isEdgeActive('top-right')
       && isOnForeground(right, top, true, -1, 1)
     ) {
@@ -322,8 +356,12 @@ export function useResize(element: MaybeElementRef, options: UseResizeOptions = 
     }
 
     else if (
-      (((currentY - bottom) > 0 ? Math.abs(currentY - bottom) < edgeWidthOutside : Math.abs(currentY - bottom) < edgeWidthInside)
-        && ((currentX - left) < 0 ? Math.abs(currentX - left) < edgeWidthOutside : (currentX - left) < edgeWidthInside))
+      (((currentY - bottom) > 0
+        ? Math.abs(currentY - bottom) < edgeWidthOutside
+        : Math.abs(currentY - bottom) < edgeWidthInside)
+      && ((currentX - left) < 0
+        ? Math.abs(currentX - left) < edgeWidthOutside
+        : (currentX - left) < edgeWidthInside))
       && isEdgeActive('bottom-left')
       && isOnForeground(left, bottom, true, 1, -1)
     ) {
@@ -331,8 +369,12 @@ export function useResize(element: MaybeElementRef, options: UseResizeOptions = 
     }
 
     else if (
-      (((currentY - bottom) > 0 ? Math.abs(currentY - bottom) < edgeWidthOutside : Math.abs(currentY - bottom) < edgeWidthInside)
-        && ((currentX - right) > 0 ? Math.abs(currentX - right) < edgeWidthOutside : Math.abs(currentX - right) < edgeWidthInside))
+      (((currentY - bottom) > 0
+        ? Math.abs(currentY - bottom) < edgeWidthOutside
+        : Math.abs(currentY - bottom) < edgeWidthInside)
+      && ((currentX - right) > 0
+        ? Math.abs(currentX - right) < edgeWidthOutside
+        : Math.abs(currentX - right) < edgeWidthInside))
       && isEdgeActive('bottom-right')
       && isOnForeground(right, bottom, true, -1, -1)
     ) {

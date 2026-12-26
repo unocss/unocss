@@ -7,9 +7,12 @@ describe('definePreset', () => {
       return {
         name: 'custom-preset-functional-1',
         rules: [
-          ['text-fn1', {
-            color: 'red',
-          }],
+          [
+            'text-fn1',
+            {
+              color: 'red',
+            },
+          ],
         ],
       }
     })
@@ -18,9 +21,12 @@ describe('definePreset', () => {
       return {
         name: 'custom-preset-functional-2',
         rules: [
-          ['text-fn2', {
-            color: 'green',
-          }],
+          [
+            'text-fn2',
+            {
+              color: 'green',
+            },
+          ],
         ],
       }
     })
@@ -28,9 +34,12 @@ describe('definePreset', () => {
     const presetStatic = definePreset({
       name: 'custom-preset-static',
       rules: [
-        ['text-static', {
-          color: 'blue',
-        }],
+        [
+          'text-static',
+          {
+            color: 'blue',
+          },
+        ],
       ],
     })
 
@@ -39,9 +48,12 @@ describe('definePreset', () => {
       return {
         name: 'custom-preset',
         rules: [
-          ['text-option', {
-            color,
-          }],
+          [
+            'text-option',
+            {
+              color,
+            },
+          ],
         ],
       }
     })

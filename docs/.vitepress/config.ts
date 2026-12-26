@@ -98,7 +98,9 @@ const Resources: DefaultTheme.NavItemWithLink[] = [
   { text: 'Tutorial', link: 'https://tutorial.unocss.dev/', target: '_blank' },
 ]
 
-const Introes: DefaultTheme.NavItemWithLink[] = [{ text: 'Team', link: '/team' }]
+const Introes: DefaultTheme.NavItemWithLink[] = [
+  { text: 'Team', link: '/team' },
+]
 
 const Nav: DefaultTheme.NavItem[] = [
   {
@@ -298,18 +300,59 @@ export default defineConfig({
   description,
   outDir: './dist',
   head: [
-    ['link', { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' }],
-    ['link', { rel: 'alternate icon', href: '/favicon.ico', type: 'image/png', sizes: '16x16' }],
-    ['meta', { name: 'author', content: 'Anthony Fu' }],
-    ['meta', { property: 'og:type', content: 'website' }],
-    ['meta', { name: 'og:title', content: title }],
-    ['meta', { name: 'og:description', content: description }],
-    ['meta', { property: 'og:image', content: ogImage }],
-    ['meta', { name: 'twitter:title', content: title }],
-    ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
-    ['meta', { name: 'twitter:image', content: ogImage }],
-    ['meta', { name: 'twitter:site', content: '@antfu7' }],
-    ['meta', { name: 'twitter:url', content: ogUrl }],
+    [
+      'link',
+      { rel: 'icon', href: '/favicon.svg', type: 'image/svg+xml' },
+    ],
+    [
+      'link',
+      {
+        rel: 'alternate icon',
+        href: '/favicon.ico',
+        type: 'image/png',
+        sizes: '16x16',
+      },
+    ],
+    [
+      'meta',
+      { name: 'author', content: 'Anthony Fu' },
+    ],
+    [
+      'meta',
+      { property: 'og:type', content: 'website' },
+    ],
+    [
+      'meta',
+      { name: 'og:title', content: title },
+    ],
+    [
+      'meta',
+      { name: 'og:description', content: description },
+    ],
+    [
+      'meta',
+      { property: 'og:image', content: ogImage },
+    ],
+    [
+      'meta',
+      { name: 'twitter:title', content: title },
+    ],
+    [
+      'meta',
+      { name: 'twitter:card', content: 'summary_large_image' },
+    ],
+    [
+      'meta',
+      { name: 'twitter:image', content: ogImage },
+    ],
+    [
+      'meta',
+      { name: 'twitter:site', content: '@antfu7' },
+    ],
+    [
+      'meta',
+      { name: 'twitter:url', content: ogUrl },
+    ],
     [
       'link',
       {

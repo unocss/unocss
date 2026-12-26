@@ -10,7 +10,9 @@ const state = vi.hoisted(() => ({
 
 vi.mock('#integration/content', () => ({
   async setupContentExtractor(_ctx: unknown, _shouldWatch: boolean, onWatcher?: (watcher: unknown) => void) {
-    const watcher = { close: vi.fn() }
+    const watcher = {
+      close: vi.fn(),
+    }
     state.watchers.push(watcher)
     // Resolve the callback later so a test can close the server first.
     state.pending.push(() => onWatcher?.(watcher))
@@ -20,8 +22,12 @@ vi.mock('#integration/content', () => ({
 function contentPlugin(): Plugin {
   const plugins = UnoCSS({
     configFile: false,
-    presets: [presetWind3()],
-    content: { filesystem: ['slides.md'] },
+    presets: [
+      presetWind3(),
+    ],
+    content: {
+      filesystem: ['slides.md'],
+    },
   }).flat() as Plugin[]
   const plugin = plugins.find(plugin => plugin.name === 'unocss:global:content')
   if (!plugin) {

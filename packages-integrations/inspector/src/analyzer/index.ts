@@ -25,7 +25,11 @@ export async function analyzer(modules: BetterMap<string, string>, ctx: UnocssPl
 
   return {
     matched,
-    colors: [...colors.values()],
-    icons: [...icons.values()],
+    colors: [
+      ...colors.values(),
+    ],
+    icons: [
+      ...icons.values(),
+    ],
   }
 }

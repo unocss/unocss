@@ -30,7 +30,11 @@ export async function toMatchedSelector(rawSelector: string, { data, count, modu
   const icon = await parseMatchedIcon(rawSelector, ruleMeta, iconPresets)
   const baseSelector = currentSelector || icon?.selector
 
-  const category = icon ? 'icons' : layer !== 'default' ? layer : baseSelector && getSelectorCategory(baseSelector)
+  const category = icon
+    ? 'icons'
+    : layer !== 'default'
+      ? layer
+      : baseSelector && getSelectorCategory(baseSelector)
   if (!baseSelector || !category)
     return toOtherSelector(rawSelector, { data, count, modules })
 
@@ -47,6 +51,8 @@ export async function toMatchedSelector(rawSelector: string, { data, count, modu
     body: baseSelector
       .replace(/^ring-offset|outline-solid|outline-dotted/, 'head')
       .replace(/^\w+-/, ''),
-    declarations: icon ? undefined : getDeclarations(data),
+    declarations: icon
+      ? undefined
+      : getDeclarations(data),
   }
 }

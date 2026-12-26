@@ -64,8 +64,11 @@ export function ChunkModeBuildPlugin(ctx: UnocssPluginContext): Plugin {
       await ctx.ready
       const { css } = await ctx.uno.generate(stripExtractIgnored(code, 'index.html'))
 
-      if (css)
-        return [{ tag: 'style', children: css, injectTo: 'head' }]
+      if (css) {
+        return [
+          { tag: 'style', children: css, injectTo: 'head' },
+        ]
+      }
     },
   }
 }

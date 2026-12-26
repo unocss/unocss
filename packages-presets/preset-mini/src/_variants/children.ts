@@ -5,8 +5,12 @@ const classSelectorRE = /^\.(?:\\[0-9a-f]{1,6} ?|\\[^0-9a-f]|[^\s:[\]>+~\\])+/i
 const attributifySelectorRE = /^\[(?:\\.|[^\]])+\]/
 
 function splitChildSuffix(selector: string, escapedRaw: string): [base: string, suffix: string] | undefined {
-  if (selector.startsWith(escapedRaw))
-    return [escapedRaw, selector.slice(escapedRaw.length)]
+  if (selector.startsWith(escapedRaw)) {
+    return [
+      escapedRaw,
+      selector.slice(escapedRaw.length),
+    ]
+  }
 
   // Shortcuts or custom override selectors may not match `ctx.rawSelector`.
   const match = selector.startsWith('.')

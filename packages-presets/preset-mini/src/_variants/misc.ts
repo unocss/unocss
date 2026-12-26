@@ -32,7 +32,9 @@ export const variantCssLayer: Variant = {
           matcher: rest,
           handle: (input, next) => next({
             ...input,
-            parent: `${input.parent ? `${input.parent} $$ ` : ''}@layer ${layer}`,
+            parent: `${input.parent
+              ? `${input.parent} $$ `
+              : ''}@layer ${layer}`,
           }),
         }
       }
@@ -108,7 +110,9 @@ export const variantVariables: Variant = {
       handle(input, next) {
         const updates = useParent
           ? {
-              parent: `${input.parent ? `${input.parent} $$ ` : ''}${variant}`,
+              parent: `${input.parent
+                ? `${input.parent} $$ `
+                : ''}${variant}`,
             }
           : {
               // the selector may hold the `$$` scope placeholder, keep it out of the replacement patterns

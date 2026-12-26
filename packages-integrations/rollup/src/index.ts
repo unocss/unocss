@@ -18,7 +18,9 @@ export default function RollupPlugin<Theme extends object>(
   defaults: UserConfigDefaults = {},
 ): UnoCSSRollupPlugin {
   const ctx = createContext<RollupPluginConfig>(configOrPath as any, {
-    envMode: process.env.NODE_ENV === 'development' ? 'dev' : 'build',
+    envMode: process.env.NODE_ENV === 'development'
+      ? 'dev'
+      : 'build',
     ...defaults,
   })
   const { extract, filter, flushTasks, getConfig, tasks, tokens } = ctx
@@ -33,7 +35,10 @@ export default function RollupPlugin<Theme extends object>(
       return css
 
     const result = await ctx.uno.generate(tokens, { minify: true })
-    css = result.getLayers(undefined, [LAYER_IMPORTS, ...vfsLayers.keys()])
+    css = result.getLayers(undefined, [
+      LAYER_IMPORTS,
+      ...vfsLayers.keys(),
+    ])
     lastTokenSize = tokens.size
     return css
   }

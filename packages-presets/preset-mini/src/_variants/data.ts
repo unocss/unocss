@@ -35,10 +35,16 @@ function taggedData(tagName: string, combinator: string, options: PresetMiniOpti
         if (dataAttribute) {
           const attributify = !!options?.attributifyPseudo
           let firstPrefix = options?.prefix ?? ''
-          firstPrefix = (Array.isArray(firstPrefix) ? firstPrefix : [firstPrefix]).filter(Boolean)[0] ?? ''
+          firstPrefix = (Array.isArray(firstPrefix)
+            ? firstPrefix
+            : [firstPrefix]).filter(Boolean)[0] ?? ''
 
-          const parent = `${attributify ? `[${firstPrefix}${tagName}=""]` : `.${firstPrefix}${tagName}`}`
-          const escapedLabel = escapeSelector(label ? `/${label}` : '')
+          const parent = `${attributify
+            ? `[${firstPrefix}${tagName}=""]`
+            : `.${firstPrefix}${tagName}`}`
+          const escapedLabel = escapeSelector(label
+            ? `/${label}`
+            : '')
 
           return {
             matcher: rest,

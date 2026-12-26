@@ -97,7 +97,9 @@ function AstroVitePlugin(options: AstroVitePluginOptions): Plugin {
       // the virtual id they produce into a path id that Astro's style tag and
       // Vite's client-side module id can both agree on.
       const resolved = await this.resolve(id, importer, { skipSelf: true })
-      const resolvedId = resolved?.id ?? (RESOLVED_ID_WITH_QUERY_RE.test(id) ? id : undefined)
+      const resolvedId = resolved?.id ?? (RESOLVED_ID_WITH_QUERY_RE.test(id)
+        ? id
+        : undefined)
       if (resolvedId && RESOLVED_ID_WITH_QUERY_RE.test(resolvedId))
         return toAstroPathId(resolvedId, root)
       return resolved
@@ -194,7 +196,11 @@ export default function UnoCSSAstroIntegration<Theme extends object>(
                 injects,
               }) as any,
               ...VitePlugin(options, defaults),
-              ...(options.mode === 'dist-chunk' && injects.length > 0 ? [AstroPageSSRChunkPlugin()] : []),
+              ...(options.mode === 'dist-chunk' && injects.length > 0
+                ? [
+                    AstroPageSSRChunkPlugin(),
+                  ]
+                : []),
             ],
           },
         })

@@ -4,18 +4,51 @@ import { colorResolver, globalKeywords, h, isCSSMathFn } from '../utils'
 
 export const outline: Rule<Theme>[] = [
   // size
-  [/^outline-(?:width-|size-)?(.+)$/, handleWidth, { autocomplete: 'outline-(width|size)-<num>' }],
+  [
+    /^outline-(?:width-|size-)?(.+)$/,
+    handleWidth,
+    { autocomplete: 'outline-(width|size)-<num>' },
+  ],
 
   // color
-  [/^outline-(?:color-)?(.+)$/, handleColorOrWidth, { autocomplete: 'outline-$colors' }],
+  [
+    /^outline-(?:color-)?(.+)$/,
+    handleColorOrWidth,
+    { autocomplete: 'outline-$colors' },
+  ],
 
   // offset
-  [/^outline-offset-(.+)$/, ([, d], { theme }) => ({ 'outline-offset': theme.lineWidth?.[d] ?? h.bracket.cssvar.global.px(d) }), { autocomplete: 'outline-(offset)-<num>' }],
+  [
+    /^outline-offset-(.+)$/,
+    ([, d], { theme }) => ({ 'outline-offset': theme.lineWidth?.[d] ?? h.bracket.cssvar.global.px(d) }),
+    { autocomplete: 'outline-(offset)-<num>' },
+  ],
 
   // style
-  ['outline', { 'outline-style': 'solid' }],
-  ...['auto', 'dashed', 'dotted', 'double', 'hidden', 'solid', 'groove', 'ridge', 'inset', 'outset', ...globalKeywords].map(v => [`outline-${v}`, { 'outline-style': v }] as Rule<Theme>),
-  ['outline-none', { 'outline': '2px solid transparent', 'outline-offset': '2px' }],
+  [
+    'outline',
+    { 'outline-style': 'solid' },
+  ],
+  ...[
+    'auto',
+    'dashed',
+    'dotted',
+    'double',
+    'hidden',
+    'solid',
+    'groove',
+    'ridge',
+    'inset',
+    'outset',
+    ...globalKeywords,
+  ].map(v => [
+    `outline-${v}`,
+    { 'outline-style': v },
+  ] as Rule<Theme>),
+  [
+    'outline-none',
+    { 'outline': '2px solid transparent', 'outline-offset': '2px' },
+  ],
 ]
 
 function handleWidth([, b]: string[], { theme }: RuleContext<Theme>): CSSObject {
@@ -29,8 +62,14 @@ function handleColorOrWidth(match: RegExpMatchArray, ctx: RuleContext<Theme>): C
 }
 
 export const appearance: Rule[] = [
-  ['appearance-auto', { '-webkit-appearance': 'auto', 'appearance': 'auto' }],
-  ['appearance-none', { '-webkit-appearance': 'none', 'appearance': 'none' }],
+  [
+    'appearance-auto',
+    { '-webkit-appearance': 'auto', 'appearance': 'auto' },
+  ],
+  [
+    'appearance-none',
+    { '-webkit-appearance': 'none', 'appearance': 'none' },
+  ],
 ]
 
 function willChangeProperty(prop: string): string | undefined {
@@ -41,5 +80,10 @@ function willChangeProperty(prop: string): string | undefined {
 }
 
 export const willChange: Rule[] = [
-  [/^will-change-(.+)/, ([, p]) => ({ 'will-change': willChangeProperty(p) })],
+  [
+    /^will-change-(.+)/,
+    ([, p]) => ({
+      'will-change': willChangeProperty(p),
+    }),
+  ],
 ]

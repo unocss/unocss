@@ -364,7 +364,9 @@ import transformerDirectives from '@unocss/transformer-directives'
 export default defineConfig({
   plugins: [
     UnoCSS({
-      cssFileTransformers: [transformerDirectives()],
+      cssFileTransformers: [
+        transformerDirectives()
+      ],
     }),
     sveltekit(),
   ],

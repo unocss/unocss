@@ -31,7 +31,14 @@ describe('rollup-compatible plugin', () => {
       input: 'entry',
       plugins: [
         entryPlugin(),
-        UnoCSS({ rules: [['text-red-500', { color: 'red' }]] }),
+        UnoCSS({
+          rules: [
+            [
+              'text-red-500',
+              { color: 'red' },
+            ],
+          ],
+        }),
       ],
     })
 
@@ -43,7 +50,14 @@ describe('rollup-compatible plugin', () => {
       input: 'entry',
       plugins: [
         entryPlugin(),
-        UnoCSS({ rules: [['text-red-500', { color: 'red' }]] }),
+        UnoCSS({
+          rules: [
+            [
+              'text-red-500',
+              { color: 'red' },
+            ],
+          ],
+        }),
       ],
     })
 

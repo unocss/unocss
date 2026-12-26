@@ -86,10 +86,14 @@ export function buildGlobalModeDevPlugin(
 
   function logError(error: unknown) {
     const logger = servers[0]?.config.logger
-    if (logger)
-      logger.error(`[unocss] ${error instanceof Error ? error.stack || error.message : String(error)}`)
-    else
+    if (logger) {
+      logger.error(`[unocss] ${error instanceof Error
+        ? error.stack || error.message
+        : String(error)}`)
+    }
+    else {
       console.error('[unocss]', error)
+    }
   }
 
   async function reloadInline(ids: Iterable<string>) {
@@ -141,15 +145,17 @@ export function buildGlobalModeDevPlugin(
           // Vite < 8.3 keys the client module registry by the wrapped
           // `/@id/__x00__` form, >= 8.3 by the raw module URL (vitejs/vite#23172).
           // Send both; the client silently ignores paths it doesn't know.
-          return [...new Set([mod.url, toViteClientPath(mod.url)])].map(
-            path =>
-              ({
-                acceptedPath: path,
-                path,
-                timestamp: getLastServedMillis(),
-                type: 'js-update',
-              }) as Update,
-          )
+          return [
+            ...new Set([
+              mod.url,
+              toViteClientPath(mod.url),
+            ]),
+          ].map(path => ({
+            acceptedPath: path,
+            path,
+            timestamp: getLastServedMillis(),
+            type: 'js-update',
+          } as Update))
         }),
       })
     }
@@ -186,7 +192,10 @@ export function buildGlobalModeDevPlugin(
   }
 
   onInvalidate(() => {
-    invalidate(10, new Set([...entries, ...affectedModules]))
+    invalidate(10, new Set([
+      ...entries,
+      ...affectedModules,
+    ]))
   })
 
   return [
@@ -260,7 +269,9 @@ export function buildGlobalModeDevPlugin(
           // Vite 5 has no per-environment context and no environments API: there the
           // single environment stays on the path id unless Vitest is the one loading.
           const environment = this.environment
-          const nodeConsumer = environment ? isNodeEnvironment(environment) : hasTestConfig
+          const nodeConsumer = environment
+            ? isNodeEnvironment(environment)
+            : hasTestConfig
           const serveId = toServeId(entry, environment ? undefined : root, nodeConsumer ? root : undefined)
           entries.add(serveId)
           return serveId

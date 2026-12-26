@@ -34,7 +34,9 @@ export const variantCssLayer: Variant<Theme> = {
           matcher: rest,
           handle: (input, next) => next({
             ...input,
-            parent: `${input.parent ? `${input.parent} $$ ` : ''}@layer ${layer}`,
+            parent: `${input.parent
+              ? `${input.parent} $$ `
+              : ''}@layer ${layer}`,
           }),
         }
       }
@@ -110,7 +112,9 @@ export const variantVariables: Variant<Theme> = {
       handle(input, next) {
         const updates = useParent
           ? {
-              parent: `${input.parent ? `${input.parent} $$ ` : ''}${variant}`,
+              parent: `${input.parent
+                ? `${input.parent} $$ `
+                : ''}${variant}`,
             }
           : {
               // the selector may hold the `$$` scope placeholder, keep it out of the replacement patterns
@@ -150,7 +154,9 @@ export const variantTheme: Variant<Theme> = {
 
 export const variantStickyHover: Variant<Theme>[] = [
   variantMatcher('@hover', input => ({
-    parent: `${input.parent ? `${input.parent} $$ ` : ''}@media (hover: hover) and (pointer: fine)`,
+    parent: `${input.parent
+      ? `${input.parent} $$ `
+      : ''}@media (hover: hover) and (pointer: fine)`,
     selector: `${input.selector || ''}:hover`,
   })),
 ]
@@ -163,14 +169,20 @@ export const variantImplicitGroup: Variant<Theme> = {
     if (variant) {
       const [match, rest] = variant
       // `in-focus` means a focused ancestor, not a `<focus>` element; a bare `nth-*` has no index to fill in
-      const pseudo = PseudoClassesKeys.includes(match) && !match.startsWith('nth') ? PseudoClasses[match] : undefined
-      const group = h.bracket(match, ctx.theme) ?? (pseudo && !pseudo.startsWith('::') ? pseudo : match)
+      const pseudo = PseudoClassesKeys.includes(match) && !match.startsWith('nth')
+        ? PseudoClasses[match]
+        : undefined
+      const group = h.bracket(match, ctx.theme) ?? (pseudo && !pseudo.startsWith('::')
+        ? pseudo
+        : match)
       if (group) {
         return {
           matcher: rest,
           handle: (input, next) => next({
             ...input,
-            parent: `${input.parent ? `${input.parent} $$ ` : ''}${input.selector}`,
+            parent: `${input.parent
+              ? `${input.parent} $$ `
+              : ''}${input.selector}`,
             selector: `:where(*:is(${group})) &`,
           }),
         }

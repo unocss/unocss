@@ -60,12 +60,16 @@ export function registerHover(
       return null
 
     const isAttributify = ctx.uno.config.presets.some(i => i.name === '@unocss/preset-attributify')
-    const remToPxRatio = settings.remToPxPreview ? settings.remToPxRatio : -1
+    const remToPxRatio = settings.remToPxPreview
+      ? settings.remToPxRatio
+      : -1
 
     try {
       const md = await getPrettiedMarkdown(
         ctx.uno,
-        isAttributify ? [matched[2], `[${matched[2]}=""]`] : matched[2],
+        isAttributify
+          ? [matched[2], `[${matched[2]}=""]`]
+          : matched[2],
         remToPxRatio,
       )
 

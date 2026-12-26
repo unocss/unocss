@@ -37,6 +37,7 @@ export function clone(_) {}
 export function collapseVariantGroup(_, _) {}
 export async function createGenerator(_, _) {}
 export function createNanoEvents() {}
+export function defaultSortLayers(_) {}
 export function definePreset(_) {}
 export function entriesToCss(_) {}
 export function escapeRegExp(_) {}

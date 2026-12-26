@@ -37,7 +37,9 @@ onMounted(async () => {
       class: 'highlighted',
     })
     cm.dispatch({
-      effects: addMarks.of([strikeMark.range(start, end)]),
+      effects: addMarks.of([
+        strikeMark.range(start, end),
+      ]),
     })
   }
 

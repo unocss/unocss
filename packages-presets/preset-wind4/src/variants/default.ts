@@ -2,7 +2,7 @@ import type { Variant } from '@unocss/core'
 import type { PresetWind4Options } from '..'
 import type { Theme } from '../theme'
 import { variantAria, variantTaggedAriaAttributes } from './aria'
-import { variantBreakpoints } from './breakpoints'
+import { variantBreakpoints, variantMinBreakpoints } from './breakpoints'
 import { variantChildren } from './children'
 import { variantCombinators, variantSvgCombinators } from './combinators'
 import { variantContainerQuery } from './container'
@@ -51,6 +51,7 @@ export function variants(options: PresetWind4Options): Variant<Theme>[] {
     ...variantInvertedColors,
     ...variantPointers,
     variantContainerQuery,
+    variantMinBreakpoints(),
     variantBreakpoints(),
     ...variantCombinators,
     ...variantSvgCombinators,

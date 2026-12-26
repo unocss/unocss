@@ -14,9 +14,16 @@ Unlike Tailwind CSS which offers three fixed layers (`base`, `components`, `util
 
 ```ts
 rules: [
-  [/^m-(\d)$/, ([, d]) => ({ margin: `${d / 4}rem` }), { layer: 'utilities' }],
+  [
+    /^m-(\d)$/,
+    ([, d]) => ({ margin: `${d / 4}rem` }),
+    { layer: 'utilities' }
+  ],
   // when you omit the layer, it will be `default`
-  ['btn', { padding: '4px' }],
+  [
+    'btn',
+    { padding: '4px' }
+  ],
 ]
 ```
 

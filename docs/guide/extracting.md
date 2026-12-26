@@ -260,13 +260,19 @@ Each matcher can optionally be wrapped in a tuple containing a `message` that ex
 ```ts [uno.config.ts]
 blocklist: [
   // static message
-  [/^border$/, { message: 'use shorter "b"' }],
+  [
+    /^border$/,
+    { message: 'use shorter "b"' }
+  ],
 
   // dynamic message — receives the blocked selector
-  [/^border(?:-[btrlxy])?$/, {
+  [
+    /^border(?:-[btrlxy])?$/,
+    {
     // e.g. "border-y" → 'use shorter "b-y"'
-    message: v => `use shorter "${v.replace(/^border/, 'b')}"`
-  }],
+      message: v => `use shorter "${v.replace(/^border/, 'b')}"`
+    }
+  ],
 ]
 ```
 
@@ -315,25 +321,43 @@ When UnoCSS supports multiple syntaxes for the same CSS output, you can block th
 ```ts [uno.config.ts]
 blocklist: [
   // "border" → "b", "border-t" → "b-t"
-  [/^border(?:-[btrlxy])?$/, {
-    message: v => `use shorter "${v.replace(/^border/, 'b')}"`
-  }],
+  [
+    /^border(?:-[btrlxy])?$/,
+    {
+      message: v => `use shorter "${v.replace(/^border/, 'b')}"`
+    }
+  ],
 
   // "opacity-50" → "op-50"
   // "backdrop-opacity-50" → "backdrop-op-50"
-  [/^(?:backdrop-)?opacity-(.+)$/, {
-    message: v => `use shorter "${v.replace(/opacity-/, 'op-')}"`
-  }],
+  [
+    /^(?:backdrop-)?opacity-(.+)$/,
+    {
+      message: v => `use shorter "${v.replace(/opacity-/, 'op-')}"`
+    }
+  ],
 
   // "whitespace-nowrap" → "ws-nowrap"
-  [/^whitespace-.+$/, {
-    message: v => `use shorter "${v.replace(/^whitespace-/, 'ws-')}"`
-  }],
+  [
+    /^whitespace-.+$/,
+    {
+      message: v => `use shorter "${v.replace(/^whitespace-/, 'ws-')}"`
+    }
+  ],
 
   // simple static aliases work well for one-to-one replacements
-  [/^flex-grow$/, { message: 'use shorter "grow"' }],
-  [/^flex-shrink$/, { message: 'use shorter "shrink"' }],
-  [/^inline-block$/, { message: 'use shorter "i-block"' }], // you can point to your custom shortcuts as well
+  [
+    /^flex-grow$/,
+    { message: 'use shorter "grow"' }
+  ],
+  [
+    /^flex-shrink$/,
+    { message: 'use shorter "shrink"' }
+  ],
+  [
+    /^inline-block$/,
+    { message: 'use shorter "i-block"' }
+  ], // you can point to your custom shortcuts as well
 ]
 ```
 
@@ -350,14 +374,20 @@ const keys = (obj: Record<string, any>) => Object.keys(obj).join('|')
 
 blocklist: [
   // Only allow font families defined in the design system
-  [new RegExp(`^font-(?!(?:${keys(theme.fontFamily)}|\\$)$).+$`), {
-    message: `use design system font families: ${Object.keys(theme.fontFamily).join(', ')}`
-  }],
+  [
+    new RegExp(`^font-(?!(?:${keys(theme.fontFamily)}|\\$)$).+$`),
+    {
+      message: `use design system font families: ${Object.keys(theme.fontFamily).join(', ')}`
+    }
+  ],
 
   // Only allow shadow values from the design system
-  [new RegExp(`^shadow-(?!(?:${keys(theme.boxShadow)}|\\$)).+$`), {
-    message: `only design system shadow values are allowed.`
-  }],
+  [
+    new RegExp(`^shadow-(?!(?:${keys(theme.boxShadow)}|\\$)).+$`),
+    {
+      message: `only design system shadow values are allowed.`
+    }
+  ],
 ]
 ```
 
@@ -374,16 +404,21 @@ blocklist: [
   // "mt-16px" → "mt-4"
   // "p-[8px]" → "p-2"
   // "w-2rem" → "w-8"
-  [/^.+-\[?[\d.]+(?:px|rem)\]?$/, {
-    message: (s) => {
+  [
+    /^.+-\[?[\d.]+(?:px|rem)\]?$/,
+    {
+      message: (s) => {
       // since message() only receives the matched selector string, not the regex
       // we have to match it again to extract capture groups from the blocklist matcher
-      const m = s.match(/\[?(?<v>[\d.]+)(?<u>px|rem)\]?$/)!
-      const { v, u } = m.groups!
-      const scale = u === 'rem' ? +v * 4 : +v / 4
-      return `use spacing scale value: ${s.slice(0, -m[0].length)}${scale}`
+        const m = s.match(/\[?(?<v>[\d.]+)(?<u>px|rem)\]?$/)!
+        const { v, u } = m.groups!
+        const scale = u === 'rem'
+          ? +v * 4
+          : +v / 4
+        return `use spacing scale value: ${s.slice(0, -m[0].length)}${scale}`
+      }
     }
-  }],
+  ],
 ]
 ```
 
@@ -394,17 +429,23 @@ UnoCSS arbitrary value brackets `[...]` are often unnecessary when the value is 
 ```ts [uno.config.ts]
 blocklist: [
   // "w-[50%]" → "w-50%"
-  [/^(w|h|min-[wh]|max-[wh]|top|right|bottom|left)-\[\d+%\]$/, {
-    message: (v) => {
-      const value = v.match(/\[(\d+%)\]/)?.[1] || ''
-      return `use shorter ${v.replace(/-\[\d+%\]/, `-${value}`)}`
+  [
+    /^(w|h|min-[wh]|max-[wh]|top|right|bottom|left)-\[\d+%\]$/,
+    {
+      message: (v) => {
+        const value = v.match(/\[(\d+%)\]/)?.[1] || ''
+        return `use shorter ${v.replace(/-\[\d+%\]/, `-${value}`)}`
+      }
     }
-  }],
+  ],
 
   // "outline-[#ff0000]" → "outline-#ff0000"
-  [/^[a-z-]+-\[#[0-9a-fA-F]{3,6}\]$/, {
-    message: v => `use shorter ${v.replace(/\[#/, '#').replace(/\]/, '')}`
-  }],
+  [
+    /^[a-z-]+-\[#[0-9a-fA-F]{3,6}\]$/,
+    {
+      message: v => `use shorter ${v.replace(/\[#/, '#').replace(/\]/, '')}`
+    }
+  ],
 ]
 ```
 
@@ -416,26 +457,35 @@ Block patterns that violate project-specific architectural decisions:
 blocklist: [
   // Prevent redundant breakpoint — if "sm" equals 0, it's always active
   // in mobile-first responsive design and should not be specified
-  [/^sm:/, {
-    message: v => `sm: breakpoint is redundant, use "${v.replace(/^sm:/, '')}"`
-  }],
+  [
+    /^sm:/,
+    {
+      message: v => `sm: breakpoint is redundant, use "${v.replace(/^sm:/, '')}"`
+    }
+  ],
 
   // Force separate utility classes instead of slash opacity notation.
   // Separate utilities have a higher chance of reuse than slashed combinations,
   // which helps reduce the resulting CSS bundle size
   // "bg-red-500/50" → "bg-red-500 bg-op-50"
-  [/^(c|bg)-.+\/\d+$/, {
-    message: 'use separate opacity class instead of slash notation (e.g., "bg-red bg-op-50").'
-  }],
+  [
+    /^(c|bg)-.+\/\d+$/,
+    {
+      message: 'use separate opacity class instead of slash notation (e.g., "bg-red bg-op-50").'
+    }
+  ],
 
   // Decompose shorthands into reusable individual properties.
   // Same principle — separate utilities reduce CSS bundle size
   // "size-4" → "w-4 h-4"
-  [/^size-(.+)$/, {
-    message: (v) => {
-      const size = v.match(/^size-(.+)$/)?.[1]
-      return `use "w-${size} h-${size}" for independent control`
+  [
+    /^size-(.+)$/,
+    {
+      message: (v) => {
+        const size = v.match(/^size-(.+)$/)?.[1]
+        return `use "w-${size} h-${size}" for independent control`
+      }
     }
-  }],
+  ],
 ]
 ```

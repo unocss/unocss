@@ -11,11 +11,25 @@ export const easing = {
 export const transitionProperty = {
   none: 'none',
   all: 'all',
-  colors: ['color', 'background-color', 'border-color', 'text-decoration-color', 'fill', 'stroke'].join(','),
+  colors: [
+    'color',
+    'background-color',
+    'border-color',
+    'text-decoration-color',
+    'fill',
+    'stroke',
+  ].join(','),
   opacity: 'opacity',
   shadow: 'box-shadow',
   transform: 'transform',
   get DEFAULT() {
-    return [this.colors, 'opacity', 'box-shadow', 'transform', 'filter', 'backdrop-filter'].join(',')
+    return [
+      this.colors,
+      'opacity',
+      'box-shadow',
+      'transform',
+      'filter',
+      'backdrop-filter',
+    ].join(',')
   },
 } satisfies Theme['transitionProperty']

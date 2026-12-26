@@ -15,9 +15,12 @@ describe('emojis', async () => {
       presetAttributify({ strict: true }),
     ],
     rules: [
-      ['🦉', {
-        color: 'red',
-      }],
+      [
+        '🦉',
+        {
+          color: 'red',
+        },
+      ],
     ],
   })
 

@@ -130,7 +130,10 @@ describe('cli', () => {
     ],
   })
       `.trim(),
-    }, { args: ['--rewrite'], transformFile: 'views/index.html' })
+    }, {
+      args: ['--rewrite'],
+      transformFile: 'views/index.html',
+    })
 
     expect(output).toContain('.bg-red')
     expect(output).toContain('.bg-blue')
@@ -221,7 +224,10 @@ describe('cli', () => {
             })
           `.trim(),
       },
-      { transformFile: 'views/index.css', args: ['--rewrite'] },
+      {
+        transformFile: 'views/index.css',
+        args: ['--rewrite'],
+      },
     )
 
     expect(output).toMatchSnapshot()
@@ -286,7 +292,9 @@ describe.skipIf(process.version.startsWith('v20'))('cli watch mode', () => {
   it('uno.css exclude initialized class after changing file', async () => {
     const { output, testDir } = await runCli({
       'views/index.html': '<div class="bg-blue"></div>',
-    }, { args: ['-w'] })
+    }, {
+      args: ['-w'],
+    })
 
     expect(output).toContain('.bg-blue')
 
@@ -311,7 +319,9 @@ describe.skipIf(process.version.startsWith('v20'))('cli watch mode', () => {
   it('picks up files added after startup', async () => {
     const { output, testDir } = await runCli({
       'views/index.html': '<div class="bg-blue"></div>',
-    }, { args: ['-w'] })
+    }, {
+      args: ['-w'],
+    })
 
     expect(output).toContain('.bg-blue')
 
@@ -342,7 +352,9 @@ describe.skipIf(process.version.startsWith('v20'))('cli watch mode', () => {
       }
     }
   })`.trim(),
-    }, { args: ['-w'] })
+    }, {
+      args: ['-w'],
+    })
 
     expect(output).toContain('red')
 

@@ -15,6 +15,8 @@ export async function formatCSS() {
 export const isCSSPrettify = ref(false)
 export const selectedLayers = ref<string[]>(['ALL'])
 export const cssFormatted = useCSSPrettify(
-  computed(() => selectedLayers.value.includes('ALL') ? output.value?.css : output.value?.getLayers(selectedLayers.value)),
+  computed(() => selectedLayers.value.includes('ALL')
+    ? output.value?.css
+    : output.value?.getLayers(selectedLayers.value)),
   isCSSPrettify,
 )

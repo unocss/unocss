@@ -10,8 +10,12 @@ export function variantColorsMediaOrClass(options: PresetWind4Options = {}): Var
       : options.dark
 
     return [
-      variantMatcher('dark', (input, ctx) => ({ prefix: variantPrefix(input, `${dark} $$ `, ctx) })),
-      variantMatcher('light', (input, ctx) => ({ prefix: variantPrefix(input, `${light} $$ `, ctx) })),
+      variantMatcher('dark', (input, ctx) => ({
+        prefix: variantPrefix(input, `${dark} $$ `, ctx),
+      })),
+      variantMatcher('light', (input, ctx) => ({
+        prefix: variantPrefix(input, `${light} $$ `, ctx),
+      })),
     ] as Variant<Theme>[]
   }
 
@@ -22,8 +26,12 @@ export function variantColorsMediaOrClass(options: PresetWind4Options = {}): Var
 }
 
 export const variantColorsScheme: Variant<Theme>[] = [
-  variantMatcher('.dark', (input, ctx) => ({ prefix: variantPrefix(input, '.dark $$ ', ctx) })),
-  variantMatcher('.light', (input, ctx) => ({ prefix: variantPrefix(input, '.light $$ ', ctx) })),
+  variantMatcher('.dark', (input, ctx) => ({
+    prefix: variantPrefix(input, '.dark $$ ', ctx),
+  })),
+  variantMatcher('.light', (input, ctx) => ({
+    prefix: variantPrefix(input, '.light $$ ', ctx),
+  })),
   variantParentMatcher('@dark', '@media (prefers-color-scheme: dark)'),
   variantParentMatcher('@light', '@media (prefers-color-scheme: light)'),
   variantParentMatcher('not-dark', '@media not (prefers-color-scheme: dark)'),

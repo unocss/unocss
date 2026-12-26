@@ -16,9 +16,7 @@ concurrency:
 jobs:
   comment:
     if: >-
-      github.event.workflow_run.event == 'pull_request'
-      && contains(fromJSON('["success", "failure", "timed_out"]'), github.event.workflow_run.conclusion)
-      && github.event.workflow_run.path == '.github/workflows/benchmark.yml'
+      github.event.workflow_run.event == 'pull_request' && contains(fromJSON('["success", "failure", "timed_out"]'), github.event.workflow_run.conclusion) && github.event.workflow_run.path == '.github/workflows/benchmark.yml'
     environment: benchmark-comment
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -40,7 +38,7 @@ jobs:
 
       - name: Create unocss-bot token
         id: app-token
-        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
         with:
           app-id: ${{ vars.UNOCSS_BOT_APP_ID }}
           private-key: ${{ secrets.UNOCSS_BOT_APP_PRIVATE_KEY }}

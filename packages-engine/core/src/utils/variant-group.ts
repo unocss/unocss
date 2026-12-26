@@ -14,8 +14,12 @@ export function splitVariantGroupBody(body: string) {
   let quote = ''
   let escaped = false
   const push = (end: number) => {
-    if (start >= 0)
-      items.push({ index: start, value: body.slice(start, end) })
+    if (start >= 0) {
+      items.push({
+        index: start,
+        value: body.slice(start, end),
+      })
+    }
     start = -1
   }
   for (let i = 0; i < body.length; i++) {
@@ -154,15 +158,19 @@ export function parseVariantGroup(str: string | MagicString, separators = ['-', 
             groupsByOffset.delete(itemOffset)
           }
           else {
-            innerItems = [{
-              offset: itemOffset,
-              length: itemMatch.value.length,
-              className: restoreShorthands(itemMatch.value, itemOffset),
-            }]
+            innerItems = [
+              {
+                offset: itemOffset,
+                length: itemMatch.value.length,
+                className: restoreShorthands(itemMatch.value, itemOffset),
+              },
+            ]
           }
           for (const item of innerItems) {
             item.className = item.className === '~'
-              ? (sep === ':' ? `${pre}${sep}~` : pre)
+              ? (sep === ':'
+                  ? `${pre}${sep}~`
+                  : pre)
               : item.className.replace(/^(!?)(.*)/, `$1${pre}${sep}$2`)
             group.items.push(item)
           }

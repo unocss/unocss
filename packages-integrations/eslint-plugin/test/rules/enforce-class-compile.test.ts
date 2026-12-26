@@ -48,7 +48,9 @@ run({
           <div class=":some: mr-1"></div>
         </template>
       `,
-      options: [{ prefix: ':some:' }],
+      options: [
+        { prefix: ':some:' },
+      ],
     },
     {
       code: html`
@@ -56,7 +58,9 @@ run({
           <div :class="':some: mr-1'"></div>
         </template>
       `,
-      options: [{ prefix: ':some:' }],
+      options: [
+        { prefix: ':some:' },
+      ],
     },
     {
       code: html`
@@ -64,7 +68,9 @@ run({
           <div :class="condition ? ':some: mr-1' : ':some: ml-1'"></div>
         </template>
       `,
-      options: [{ prefix: ':some:' }],
+      options: [
+        { prefix: ':some:' },
+      ],
     },
     {
       code: html`
@@ -72,7 +78,9 @@ run({
           <div :class="{':some: mr-1': condition}"></div>
         </template>
       `,
-      options: [{ prefix: ':some:' }],
+      options: [
+        { prefix: ':some:' },
+      ],
     },
     {
       code: html`
@@ -80,7 +88,9 @@ run({
           <div :class="\`:some: mr-1\`"></div>
         </template>
       `,
-      options: [{ prefix: ':some:' }],
+      options: [
+        { prefix: ':some:' },
+      ],
     },
   ],
   invalid: [
@@ -225,7 +235,9 @@ run({
           <div :class="\`mr-1\`"></div>
         </template>
       `,
-      options: [{ prefix: ':some:' }],
+      options: [
+        { prefix: ':some:' },
+      ],
       errors: [
         {
           messageId: 'missing',
@@ -245,7 +257,9 @@ run({
           <div class="mr-1"></div>
         </template>
       `,
-      options: [{ enableFix: false }],
+      options: [
+        { enableFix: false },
+      ],
       errors: [
         {
           messageId: 'missing',

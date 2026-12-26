@@ -48,7 +48,12 @@ export class LRUCache<V> implements AutocompleteCache<V> {
       return
     }
 
-    const node: CacheEntry<V> = { key, value, prev: this.tail, next: undefined }
+    const node: CacheEntry<V> = {
+      key,
+      value,
+      prev: this.tail,
+      next: undefined,
+    }
     if (this.tail !== undefined)
       this.tail.next = node
     else

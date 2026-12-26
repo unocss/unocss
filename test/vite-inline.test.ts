@@ -37,7 +37,12 @@ async function buildInline(imports: string[], uno: VitePluginConfig = {}, css?: 
       UnoCSS({
         configFile: false,
         presets: [],
-        rules: [['test-rule', { color: 'red' }]],
+        rules: [
+          [
+            'test-rule',
+            { color: 'red' },
+          ],
+        ],
         safelist: ['test-rule'],
         ...uno,
       }),
@@ -89,25 +94,38 @@ describe('vite inline CSS', () => {
     { normal: true, placeholderOnly: false },
     { normal: false, placeholderOnly: true },
   ])('applies CSS minification and browser targets (normal: $normal, placeholder only: $placeholderOnly)', async ({ normal, placeholderOnly }) => {
-    const result = await buildInline(normal ? [normalImport, inlineImport] : [inlineImport], {
-      rules: [['test-rule', { 'user-select': 'none' }]],
-      preflights: [{ getCSS: () => '.preflight { color: rgb(255, 0, 0); }' }],
+    const result = await buildInline(normal
+      ? [normalImport, inlineImport]
+      : [inlineImport], {
+      rules: [
+        [
+          'test-rule',
+          { 'user-select': 'none' },
+        ],
+      ],
+      preflights: [
+        {
+          getCSS: () => '.preflight { color: rgb(255, 0, 0); }',
+        },
+      ],
     }, undefined, entry, {
       build: { cssMinify: true, cssTarget: 'safari12' },
       plugins: placeholderOnly
-        ? [{
-            name: 'test:placeholder-only',
-            renderChunk: {
-              order: 'pre',
-              handler(code, chunk) {
-                expect(code).toContain('#--unocss--')
-                const ids = Object.keys(chunk.modules).filter(id => id.includes('__uno'))
-                expect(ids.length).toBeGreaterThan(0)
-                for (const id of ids)
-                  delete chunk.modules[id]
+        ? [
+            {
+              name: 'test:placeholder-only',
+              renderChunk: {
+                order: 'pre',
+                handler(code, chunk) {
+                  expect(code).toContain('#--unocss--')
+                  const ids = Object.keys(chunk.modules).filter(id => id.includes('__uno'))
+                  expect(ids.length).toBeGreaterThan(0)
+                  for (const id of ids)
+                    delete chunk.modules[id]
+                },
               },
             },
-          }]
+          ]
         : [],
     })
 
@@ -123,7 +141,11 @@ describe('vite inline CSS', () => {
 
   it('supports importer paths containing apostrophes', async () => {
     const result = await buildInline([inlineImport], {}, {
-      postcss: { plugins: [{ postcssPlugin: 'test:parse' }] },
+      postcss: {
+        plugins: [
+          { postcssPlugin: 'test:parse' },
+        ],
+      },
     }, resolve(root, 'it\'s/inline-entry.js'))
 
     expect(declarations(result.inline, '.test-rule', 'color')).toEqual(['red'])
@@ -133,7 +155,11 @@ describe('vite inline CSS', () => {
     const preflight = '.preflight {\r\n  --double: "double";\r  --single: \'single\';\n  --slash: "\\\\path";\n  --unicode: "\u2028\u2029";\n}'
     const result = await buildInline([inlineImport], {
       postcss: false,
-      preflights: [{ getCSS: () => preflight }],
+      preflights: [
+        {
+          getCSS: () => preflight,
+        },
+      ],
     })
 
     expect(result.inline).toContain(preflight)
@@ -142,8 +168,14 @@ describe('vite inline CSS', () => {
   })
 
   it.each([
-    { order: 'normal first', imports: [normalImport, inlineImport] },
-    { order: 'inline first', imports: [inlineImport, normalImport] },
+    {
+      order: 'normal first',
+      imports: [normalImport, inlineImport],
+    },
+    {
+      order: 'inline first',
+      imports: [inlineImport, normalImport],
+    },
   ])('preserves the inline export and normal CSS asset with $order', async ({ imports }) => {
     const result = await buildInline(imports)
 
@@ -158,17 +190,23 @@ describe('vite inline CSS', () => {
     { normal: false, cssMinify: true },
     { normal: true, cssMinify: true },
   ])('runs inline CSS through PostCSS (normal import: $normal, minify: $cssMinify)', async ({ normal, cssMinify }) => {
-    const result = await buildInline(normal ? [inlineImport, normalImport] : [inlineImport], {}, {
+    const result = await buildInline(normal
+      ? [inlineImport, normalImport]
+      : [inlineImport], {}, {
       postcss: {
-        plugins: [{
-          postcssPlugin: 'test:red-to-green',
-          Declaration(decl) {
-            if (decl.prop === 'color' && decl.value === 'red')
-              decl.value = 'green'
+        plugins: [
+          {
+            postcssPlugin: 'test:red-to-green',
+            Declaration(decl) {
+              if (decl.prop === 'color' && decl.value === 'red')
+                decl.value = 'green'
+            },
           },
-        }],
+        ],
       },
-    }, entry, { build: { cssMinify } })
+    }, entry, {
+      build: { cssMinify },
+    })
 
     expect(declarations(result.inline, '.test-rule', 'color')).toEqual(['green'])
     expect(result.stylesheets).toHaveLength(normal ? 1 : 0)
@@ -182,16 +220,27 @@ describe('vite inline CSS', () => {
     { normal: false, cssMinify: true },
     { normal: true, cssMinify: true },
   ])('resolves and emits inline CSS assets (normal import: $normal, minify: $cssMinify)', async ({ normal, cssMinify }) => {
-    const result = await buildInline(normal ? [inlineImport, normalImport] : [inlineImport], {
-      rules: [['test-image', { 'background-image': 'url(./uno.svg)' }]],
+    const result = await buildInline(normal
+      ? [inlineImport, normalImport]
+      : [inlineImport], {
+      rules: [
+        [
+          'test-image',
+          { 'background-image': 'url(./uno.svg)' },
+        ],
+      ],
       safelist: ['test-image'],
-    }, undefined, entry, { build: { cssMinify } })
+    }, undefined, entry, {
+      build: { cssMinify },
+    })
 
     const images = result.assets.filter(asset => asset.fileName.endsWith('.svg'))
     expect(images).toHaveLength(1)
     expect(Buffer.from(images[0].source)).toEqual(await readFile(resolve(root, 'uno.svg')))
     const expectedUrl = `/inline-test/${images[0].fileName}`
-    const styles = normal ? [result.inline, result.css] : [result.inline]
+    const styles = normal
+      ? [result.inline, result.css]
+      : [result.inline]
     for (const css of styles) {
       const values = declarations(css, '.test-image', 'background-image')
       expect(values).toHaveLength(1)
@@ -207,8 +256,15 @@ describe('vite inline CSS', () => {
       'import css from "virtual:uno:custom.css?inline"',
     ], {
       rules: [
-        ['test-rule', { color: 'red' }],
-        ['custom-rule', { color: 'blue' }, { layer: 'custom' }],
+        [
+          'test-rule',
+          { color: 'red' },
+        ],
+        [
+          'custom-rule',
+          { color: 'blue' },
+          { layer: 'custom' },
+        ],
       ],
       safelist: ['test-rule', 'custom-rule'],
     })

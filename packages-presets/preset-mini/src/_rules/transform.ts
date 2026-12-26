@@ -73,59 +73,160 @@ export const transforms: Rule[] = [
   [
     /^(?:transform-)?origin-(.+)$/,
     ([, s]) => ({ 'transform-origin': positionMap[s] ?? h.bracket.cssvar(s) }),
-    { autocomplete: [`transform-origin-(${Object.keys(positionMap).join('|')})`, `origin-(${Object.keys(positionMap).join('|')})`] },
+    {
+      autocomplete: [`transform-origin-(${Object.keys(positionMap).join('|')})`, `origin-(${Object.keys(positionMap).join('|')})`],
+    },
   ],
 
   // perspectives
-  [/^(transform-)?perspect(?:ive)?-(.+)$/, ([, t, s]) => {
-    const v = h.bracket.cssvar.px.numberWithUnit(s)
-    if (v != null) {
-      if (t) {
+  [
+    /^(transform-)?perspect(?:ive)?-(.+)$/,
+    ([, t, s]) => {
+      const v = h.bracket.cssvar.px.numberWithUnit(s)
+      if (v != null) {
+        if (t) {
+          return {
+            '--un-perspective': `perspective(${v})`,
+            'transform': `var(--un-perspective) ${transform}`,
+          }
+        }
+
         return {
-          '--un-perspective': `perspective(${v})`,
-          'transform': `var(--un-perspective) ${transform}`,
+          '-webkit-perspective': v,
+          'perspective': v,
         }
       }
-
-      return {
-        '-webkit-perspective': v,
-        'perspective': v,
-      }
-    }
-  }],
+    },
+  ],
 
   // skip 1 & 2 letters shortcut
-  [/^perspect(?:ive)?-origin-(.+)$/, ([, s]) => {
-    const v = h.bracket.cssvar(s) ?? (s.length >= 3 ? positionMap[s] : undefined)
-    if (v != null) {
-      return {
-        '-webkit-perspective-origin': v,
-        'perspective-origin': v,
+  [
+    /^perspect(?:ive)?-origin-(.+)$/,
+    ([, s]) => {
+      const v = h.bracket.cssvar(s) ?? (s.length >= 3
+        ? positionMap[s]
+        : undefined)
+      if (v != null) {
+        return {
+          '-webkit-perspective-origin': v,
+          'perspective-origin': v,
+        }
       }
-    }
-  }],
+    },
+  ],
 
   // modifiers
-  [/^(?:transform-)?translate-()(.+)$/, handleTranslate, { custom: { preflightKeys } }],
-  [/^(?:transform-)?translate-([xyz])-(.+)$/, handleTranslate, { custom: { preflightKeys } }],
-  [/^(?:transform-)?rotate-()(.+)$/, handleRotate, { custom: { preflightKeys } }],
-  [/^(?:transform-)?rotate-([xyz])-(.+)$/, handleRotate, { custom: { preflightKeys } }],
-  [/^(?:transform-)?skew-()(.+)$/, handleSkew, { custom: { preflightKeys } }],
-  [/^(?:transform-)?skew-([xy])-(.+)$/, handleSkew, { custom: { preflightKeys }, autocomplete: ['transform-skew-(x|y)-<percent>', 'skew-(x|y)-<percent>'] }],
-  [/^(?:transform-)?scale-()(.+)$/, handleScale, { custom: { preflightKeys } }],
-  [/^(?:transform-)?scale-([xyz])-(.+)$/, handleScale, { custom: { preflightKeys }, autocomplete: [`transform-(${transformValues.join('|')})-<percent>`, `transform-(${transformValues.join('|')})-(x|y|z)-<percent>`, `(${transformValues.join('|')})-<percent>`, `(${transformValues.join('|')})-(x|y|z)-<percent>`] }],
+  [
+    /^(?:transform-)?translate-()(.+)$/,
+    handleTranslate,
+    {
+      custom: { preflightKeys },
+    },
+  ],
+  [
+    /^(?:transform-)?translate-([xyz])-(.+)$/,
+    handleTranslate,
+    {
+      custom: { preflightKeys },
+    },
+  ],
+  [
+    /^(?:transform-)?rotate-()(.+)$/,
+    handleRotate,
+    {
+      custom: { preflightKeys },
+    },
+  ],
+  [
+    /^(?:transform-)?rotate-([xyz])-(.+)$/,
+    handleRotate,
+    {
+      custom: { preflightKeys },
+    },
+  ],
+  [
+    /^(?:transform-)?skew-()(.+)$/,
+    handleSkew,
+    {
+      custom: { preflightKeys },
+    },
+  ],
+  [
+    /^(?:transform-)?skew-([xy])-(.+)$/,
+    handleSkew,
+    {
+      custom: { preflightKeys },
+      autocomplete: ['transform-skew-(x|y)-<percent>', 'skew-(x|y)-<percent>'],
+    },
+  ],
+  [
+    /^(?:transform-)?scale-()(.+)$/,
+    handleScale,
+    {
+      custom: { preflightKeys },
+    },
+  ],
+  [
+    /^(?:transform-)?scale-([xyz])-(.+)$/,
+    handleScale,
+    {
+      custom: { preflightKeys },
+      autocomplete: [
+        `transform-(${transformValues.join('|')})-<percent>`,
+        `transform-(${transformValues.join('|')})-(x|y|z)-<percent>`,
+        `(${transformValues.join('|')})-<percent>`,
+        `(${transformValues.join('|')})-(x|y|z)-<percent>`,
+      ],
+    },
+  ],
 
   // style
-  [/^(?:transform-)?preserve-3d$/, () => ({ 'transform-style': 'preserve-3d' })],
-  [/^(?:transform-)?preserve-flat$/, () => ({ 'transform-style': 'flat' })],
+  [
+    /^(?:transform-)?preserve-3d$/,
+    () => ({ 'transform-style': 'preserve-3d' }),
+  ],
+  [
+    /^(?:transform-)?preserve-flat$/,
+    () => ({ 'transform-style': 'flat' }),
+  ],
 
   // base
-  ['transform', { transform }, { custom: { preflightKeys } }],
-  ['transform-cpu', { transform: transformCpu }, {
-    custom: { preflightKeys: ['--un-translate-x', '--un-translate-y', '--un-rotate', '--un-rotate-z', '--un-skew-x', '--un-skew-y', '--un-scale-x', '--un-scale-y'] },
-  }],
-  ['transform-gpu', { transform: transformGpu }, { custom: { preflightKeys } }],
-  ['transform-none', { transform: 'none' }],
+  [
+    'transform',
+    { transform },
+    {
+      custom: { preflightKeys },
+    },
+  ],
+  [
+    'transform-cpu',
+    { transform: transformCpu },
+    {
+      custom: {
+        preflightKeys: [
+          '--un-translate-x',
+          '--un-translate-y',
+          '--un-rotate',
+          '--un-rotate-z',
+          '--un-skew-x',
+          '--un-skew-y',
+          '--un-scale-x',
+          '--un-scale-y',
+        ],
+      },
+    },
+  ],
+  [
+    'transform-gpu',
+    { transform: transformGpu },
+    {
+      custom: { preflightKeys },
+    },
+  ],
+  [
+    'transform-none',
+    { transform: 'none' },
+  ],
   ...makeGlobalStaticRules('transform'),
 ]
 
