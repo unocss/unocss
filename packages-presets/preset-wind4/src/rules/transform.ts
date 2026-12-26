@@ -294,9 +294,9 @@ function handleSkew([, d, b]: string[], { theme }: RuleContext<Theme>): CSSValue
 }
 
 function transformXYZ(d: string, v: string, name: string): [string, string][] {
-  const values = getStringComponents(v, ',', xyzArray.length) ?? [v]
+  const values = getStringComponents(v, ',', Infinity) ?? [v]
   if (d || values.length === 1)
     return xyzMap[d].map((i): [string, string] => [`--un-${name}${i}`, v])
 
-  return values.map((v, i) => [`--un-${name}-${xyzArray[i]}`, v])
+  return values.slice(0, xyzArray.length).map((v, i) => [`--un-${name}-${xyzArray[i]}`, v])
 }
