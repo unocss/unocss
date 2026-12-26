@@ -15,6 +15,7 @@ export async function attributifyJsxOxcResolver(params: AttributifyResolverParam
 
   const attributify = uno.config.presets.find(i => i.name === '@unocss/preset-attributify')
   const attributifyPrefix = attributify?.options?.prefix ?? 'un-'
+  const prefixedOnly = attributify?.options?.prefixedOnly ?? false
 
   walk(ast.program, {
     enter(node) {
@@ -26,7 +27,7 @@ export async function attributifyJsxOxcResolver(params: AttributifyResolverParam
           ? `${node.name.namespace.name}:${node.name.name.name}`
           : node.name.name
 
-        if (isBlocked(attr))
+        if (isBlocked(attr) || (prefixedOnly && !attr.startsWith(attributifyPrefix)))
           return
 
         const updatedAttr = attr.startsWith(attributifyPrefix)
