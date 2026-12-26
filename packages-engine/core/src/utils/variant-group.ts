@@ -2,6 +2,7 @@ import type MagicString from 'magic-string'
 import type { HighlightAnnotation } from '../types'
 import { notNull } from '../utils'
 import { escapeRegExp } from './escape'
+import { findTernaryColons } from './ternary'
 
 const regexCache: Record<string, RegExp> = {}
 // A Tailwind v4 CSS variable shorthand after a utility (`bg-(--x)`) or a modifier (`/(--x)`).
@@ -110,6 +111,9 @@ export function parseVariantGroup(str: string | MagicString, separators = ['-', 
   const prefixes = new Set<string>()
   const groupsByOffset = new Map<number, VariantGroup>()
   const source = content
+  const ternaryColons = separators.includes(':') && source.includes('?')
+    ? findTernaryColons(source)
+    : undefined
   // Ranges of `(--var)` shorthands masked before group matching, as [start, end).
   const shorthandRanges: [number, number][] = []
 
@@ -140,6 +144,9 @@ export function parseVariantGroup(str: string | MagicString, separators = ['-', 
       regexClassGroup,
       (from, pre: string, sep: string, body: string, groupOffset: number) => {
         if (!separators.includes(sep))
+          return from
+
+        if (sep === ':' && ternaryColons?.has(groupOffset + pre.length))
           return from
 
         hasChanged = true
