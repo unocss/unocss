@@ -5,11 +5,8 @@ import { resolveBreakpoints } from '@unocss/rule-utils'
 
 export const containerParent: Rule<Theme>[] = [
   [
-    /^@container(?:\/(\w+(?:-\w+)*?))?(?:-(normal|inline-size|size))?$/,
+    /^@container(?:\/(\w+(?:-\w+)*?))?(?:-(normal))?$/,
     ([, l, v]) => {
-      if (v && v !== 'normal')
-        return
-
       return {
         'container-type': v ?? 'inline-size',
         'container-name': l,
