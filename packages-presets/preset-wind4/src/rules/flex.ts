@@ -1,6 +1,6 @@
 import type { Rule } from '@unocss/core'
 import type { Theme } from '../theme'
-import { generateThemeVariable, h, numberResolver, trackTheme } from '../utils'
+import { detectThemeValue, generateThemeVariable, h, numberResolver, trackTheme } from '../utils'
 
 export const flex: Rule<Theme>[] = [
   // display
@@ -74,6 +74,14 @@ export const flex: Rule<Theme>[] = [
       if (v != null) {
         trackTheme(theme, `spacing`)
         return { 'flex-basis': `calc(var(--spacing) * ${v})` }
+      }
+      const spacing = theme.spacing?.[d]
+      if (d !== 'DEFAULT' && typeof spacing === 'string') {
+        trackTheme(theme, 'spacing', d)
+        detectThemeValue(spacing, theme)
+        return {
+          'flex-basis': generateThemeVariable('spacing', d),
+        }
       }
       return {
         'flex-basis': h.bracket.cssvar.auto.fraction.rem(d, theme),

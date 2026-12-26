@@ -173,6 +173,91 @@ describe('preset-wind4', () => {
     expect(css).toContain(`.${escapeSelector(utility)}{${declaration};}`)
   })
 
+  it.each([
+    ['basis-sidebar', '--spacing-sidebar', '18rem'],
+    ['flex-basis-sidebar', '--spacing-sidebar', '18rem'],
+    ['basis-8xl', '--spacing-8xl', '6rem'],
+    ['basis-7xl', '--container-7xl', '80rem'],
+    ['basis-1/2', '--spacing-1\\/2', '50%'],
+    ['basis-card.sm', '--spacing-card\\.sm', '10rem'],
+    ['basis-card:sm', '--spacing-card\\:sm', '12rem'],
+  ])('resolves the theme variable for %s', async (utility, variable, value) => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+      theme: {
+        spacing: {
+          'sidebar': '18rem',
+          '1/2': '50%',
+          'card.sm': '10rem',
+          'card:sm': '12rem',
+        },
+      },
+    })
+    const { getLayer } = await uno.generate(utility)
+
+    expect(getLayer('default')).toContain(`.${escapeSelector(utility)}{flex-basis:var(${variable});}`)
+    expect(getLayer('theme')).toContain(`${variable}: ${value};`)
+  })
+
+  it.each([
+    ['var(--spacing-8xl)', '--spacing-8xl: 6rem;'],
+    ['var(--spacing)', '--spacing: 0.25rem;'],
+    ['var(--spacing-card\\.sm)', '--spacing-card\\.sm: 10rem;'],
+    ['var(--spacing-间距)', '--spacing-间距: 10rem;'],
+    ['calc(var(--spacing) * 72)', '--spacing: 0.25rem;'],
+    ['var(--app-sidebar, var(--spacing-8xl))', '--spacing-8xl: 6rem;'],
+    ['calc(var(--spacing-8xl) + var(--spacing-9xl))', '--spacing-8xl: 6rem;', '--spacing-9xl: 8rem;'],
+  ])('tracks flex-basis dependencies in %s', async (sidebar, ...dependencies) => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+      theme: {
+        spacing: { sidebar, 'card.sm': '10rem', '间距': '10rem' },
+      },
+    })
+    const { getLayer } = await uno.generate('basis-sidebar')
+
+    const theme = getLayer('theme')
+    expect(theme).toContain(`--spacing-sidebar: ${sidebar};`)
+    for (const dependency of dependencies)
+      expect(theme).toContain(dependency)
+  })
+
+  it('tracks a theme color in a custom property fallback', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+      theme: {
+        colors: { brand: 'var( --brand, var(--colors-red-500))' },
+      },
+    })
+    const { getLayer } = await uno.generate('text-brand')
+
+    expect(getLayer('theme')).toContain('--colors-red-500:')
+  })
+
+  it('emits named spacing in full theme mode', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4({
+          preflights: { theme: true },
+        }),
+      ],
+      theme: {
+        spacing: { sidebar: '18rem' },
+      },
+    })
+    const { getLayer } = await uno.generate('basis-8xl')
+
+    expect(getLayer('theme')).toContain('--spacing-8xl: 6rem;')
+    expect(getLayer('theme')).toContain('--spacing-sidebar: 18rem;')
+    expect(getLayer('theme')).not.toContain('--spacing-DEFAULT:')
+  })
+
   it('targets', async () => {
     const uno = await createGenerator({
       envMode: 'dev',
