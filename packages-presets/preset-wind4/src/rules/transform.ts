@@ -1,7 +1,7 @@
 import type { CSSValueInput, CSSValues, Rule, RuleContext } from '@unocss/core'
 import type { Theme } from '../theme'
+import { getStringComponents } from '@unocss/rule-utils'
 import { CONTROL_NO_NEGATIVE, defineProperty, generateThemeVariable, h, makeGlobalStaticRules, numberResolver, positionMap, trackTheme, xyzArray, xyzMap } from '../utils'
-import { splitComma } from '../utils/handlers/regex'
 
 const angleUnitRE = /(?:deg|rad|grad|turn)$/i
 
@@ -294,8 +294,8 @@ function handleSkew([, d, b]: string[], { theme }: RuleContext<Theme>): CSSValue
 }
 
 function transformXYZ(d: string, v: string, name: string): [string, string][] {
-  const values: string[] = v.split(splitComma)
-  if (d || (!d && values.length === 1))
+  const values = getStringComponents(v, ',', xyzArray.length) ?? [v]
+  if (d || values.length === 1)
     return xyzMap[d].map((i): [string, string] => [`--un-${name}${i}`, v])
 
   return values.map((v, i) => [`--un-${name}-${xyzArray[i]}`, v])
