@@ -185,7 +185,7 @@ export function parseColor(body: string, theme: Theme) {
     name,
     no,
     color: color ?? SpecialColorKey[name as keyof typeof SpecialColorKey],
-    alpha: h.bracket.cssvar.percent(opacity ?? '', theme),
+    alpha: resolveAlpha(opacity ?? '', theme),
     /**
      * Keys means the color is from theme object.
      */
@@ -194,6 +194,14 @@ export function parseColor(body: string, theme: Theme) {
       return parseCssColor(this.color)
     },
   }
+}
+
+function resolveAlpha(opacity: string, theme: Theme) {
+  const alpha = h.bracket.cssvar.percent(opacity, theme)
+  // `color-mix()` only accepts percentages, turn `[0.3]` into `30%` like Tailwind v4
+  return alpha && !Number.isNaN(Number(alpha))
+    ? `${Number.parseFloat((Number(alpha) * 100).toFixed(4))}%`
+    : alpha
 }
 
 export function parseThemeColor(theme: Theme, keys: string[]) {
