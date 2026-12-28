@@ -552,7 +552,7 @@ const wind4Additions: Record<string, string[]> = {
   'backdrop-filter': ['-webkit-backdrop-filter'],
   'filter': ['--un-drop-shadow-color', '--un-drop-shadow-opacity'],
   'transition-property': ['transition'],
-  'transition-duration': ['--un-duration', '--un-ease', 'transition-timing-function'],
+  'transition-duration': ['--un-duration', '--un-ease'],
   'hyphens': ['-webkit-hyphens', '-ms-hyphens'],
   'cursor': ['user-select', '-webkit-user-select'],
   'scrollbar-color': [
