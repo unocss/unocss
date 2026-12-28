@@ -1,6 +1,7 @@
 import type { CSSObject, CSSValueInput, Rule, RuleContext } from '@unocss/core'
 import type { Theme } from '../theme'
 import { colorResolver, detectThemeValue, globalKeywords, h, hasParseableColor, isSize } from '../utils'
+import { sizeTypeHintRE } from '../utils/handlers/regex'
 
 const decorationStyles = [
   'solid',
@@ -78,7 +79,7 @@ function handleWidth([, b]: string[], { theme }: RuleContext<Theme>): CSSObject 
 }
 
 function handleColorOrWidth(match: RegExpMatchArray, ctx: RuleContext<Theme>): CSSObject | (CSSValueInput | string)[] | undefined {
-  if (isSize(match[1]))
+  if (isSize(match[1]) || sizeTypeHintRE.test(match[1]))
     return handleWidth(match, ctx)
 
   // A bracket value that is not a color (`decoration-[none]`,
