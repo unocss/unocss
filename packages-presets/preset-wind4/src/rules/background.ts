@@ -170,6 +170,7 @@ export const backgroundStyles: Rule<Theme>[] = [
   [
     /^bg-((?:repeating-)?(?:linear|radial|conic))$/,
     ([, s]) => ({
+      '--un-gradient-position': resolveModifier(),
       'background-image': `${s}-gradient(var(--un-gradient, var(--un-gradient-stops, rgb(255 255 255 / 0))))`,
     }),
     {

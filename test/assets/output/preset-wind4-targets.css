@@ -1493,7 +1493,7 @@ unocss .scope-\[unocss\]\:block{display:block;}
 .from-10\%{--un-gradient-from-position:10%;}
 .to-90\%{--un-gradient-to-position:90%;}
 .via-20\%{--un-gradient-via-position:20%;}
-.bg-repeating-conic{background-image:repeating-conic-gradient(var(--un-gradient, var(--un-gradient-stops, rgb(255 255 255 / 0))));}
+.bg-repeating-conic{--un-gradient-position:in oklab;background-image:repeating-conic-gradient(var(--un-gradient, var(--un-gradient-stops, rgb(255 255 255 / 0))));}
 .bg-conic{--un-gradient-position: in oklab;background-image:conic-gradient(var(--un-gradient-stops));}
 .bg-gradient-to-r{--un-gradient-position:to right in oklab;background-image:linear-gradient(var(--un-gradient-stops));}
 .bg-linear{--un-gradient-position: in oklab;background-image:linear-gradient(var(--un-gradient-stops));}
