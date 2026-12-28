@@ -137,7 +137,9 @@ function handlerBorderColorOrSize([, a = '', b]: string[], ctx: RuleContext<Them
       return handlerBorderSize(['', a, b], ctx)
 
     const bracketColor = h.bracketOfColor(b, ctx.theme)
-    b = bracketColor ?? b
+    // Don't unwrap the brackets here. `parseColor` reads a bracketed value as a
+    // literal CSS color, while the unwrapped text would be looked up in the theme,
+    // so `border-[red]` used to emit the theme red instead of `red`.
     if (bracketColor != null || hasParseableColor(b, ctx.theme)) {
       // SAFETY: parseColor failed but hasParseableColor above guarantees a resolvable color
       const directions = directionMap[a].map(i =>
