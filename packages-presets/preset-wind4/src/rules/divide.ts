@@ -61,9 +61,6 @@ export const divides: Rule<Theme>[] = [
         [symbols.variants]: [
           notLastChildSelectorVariant(m),
         ],
-        [symbols.sort]: d === 'y'
-          ? '--un-divide-y-reverse'
-          : undefined,
         [`--un-divide-${d}-reverse`]: '1',
       }
       yield defineProperty(`--un-divide-${d}-reverse`, { initialValue: 0 })

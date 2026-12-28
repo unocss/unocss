@@ -781,6 +781,7 @@
 :where(.space-x-\$space > :not(:last-child)){--un-space-x-reverse:0;margin-inline-start:calc(var(--space) * var(--un-space-x-reverse));margin-inline-end:calc(var(--space) * calc(1 - var(--un-space-x-reverse)));}
 :where(.space-x-2 > :not(:last-child)){--un-space-x-reverse:0;margin-inline-start:calc(calc(var(--spacing) * 2) * var(--un-space-x-reverse));margin-inline-end:calc(calc(var(--spacing) * 2) * calc(1 - var(--un-space-x-reverse)));}
 :where(.space-x-\[var\(--space\)\] > :not(:last-child)){--un-space-x-reverse:0;margin-inline-start:calc(var(--space) * var(--un-space-x-reverse));margin-inline-end:calc(var(--space) * calc(1 - var(--un-space-x-reverse)));}
+:where(.space-x-reverse > :not(:last-child)){--un-space-x-reverse:1;}
 .-gap-row-5,
 .-gap-y-5{row-gap:calc(var(--spacing) * -5);}
 .flex-gap-row-1{row-gap:calc(var(--spacing) * 1);}
@@ -789,11 +790,9 @@
 .flex-gap-y-unset{row-gap:unset;}
 .grid-gap-row-1,
 .grid-gap-y-1{row-gap:calc(var(--spacing) * 1);}
-:where(.space-x-reverse > :not(:last-child)){--un-space-x-reverse:1;}
 :where(.divide-x-\$variable > :not(:last-child)){--un-divide-x-reverse:0;border-left-width:calc(var(--variable) * var(--un-divide-x-reverse));border-left-style:var(--un-border-style);border-right-width:calc(var(--variable) * calc(1 - var(--un-divide-x-reverse)));border-right-style:var(--un-border-style);}
 :where(.divide-x-4 > :not(:last-child)){--un-divide-x-reverse:0;border-left-width:calc(4px * var(--un-divide-x-reverse));border-left-style:var(--un-border-style);border-right-width:calc(4px * calc(1 - var(--un-divide-x-reverse)));border-right-style:var(--un-border-style);}
 :where(.divide-y-4 > :not(:last-child)){--un-divide-y-reverse:0;border-top-width:calc(4px * var(--un-divide-y-reverse));border-top-style:var(--un-border-style);border-bottom-width:calc(4px * calc(1 - var(--un-divide-y-reverse)));border-bottom-style:var(--un-border-style);}
-:where(.divide-x-reverse > :not(:last-child)){--un-divide-x-reverse:1;}
 :where(.divide-opacity-50 > :not(:last-child)){--un-divide-opacity:50%;}
 .rule-\$variable{rule:var(--variable);}
 .rule-\[1px_solid_\#fff\]{rule:1px solid #fff;}
@@ -1721,6 +1720,7 @@
 .\[--css-variable-color\:theme\(colors\.red\.500\/50\%\)\]{--css-variable-color:oklch(63.7% 0.237 25.331 / 50%);}
 .\[--css-variable\:\"wght\"_400\,_\"opsz\"_14\]{--css-variable:"wght" 400, "opsz" 14;}
 .\[a\:b\]{a:b;}
+:where(.divide-x-reverse > :not(:last-child)){--un-divide-x-reverse:1;}
 @keyframes bounce{0%, 100% {transform:translateY(-25%);animation-timing-function:cubic-bezier(0.8,0,1,1)} 50% {transform:translateY(0);animation-timing-function:cubic-bezier(0,0,0.2,1)}}
 @keyframes ping{0%{transform:scale(1);opacity:1}75%,100%{transform:scale(2);opacity:0}}
 @keyframes pulse-alt{from{transform:scale3d(1,1,1)}50%{transform:scale3d(1.05,1.05,1.05)}to{transform:scale3d(1,1,1)}}

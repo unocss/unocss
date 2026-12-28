@@ -459,7 +459,7 @@ const wind4Additions: Record<string, string[]> = {
   'appearance': ['-webkit-appearance'],
   'overflow-y': ['-webkit-line-clamp', '-webkit-box-orient'],
   'overflow': ['clip'],
-  '--un-divide-y-reverse': ['--un-divide-x-reverse', '--un-divide-opacity'],
+  '--un-divide-y-reverse': ['--un-divide-opacity'],
   'divide-color': [
     'rule',
     'rule-width',

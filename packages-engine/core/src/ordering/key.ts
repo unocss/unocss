@@ -145,7 +145,7 @@ export function readSortKey(
   if (anchorPosition !== undefined) {
     return [
       anchorPosition,
-      count,
+      count + 1,
       raw,
       variantsKey,
     ]

@@ -139,6 +139,8 @@ const groups: [name: string, candidates: string[], dark?: 'media'][] = [
       'space-y-2',
       'space-x-reverse',
       'space-y-reverse',
+      'gap-x-2',
+      'gap-y-2',
     ],
   ],
   [
@@ -147,6 +149,7 @@ const groups: [name: string, candidates: string[], dark?: 'media'][] = [
       'divide-x-2',
       'divide-y-2',
       'divide-y-reverse',
+      'divide-x-reverse',
       'divide-solid',
       'divide-red-500',
     ],
