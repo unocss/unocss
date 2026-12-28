@@ -74,7 +74,8 @@ export const outline: Rule<Theme>[] = [
     'ridge',
     'inset',
     'outset',
-    ...globalKeywords,
+    // `outline-inherit` is a color, like in Tailwind v4
+    ...globalKeywords.filter(i => i !== 'inherit'),
   ].map(v => [
     `outline-${v}`,
     { '--un-outline-style': v, 'outline-style': v },

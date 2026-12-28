@@ -8,7 +8,8 @@ const decorationStyles = [
   'dotted',
   'dashed',
   'wavy',
-  ...globalKeywords,
+  // `decoration-inherit` is a color, like in Tailwind v4
+  ...globalKeywords.filter(i => i !== 'inherit'),
 ]
 
 export const textDecorations: Rule<Theme>[] = [

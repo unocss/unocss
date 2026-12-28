@@ -559,6 +559,7 @@
 .outline-110{outline-style:var(--un-outline-style);outline-width:110px;}
 .outline-gray{outline-color:color-mix(in srgb, var(--colors-gray-DEFAULT) var(--un-outline-opacity), transparent) /* oklch(70.7% 0.022 261.325) */;}
 .outline-gray-400{outline-color:color-mix(in srgb, var(--colors-gray-400) var(--un-outline-opacity), transparent) /* oklch(70.7% 0.022 261.325) */;}
+.outline-inherit{outline-color:inherit;}
 .outline-offset-\[var\(--offset\)\]{outline-offset:var(--offset);}
 .outline-offset-\$variable{outline-offset:var(--variable);}
 .outline-offset-4{outline-offset:4px;}
@@ -570,7 +571,6 @@
 .focus-visible\:outline-none:focus-visible{--un-outline-style:none;outline-style:none;}
 .outline-solid{--un-outline-style:solid;outline-style:solid;}
 .outline-inset{--un-outline-style:inset;outline-style:inset;}
-.outline-inherit{--un-outline-style:inherit;outline-style:inherit;}
 .outline-revert-layer{--un-outline-style:revert-layer;outline-style:revert-layer;}
 .outline-unset{--un-outline-style:unset;outline-style:unset;}
 .will-change-\[filter\]{will-change:filter;}
@@ -641,6 +641,7 @@
 .border-black\/10{border-color:color-mix(in srgb, var(--colors-black) 10%, transparent) /* #000 */;}
 .border-blue{border-color:color-mix(in srgb, var(--colors-blue-DEFAULT) var(--un-border-opacity), transparent) /* oklch(70.7% 0.165 254.624) */;}
 .border-green-100\/20{border-color:color-mix(in srgb, var(--colors-green-100) 20%, transparent) /* oklch(96.2% 0.044 156.743) */;}
+.border-inherit{border-color:inherit;}
 .border-red-100,
 .border-red100{border-color:color-mix(in srgb, var(--colors-red-100) var(--un-border-opacity), transparent) /* oklch(93.6% 0.032 17.717) */;}
 .border-red-200\/10{border-color:color-mix(in srgb, var(--colors-red-200) 10%, transparent) /* oklch(88.5% 0.062 18.334) */;}
@@ -700,7 +701,6 @@
 .border-none{--un-border-style:none;border-style:none;}
 .b-solid,
 .border-solid{--un-border-style:solid;border-style:solid;}
-.border-inherit{--un-border-style:inherit;border-style:inherit;}
 .border-x-dashed{--un-border-style:dashed;border-inline-style:dashed;}
 .border-y-revert-layer{--un-border-style:revert-layer;border-block-style:revert-layer;}
 .border-y-unset{--un-border-style:unset;border-block-style:unset;}
@@ -805,6 +805,7 @@
 .underline-1rem{text-decoration-thickness:1rem;}
 .data-\[invalid\~\=grammar\]\:underline-green-600[data-invalid~=grammar],
 .not-data-\[invalid\~\=grammar\]\:underline-green-600:not([data-invalid~=grammar]){text-decoration-color:color-mix(in srgb, var(--colors-green-600) var(--un-line-opacity), transparent) /* oklch(62.7% 0.194 149.214) */;-webkit-text-decoration-color:color-mix(in srgb, var(--colors-green-600) var(--un-line-opacity), transparent) /* oklch(62.7% 0.194 149.214) */;}
+.underline-inherit{text-decoration-color:inherit;-webkit-text-decoration-color:inherit;}
 .underline-red-500{text-decoration-color:color-mix(in srgb, var(--colors-red-500) var(--un-line-opacity), transparent) /* oklch(63.7% 0.237 25.331) */;-webkit-text-decoration-color:color-mix(in srgb, var(--colors-red-500) var(--un-line-opacity), transparent) /* oklch(63.7% 0.237 25.331) */;}
 .aria-\[invalid\=spelling\]\:underline-red-600[aria-invalid=spelling]{text-decoration-color:color-mix(in srgb, var(--colors-red-600) var(--un-line-opacity), transparent) /* oklch(57.7% 0.245 27.325) */;-webkit-text-decoration-color:color-mix(in srgb, var(--colors-red-600) var(--un-line-opacity), transparent) /* oklch(57.7% 0.245 27.325) */;}
 .underline-op-\$opacity-variable{--un-line-opacity:var(--opacity-variable);}
@@ -814,7 +815,6 @@
 .underline-offset-4{text-underline-offset:4px;}
 .underline-offset-auto{text-underline-offset:auto;}
 .underline-dashed{text-decoration-style:dashed;}
-.underline-inherit{text-decoration-style:inherit;}
 .decoration-none{text-decoration:none;}
 .flex,
 .not-data-\[state\=collapsed\]\:flex:not([data-state=collapsed]){display:flex;}
