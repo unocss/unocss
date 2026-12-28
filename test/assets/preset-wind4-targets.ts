@@ -205,7 +205,8 @@ export const presetWind4Targets: string[] = [
   'break-after-unset',
 
   // container
-  //
+  '@container/product-card',
+  '@container/product-card-normal',
 
   // divide
   'divide',
