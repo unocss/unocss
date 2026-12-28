@@ -1,7 +1,7 @@
 import type { SortKey } from './ordering'
 import type { ParentAncestry } from './ordering/blocks'
 import type { SortKeyCarrier, VariantIndexCarrier, VariantSortCarrier } from './ordering/symbols'
-import type { BlocklistMeta, BlocklistRule, BlocklistValue, ControlSymbols, ControlSymbolsEntry, CSSEntries, CSSEntriesInput, CSSEntry, CSSObject, CSSProcessorContext, CSSValueInput, ExtendedTokenInfo, ExtractorContext, GenerateOptions, GenerateResult, ParsedUtil, PreflightContext, PreparedRule, RawUtil, ResolvedConfig, Rule, RuleContext, RuleMeta, SafeListContext, Shortcut, ShortcutInlineValue, ShortcutValue, StringifiedUtil, UserConfig, UserConfigDefaults, UtilObject, Variant, VariantContext, VariantHandler, VariantHandlerContext, VariantMatchedResult, VariantObject } from './types'
+import type { BlocklistMeta, BlocklistRule, BlocklistValue, ControlSymbols, ControlSymbolsEntry, CSSEntries, CSSEntriesInput, CSSEntry, CSSObject, CSSProcessorContext, CSSValueInput, DynamicRule, ExtendedTokenInfo, ExtractorContext, GenerateOptions, GenerateResult, ParsedUtil, PreflightContext, PreparedRule, RawUtil, ResolvedConfig, Rule, RuleContext, RuleMeta, SafeListContext, Shortcut, ShortcutInlineValue, ShortcutValue, StringifiedUtil, UserConfig, UserConfigDefaults, UtilObject, Variant, VariantContext, VariantHandler, VariantHandlerContext, VariantMatchedResult, VariantObject } from './types'
 import { version } from '../package.json'
 import { resolveConfig } from './config'
 import { LAYER_DEFAULT, LAYER_PREFLIGHTS } from './constants'
@@ -13,6 +13,45 @@ import { compare } from './utils/compare'
 import { createNanoEvents } from './utils/events'
 import { getDynamicRuleDispatch, getShortcutDispatch } from './utils/rule-dispatch'
 import { getVariantDispatch, hasAnySeparator, matchesCompiledVariant } from './utils/variant-dispatch'
+
+const VENDOR_PSEUDO_PREFIX_RE = /^-(?:webkit|moz|ms|o|khtml)-/i
+
+/**
+ * Returns true if the CSS selector contains an unescaped vendor-prefixed pseudo-class
+ * or pseudo-element (e.g. `::-webkit-slider-thumb`, `::-moz-range-track`, `:-ms-input-placeholder`).
+ * Combining such selectors into a comma-separated selector list causes browsers that do not
+ * recognize one vendor pseudo to drop the entire rule.
+ */
+function hasVendorPrefixedPseudoSelector(selector: string): boolean {
+  if (!selector.includes(':-'))
+    return false
+
+  let quote: string | null = null
+  for (let i = 0; i < selector.length; i++) {
+    const ch = selector[i]
+    if (ch === '\\') {
+      i++
+      continue
+    }
+    if (quote) {
+      if (ch === quote)
+        quote = null
+      continue
+    }
+    if (ch === '"' || ch === '\'') {
+      quote = ch
+      continue
+    }
+    if (ch === ':') {
+      let start = i + 1
+      if (selector[start] === ':')
+        start++
+      if (VENDOR_PSEUDO_PREFIX_RE.test(selector.slice(start)))
+        return true
+    }
+  }
+  return false
+}
 
 export const symbols: ControlSymbols = {
   shortcutsNoMerge: '$$symbol-shortcut-no-merge' as unknown as ControlSymbols['shortcutsNoMerge'],
@@ -34,8 +73,35 @@ const TOKEN_PARSE_BATCH_SIZE = 4096
 
 const PREFIX_INDEX_DEPTH = 4
 
+const { exec: nativeExec, [Symbol.match]: nativeMatch } = RegExp.prototype
+
+/** Whether matching the same input again can give another result */
+function isStatefulMatcher(matcher: RegExp): boolean {
+  return matcher.sticky || matcher.exec !== nativeExec || matcher[Symbol.match] !== nativeMatch
+}
+
 function isThenable<T>(value: T | PromiseLike<T>): value is PromiseLike<T> {
   return value != null && (typeof value === 'object' || typeof value === 'function') && typeof (value as any).then === 'function'
+}
+
+function getPrefixKey(rule: DynamicRule<any>): string | string[] | undefined {
+  const prefix = rule[2]?.prefix
+  return Array.isArray(prefix) && prefix.length === 1
+    ? prefix[0]
+    : prefix
+}
+
+/**
+ * Get the index of the last rule in the run of rules that share the prefix of the rule at `index`.
+ *
+ * A preset gives one prefix to all its rules, so a token without that prefix can skip the run.
+ * Nothing is cached, because users can edit `meta.prefix` and the matcher in place.
+ */
+function skipSamePrefix(candidates: readonly { rule: DynamicRule<any> }[], index: number): number {
+  const key = getPrefixKey(candidates[index].rule)
+  while (index + 1 < candidates.length && getPrefixKey(candidates[index + 1].rule) === key)
+    index++
+  return index
 }
 
 function getAliasKey<Theme extends object>(utilities: StringifiedUtil<Theme>[]): string {
@@ -118,6 +184,12 @@ class TokenProcessor<Theme extends object> {
     return this.aliasIndex
   }
 
+  peek(token: string) {
+    return this.blocked?.has(token)
+      ? null
+      : this.cache.get(token)
+  }
+
   parseSyncOrAsync(
     generator: UnoGeneratorInternal<Theme>,
     raw: string,
@@ -126,7 +198,9 @@ class TokenProcessor<Theme extends object> {
     if (this.blocked && this.blocked.has(raw))
       return undefined
 
-    const cacheKey = alias ? `${raw} ${alias}` : raw
+    const cacheKey = alias
+      ? `${raw} ${alias}`
+      : raw
     const cached = this.cache.get(cacheKey)
     if (cached !== undefined)
       return cached
@@ -174,7 +248,12 @@ class TokenProcessor<Theme extends object> {
     if (shortcuts.length > 0) {
       const matchedShortcut = generator.findMatchingShortcut(current)
       if (matchedShortcut) {
-        const applied: VariantMatchedResult<Theme> = [alias || raw, current, [], new Set<Variant<Theme>>()]
+        const applied: VariantMatchedResult<Theme> = [
+          alias || raw,
+          current,
+          [],
+          new Set<Variant<Theme>>(),
+        ]
         const context = generator.makeContext(raw, applied)
         if (config.details)
           context.variants = []
@@ -185,15 +264,23 @@ class TokenProcessor<Theme extends object> {
               ? generator.stringifyShortcuts(context.variantMatch, context, expanded[0], expanded[1])
               : this.parseAndStringifyUtil(generator, context)
             return Promise.resolve(next).then((data) => {
-              this.setCache(cacheKey, data && data.length ? data : null)
-              return data && data.length ? data : undefined
+              this.setCache(cacheKey, data && data.length
+                ? data
+                : null)
+              return data && data.length
+                ? data
+                : undefined
             })
           })
         }
         if (expandedOrPromise) {
           return generator.stringifyShortcuts(context.variantMatch, context, expandedOrPromise[0], expandedOrPromise[1]).then((data) => {
-            this.setCache(cacheKey, data && data.length ? data : null)
-            return data && data.length ? data : undefined
+            this.setCache(cacheKey, data && data.length
+              ? data
+              : null)
+            return data && data.length
+              ? data
+              : undefined
           })
         }
       }
@@ -211,8 +298,12 @@ class TokenProcessor<Theme extends object> {
           return undefined
         }
         const data = this.stringifyParsedList(generator, pair[0], pair[1])
-        this.setCache(cacheKey, data && data.length ? data : null)
-        return data && data.length ? data : undefined
+        this.setCache(cacheKey, data && data.length
+          ? data
+          : null)
+        return data && data.length
+          ? data
+          : undefined
       })
     }
 
@@ -256,7 +347,12 @@ class TokenProcessor<Theme extends object> {
     if (variantResults.length === 1) {
       const matched = variantResults[0]
       const applied: VariantMatchedResult<Theme> = alias
-        ? [alias, matched[1], matched[2], matched[3]]
+        ? [
+            alias,
+            matched[1],
+            matched[2],
+            matched[3],
+          ]
         : matched
       const context = generator.makeContext(raw, applied)
       if (details)
@@ -287,7 +383,12 @@ class TokenProcessor<Theme extends object> {
     for (let i = 0; i < variantResults.length; i++) {
       const matched = variantResults[i]
       const applied: VariantMatchedResult<Theme> = alias
-        ? [alias, matched[1], matched[2], matched[3]]
+        ? [
+            alias,
+            matched[1],
+            matched[2],
+            matched[3],
+          ]
         : matched
       const context = generator.makeContext(raw, applied)
       if (details)
@@ -370,7 +471,9 @@ class TokenProcessor<Theme extends object> {
       return undefined
     if (parsed.length === 1) {
       const out = generator.stringifyUtil(parsed[0], context)
-      return out && out.length ? out : undefined
+      return out && out.length
+        ? out
+        : undefined
     }
     const result: StringifiedUtil<Theme>[] = []
     for (let i = 0; i < parsed.length; i++) {
@@ -399,9 +502,16 @@ class TokenProcessor<Theme extends object> {
 
     for (let i = 0; i < blocklist.length; i++) {
       const rule = blocklist[i]
-      const value = Array.isArray(rule) ? rule[0] : rule
-      if (typeof value === 'function' ? value(raw) : isString(value) ? value === raw : value.test(raw))
+      const value = Array.isArray(rule)
+        ? rule[0]
+        : rule
+      if (typeof value === 'function'
+        ? value(raw)
+        : isString(value)
+          ? value === raw
+          : value.test(raw)) {
         return true
+      }
     }
 
     return false
@@ -409,11 +519,19 @@ class TokenProcessor<Theme extends object> {
 
   getBlocked(raw: string, blocklist: BlocklistRule[]) {
     const rule = blocklist.find((e) => {
-      const value = Array.isArray(e) ? e[0] : e
-      return typeof value === 'function' ? value(raw) : isString(value) ? value === raw : value.test(raw)
+      const value = Array.isArray(e)
+        ? e[0]
+        : e
+      return typeof value === 'function'
+        ? value(raw)
+        : isString(value)
+          ? value === raw
+          : value.test(raw)
     })
     return rule
-      ? (Array.isArray(rule) ? rule : [rule, undefined]) as [BlocklistValue, BlocklistMeta | undefined]
+      ? (Array.isArray(rule)
+          ? rule
+          : [rule, undefined]) as [BlocklistValue, BlocklistMeta | undefined]
       : undefined
   }
 
@@ -466,7 +584,9 @@ class TokenProcessor<Theme extends object> {
     const index = this.ensurePrefixIndex()
     if (input.length <= PREFIX_INDEX_DEPTH) {
       const bucket = index[input.length - 1].get(input)
-      return bucket ? Array.from(bucket) : []
+      return bucket
+        ? Array.from(bucket)
+        : []
     }
 
     const bucket = index[PREFIX_INDEX_DEPTH - 1].get(input.slice(0, PREFIX_INDEX_DEPTH))
@@ -487,7 +607,9 @@ class TokenProcessor<Theme extends object> {
 
     const index = this.ensureAliasIndex()
     const bucket = index.get(getAliasKey(target))
-    return bucket ? Array.from(bucket) : []
+    return bucket
+      ? Array.from(bucket)
+      : []
   }
 
   block(tokens: Iterable<string>) {
@@ -671,7 +793,9 @@ class UnoGeneratorInternal<Theme extends object = object> {
    * The order key of a parsed utility, or `undefined` when the config asks for no key.
    */
   getSortKey(util: StringifiedUtil<Theme> | undefined) {
-    return util ? this.tokenProcessor.getSortKey(util) : undefined
+    return util
+      ? this.tokenProcessor.getSortKey(util)
+      : undefined
   }
 
   /** @internal */
@@ -684,8 +808,12 @@ class UnoGeneratorInternal<Theme extends object = object> {
     const order = this.config.propertyOrder
     if (!order.length)
       return undefined
-    if (this.propertyIndex?.source !== order)
-      this.propertyIndex = { source: order, index: createPropertyIndex(order) }
+    if (this.propertyIndex?.source !== order) {
+      this.propertyIndex = {
+        source: order,
+        index: createPropertyIndex(order),
+      }
+    }
     return this.propertyIndex.index
   }
 
@@ -713,7 +841,9 @@ class UnoGeneratorInternal<Theme extends object = object> {
       return undefined
     if (handlers.length === 1) {
       const only = this.variantPositionOf(handlers[0])
-      return only === undefined ? undefined : [only]
+      return only === undefined
+        ? undefined
+        : [only]
     }
     let indices: number[] | undefined
     for (let i = 0; i < handlers.length; i++) {
@@ -726,7 +856,9 @@ class UnoGeneratorInternal<Theme extends object = object> {
 
   private variantPositionOf(handler: VariantHandler) {
     const index = this.tokenProcessor.getVariantIndex(handler)
-    return index === undefined ? undefined : index * VARIANT_SORT_SCALE + (handler.sort ?? 0)
+    return index === undefined
+      ? undefined
+      : index * VARIANT_SORT_SCALE + (handler.sort ?? 0)
   }
 
   /** the order of one layer — the blocks, and the flat rules between them when a preset asks for it */
@@ -747,6 +879,16 @@ class UnoGeneratorInternal<Theme extends object = object> {
 
   getCachedTokens(input: string) {
     return this.tokenProcessor.getCachedTokens(input)
+  }
+
+  /**
+   * Get the cached result of a token without parsing it: `null` when it does not match,
+   * `undefined` when it has to be parsed.
+   *
+   * @internal
+   */
+  peekToken(token: string): readonly StringifiedUtil<Theme>[] | null | undefined {
+    return this.tokenProcessor.peek(token)
   }
 
   getCachedAliases(token: string) {
@@ -808,7 +950,9 @@ class UnoGeneratorInternal<Theme extends object = object> {
       }
 
       this.config.safelist
-        .flatMap(s => typeof s === 'function' ? s(safelistContext) : s)
+        .flatMap(s => typeof s === 'function'
+          ? s(safelistContext)
+          : s)
         .forEach((s) => {
           // We don't want to increment count if token is already in the set
           const trimmedS = s.trim()
@@ -836,7 +980,9 @@ class UnoGeneratorInternal<Theme extends object = object> {
       if (matchedIsMap) {
         (matched as Map<string, ExtendedTokenInfo<Theme>>).set(raw, {
           data: payload,
-          count: tokensIsCountable ? (tokens as CountableSet<string>).getCount(raw) : -1,
+          count: tokensIsCountable
+            ? (tokens as CountableSet<string>).getCount(raw)
+            : -1,
         })
       }
       else {
@@ -925,7 +1071,9 @@ class UnoGeneratorInternal<Theme extends object = object> {
       if (typeof outputCssLayers === 'object') {
         alias = outputCssLayers.cssLayerName?.(layer)
       }
-      return alias === null ? null : alias ?? layer
+      return alias === null
+        ? null
+        : alias ?? layer
     }
 
     // in `left-to-right` mode the at-rules are nested in the written order, so the blocks with more
@@ -934,15 +1082,23 @@ class UnoGeneratorInternal<Theme extends object = object> {
     const singleLayer = layers.length === 1
     const mergeSelectors = this.config.mergeSelectors
 
-    const getRawLayer = (layer: string = LAYER_DEFAULT) => {
-      if (rawLayerCache[layer] != null)
-        return rawLayerCache[layer]
+    // The parent order covers the whole sheet, so every layer reads the same sorted entries.
+    let sortedSheet: [string, StringifiedUtil<Theme>[]][] | undefined
+    const getSortedSheet = () => {
+      if (sortedSheet)
+        return sortedSheet
 
       const sheetEntries = Array.from(sheet)
       const ordering = this.layerOrder()
       ordering.sortBlocks(sheetEntries)
-      const layerEntries = ordering.interleave(sheetEntries)
+      return sortedSheet = ordering.interleave(sheetEntries)
+    }
 
+    const getRawLayer = (layer: string = LAYER_DEFAULT) => {
+      if (rawLayerCache[layer] != null)
+        return rawLayerCache[layer]
+
+      const layerEntries = getSortedSheet()
       const parentBlocks: string[] = []
       for (let eIdx = 0; eIdx < layerEntries.length; eIdx++) {
         const [parent, items] = layerEntries[eIdx]
@@ -980,11 +1136,15 @@ class UnoGeneratorInternal<Theme extends object = object> {
           const item = filtered[len - 1 - i]
           const selector = item[1]
           const meta = item[4]
-          const scopedSelector = (selector && !meta?.noScope) ? applyScope(selector, scope) : selector
+          const scopedSelector = (selector && !meta?.noScope)
+            ? applyScope(selector, scope)
+            : selector
           sorted[i] = [
-            [[scopedSelector ?? '', variantSortOf(item) ?? 0]],
+            [
+              [scopedSelector ?? '', variantSortOf(item) ?? 0],
+            ],
             item[2],
-            !!(item[6] ?? meta?.noMerge),
+            !!(item[6] ?? meta?.noMerge) || (!!scopedSelector && hasVendorPrefixedPseudoSelector(scopedSelector)),
           ]
         }
 
@@ -1027,7 +1187,9 @@ class UnoGeneratorInternal<Theme extends object = object> {
           }
           else if (selectorSortPair.length === 1) {
             const sel = selectorSortPair[0][0]
-            line = sel ? `${sel}{${body}}` : body
+            line = sel
+              ? `${sel}{${body}}`
+              : body
           }
           else {
             selectorSortPair.sort((a, b) => {
@@ -1061,13 +1223,17 @@ class UnoGeneratorInternal<Theme extends object = object> {
 
         dedupedLines.reverse()
         const blockCss = dedupedLines.join(nl)
-        parentBlocks.push(parent ? wrapWithParent(parent, blockCss, nl) : blockCss)
+        parentBlocks.push(parent
+          ? wrapWithParent(parent, blockCss, nl)
+          : blockCss)
       }
 
       let css = parentBlocks.join(nl)
 
       if (preflights && preflightsMap[layer]) {
-        css = css ? `${preflightsMap[layer]}${nl}${css}` : preflightsMap[layer]
+        css = css
+          ? `${preflightsMap[layer]}${nl}${css}`
+          : preflightsMap[layer]
       }
 
       if (!css)
@@ -1081,7 +1247,11 @@ class UnoGeneratorInternal<Theme extends object = object> {
         }
       }
 
-      const layerMark = minify ? '' : `/* layer: ${layer}${alias && alias !== layer ? `, alias: ${alias}` : ''} */${nl}`
+      const layerMark = minify
+        ? ''
+        : `/* layer: ${layer}${alias && alias !== layer
+          ? `, alias: ${alias}`
+          : ''} */${nl}`
       css = layerMark + css
 
       return rawLayerCache[layer] = css
@@ -1107,7 +1277,9 @@ class UnoGeneratorInternal<Theme extends object = object> {
     }
 
     const getLayers = (includes = layers, excludes?: string[]) => {
-      const targetLayers = excludes?.length ? includes.filter(i => !excludes.includes(i)) : includes
+      const targetLayers = excludes?.length
+        ? includes.filter(i => !excludes.includes(i))
+        : includes
       const css: string[] = []
       for (let i = 0; i < targetLayers.length; i++) {
         const layerCss = getLayer(targetLayers[i])
@@ -1128,7 +1300,9 @@ class UnoGeneratorInternal<Theme extends object = object> {
 
     const setLayer = async (layer: string, callback: (content: string) => Promise<string>) => {
       const raw = await callback(getRawLayer(layer))
-      const processed = processors.length ? await processLayer(raw, layer) : raw
+      const processed = processors.length
+        ? await processLayer(raw, layer)
+        : raw
       rawLayerCache[layer] = raw
       processedLayerCache[layer] = processed
       return processed
@@ -1137,7 +1311,9 @@ class UnoGeneratorInternal<Theme extends object = object> {
     if (processors.length > 0) {
       await Promise.all(layers.map(async (layer) => {
         const raw = getRawLayer(layer)
-        processedLayerCache[layer] = raw ? await processLayer(raw, layer) : raw
+        processedLayerCache[layer] = raw
+          ? await processLayer(raw, layer)
+          : raw
       }))
     }
 
@@ -1218,14 +1394,21 @@ class UnoGeneratorInternal<Theme extends object = object> {
     const selectorRaw = alias || raw
     const staticMatch = this.config.rulesStaticMap[processed]
     if (staticMatch && staticMatch[1] && !staticMatch[2]?.internal) {
-      const applied: VariantMatchedResult<Theme> = [selectorRaw, processed, [], new Set<Variant<Theme>>()]
+      const applied: VariantMatchedResult<Theme> = [
+        selectorRaw,
+        processed,
+        [],
+        new Set<Variant<Theme>>(),
+      ]
       const context = this.makeContext(raw, applied)
       if (this.config.details) {
         context.variants = []
         context.rules = []
       }
       const resolved = this.resolveCSSResult(selectorRaw, staticMatch[1], staticMatch, context)
-      return resolved ? [resolved, context] : undefined
+      return resolved
+        ? [resolved, context]
+        : undefined
     }
 
     const dynamicRules = this.config.rulesDynamic
@@ -1256,7 +1439,12 @@ class UnoGeneratorInternal<Theme extends object = object> {
           continue
 
         if (!context) {
-          const applied: VariantMatchedResult<Theme> = [selectorRaw, processed, [], new Set<Variant<Theme>>()]
+          const applied: VariantMatchedResult<Theme> = [
+            selectorRaw,
+            processed,
+            [],
+            new Set<Variant<Theme>>(),
+          ]
           context = this.makeContext(raw, applied)
           if (this.config.details) {
             context.variants = []
@@ -1271,7 +1459,9 @@ class UnoGeneratorInternal<Theme extends object = object> {
         if (isThenable(result) || (typeof result !== 'string' && Symbol.asyncIterator in result)) {
           const ctx = context
           return this.continueDynamicFallbackAsync(selectorRaw, processed, ctx, false, undefined, dynamicRules, i, rule, result)
-            .then(resolved => resolved ? [resolved, ctx] : undefined)
+            .then(resolved => resolved
+              ? [resolved, ctx]
+              : undefined)
         }
 
         let finalResult: any = result
@@ -1292,7 +1482,9 @@ class UnoGeneratorInternal<Theme extends object = object> {
       const len = small.length
       if (len === 0)
         return undefined
-      const code = processed.length > 0 ? processed.charCodeAt(0) : -1
+      const code = processed.length > 0
+        ? processed.charCodeAt(0)
+        : -1
       let context: RuleContext<Theme> | undefined
       for (let i = 0; i < len; i++) {
         const entry = small[i]
@@ -1312,8 +1504,10 @@ class UnoGeneratorInternal<Theme extends object = object> {
         if (meta?.prefix) {
           const prefixes = toArray(meta.prefix)
           const prefix = prefixes.find(p => processed.startsWith(p))
-          if (prefix == null)
+          if (prefix == null) {
+            i = skipSamePrefix(small, i)
             continue
+          }
           unprefixed = processed.slice(prefix.length)
         }
 
@@ -1322,7 +1516,12 @@ class UnoGeneratorInternal<Theme extends object = object> {
           continue
 
         if (!context) {
-          const applied: VariantMatchedResult<Theme> = [selectorRaw, processed, [], new Set<Variant<Theme>>()]
+          const applied: VariantMatchedResult<Theme> = [
+            selectorRaw,
+            processed,
+            [],
+            new Set<Variant<Theme>>(),
+          ]
           context = this.makeContext(raw, applied)
           if (this.config.details) {
             context.variants = []
@@ -1337,7 +1536,9 @@ class UnoGeneratorInternal<Theme extends object = object> {
         if (isThenable(result) || (typeof result !== 'string' && Symbol.asyncIterator in result)) {
           const ctx = context
           return this.continueDynamicCompiledAsync(selectorRaw, processed, ctx, false, small, i, rule, result)
-            .then(resolved => resolved ? [resolved, ctx] : undefined)
+            .then(resolved => resolved
+              ? [resolved, ctx]
+              : undefined)
         }
 
         let finalResult: any = result
@@ -1353,15 +1554,21 @@ class UnoGeneratorInternal<Theme extends object = object> {
     }
 
     if (dispatch) {
-      const code = processed.length > 0 ? processed.charCodeAt(0) : -1
+      const code = processed.length > 0
+        ? processed.charCodeAt(0)
+        : -1
       const hasDash = processed.includes('-')
       const candidates = hasDash
         ? (code >= 0 && code < 128
             ? (dispatch.asciiBuckets[code] ?? dispatch.wildcard)
-            : (code >= 128 ? (dispatch.otherBuckets?.get(code) ?? dispatch.wildcard) : dispatch.wildcard))
+            : (code >= 128
+                ? (dispatch.otherBuckets?.get(code) ?? dispatch.wildcard)
+                : dispatch.wildcard))
         : (code >= 0 && code < 128
             ? (dispatch.noDashAsciiBuckets[code] ?? dispatch.noDashWildcard)
-            : (code >= 128 ? (dispatch.otherBuckets?.get(code) ?? dispatch.noDashWildcard) : dispatch.noDashWildcard))
+            : (code >= 128
+                ? (dispatch.otherBuckets?.get(code) ?? dispatch.noDashWildcard)
+                : dispatch.noDashWildcard))
 
       const len = candidates.length
       if (len === 0)
@@ -1384,8 +1591,10 @@ class UnoGeneratorInternal<Theme extends object = object> {
         if (meta?.prefix) {
           const prefixes = toArray(meta.prefix)
           const prefix = prefixes.find(p => processed.startsWith(p))
-          if (prefix == null)
+          if (prefix == null) {
+            i = skipSamePrefix(candidates, i)
             continue
+          }
           unprefixed = processed.slice(prefix.length)
         }
 
@@ -1394,7 +1603,12 @@ class UnoGeneratorInternal<Theme extends object = object> {
           continue
 
         if (!context) {
-          const applied: VariantMatchedResult<Theme> = [selectorRaw, processed, [], new Set<Variant<Theme>>()]
+          const applied: VariantMatchedResult<Theme> = [
+            selectorRaw,
+            processed,
+            [],
+            new Set<Variant<Theme>>(),
+          ]
           context = this.makeContext(raw, applied)
           if (this.config.details) {
             context.variants = []
@@ -1409,7 +1623,9 @@ class UnoGeneratorInternal<Theme extends object = object> {
         if (isThenable(result) || (typeof result !== 'string' && Symbol.asyncIterator in result)) {
           const ctx = context
           return this.continueDynamicCompiledAsync(selectorRaw, processed, ctx, false, candidates, i, rule, result)
-            .then(resolved => resolved ? [resolved, ctx] : undefined)
+            .then(resolved => resolved
+              ? [resolved, ctx]
+              : undefined)
         }
 
         let finalResult: any = result
@@ -1425,14 +1641,24 @@ class UnoGeneratorInternal<Theme extends object = object> {
     }
 
     // Fallback when config was created without dispatch
-    const applied: VariantMatchedResult<Theme> = [selectorRaw, processed, [], new Set<Variant<Theme>>()]
+    const applied: VariantMatchedResult<Theme> = [
+      selectorRaw,
+      processed,
+      [],
+      new Set<Variant<Theme>>(),
+    ]
     const context = this.makeContext(raw, applied)
     if (this.config.details)
       context.variants = []
     const res = this.parseSingleUtil(applied, context, false)
-    if (isThenable(res))
-      return Promise.resolve(res).then(r => r ? [r, context] : undefined)
-    return res ? [res, context] : undefined
+    if (isThenable(res)) {
+      return Promise.resolve(res).then(r => r
+        ? [r, context]
+        : undefined)
+    }
+    return res
+      ? [res, context]
+      : undefined
   }
 
   private finishVariantHandler(
@@ -1451,7 +1677,9 @@ class UnoGeneratorInternal<Theme extends object = object> {
         return 'continue'
       handler = { matcher: handler }
     }
-    handler = Array.isArray(handler) ? handler.map(markUtilityVariant) : markUtilityVariant(handler)
+    handler = Array.isArray(handler)
+      ? handler.map(markUtilityVariant)
+      : markUtilityVariant(handler)
 
     // remember where the variant sits in `config.variants`, the emitted order compares it — only
     // when a preset asks for that order, since the position is a field added to every handler, and
@@ -1488,10 +1716,17 @@ class UnoGeneratorInternal<Theme extends object = object> {
         for (let j = 0; j < handler.length; j++) {
           const h = handler[j]
           const _processed = h.matcher ?? processed
-          const _handlers = leftToRight ? [...handlers, h] : [h, ...handlers]
+          const _handlers = leftToRight
+            ? [...handlers, h]
+            : [h, ...handlers]
           const _variants = new Set(variants)
           _variants.add(v)
-          const r = this.matchVariantLoop([result[0], _processed, _handlers, _variants], leftToRight, context)
+          const r = this.matchVariantLoop([
+            result[0],
+            _processed,
+            _handlers,
+            _variants,
+          ], leftToRight, context)
           if (isThenable(r))
             hasAsync = true
           cloneResults[j] = r
@@ -1586,7 +1821,9 @@ class UnoGeneratorInternal<Theme extends object = object> {
   ): VariantMatchedResult<Theme>[] | Promise<VariantMatchedResult<Theme>[]> {
     const variantsList = this.config.variants
     const variantsLen = variantsList.length
-    const dispatch = variantsLen > 4 ? getVariantDispatch(this.config) : undefined
+    const dispatch = variantsLen > 4
+      ? getVariantDispatch(this.config)
+      : undefined
     const [raw,, handlers, variants] = result
 
     if (dispatch?.hasHints) {
@@ -1599,8 +1836,12 @@ class UnoGeneratorInternal<Theme extends object = object> {
         const code = processed.charCodeAt(0)
         const hasSep = hasAnySeparator(processed, dispatch)
         const bucket = hasSep
-          ? (code < 128 ? dispatch.sepAscii[code] : dispatch.sepOther)
-          : (code < 128 ? dispatch.noSepAscii[code] : dispatch.noSepOther)
+          ? (code < 128
+              ? dispatch.sepAscii[code]
+              : dispatch.sepOther)
+          : (code < 128
+              ? dispatch.noSepAscii[code]
+              : dispatch.noSepOther)
 
         for (let i = 0; i < bucket.length; i++) {
           const entry = bucket[i]
@@ -1614,7 +1855,9 @@ class UnoGeneratorInternal<Theme extends object = object> {
             continue
           if (isThenable(rawHandler)) {
             const fullIdx = this.config.variants.indexOf(v)
-            return this.matchVariantLoopAsync(result, fullIdx === -1 ? 0 : fullIdx, rawHandler, v, processed, leftToRight, context)
+            return this.matchVariantLoopAsync(result, fullIdx === -1
+              ? 0
+              : fullIdx, rawHandler, v, processed, leftToRight, context)
           }
           const outcome = this.finishVariantHandler(result, v, rawHandler, processed, leftToRight, context)
           if (outcome === 'continue')
@@ -1678,13 +1921,19 @@ class UnoGeneratorInternal<Theme extends object = object> {
     if (!processed.length)
       return null
 
-    const dispatch = variantsLen > 4 ? getVariantDispatch(this.config) : undefined
+    const dispatch = variantsLen > 4
+      ? getVariantDispatch(this.config)
+      : undefined
     if (dispatch?.hasHints) {
       const code = processed.charCodeAt(0)
       const hasSep = hasAnySeparator(processed, dispatch)
       const bucket = hasSep
-        ? (code < 128 ? dispatch.sepAscii[code] : dispatch.sepOther)
-        : (code < 128 ? dispatch.noSepAscii[code] : dispatch.noSepOther)
+        ? (code < 128
+            ? dispatch.sepAscii[code]
+            : dispatch.sepOther)
+        : (code < 128
+            ? dispatch.noSepAscii[code]
+            : dispatch.noSepOther)
 
       const bLen = bucket.length
       if (bLen === 0)
@@ -1708,14 +1957,26 @@ class UnoGeneratorInternal<Theme extends object = object> {
         if (!rawHandler)
           continue
         if (isThenable(rawHandler)) {
-          const result: VariantMatchedResult<Theme> = [raw, processed, [], new Set<Variant<Theme>>()]
+          const result: VariantMatchedResult<Theme> = [
+            raw,
+            processed,
+            [],
+            new Set<Variant<Theme>>(),
+          ]
           const fullIdx = variantsList.indexOf(v)
-          return this.matchVariantLoopAsync(result, fullIdx === -1 ? 0 : fullIdx, rawHandler, v, processed, leftToRight, context)
+          return this.matchVariantLoopAsync(result, fullIdx === -1
+            ? 0
+            : fullIdx, rawHandler, v, processed, leftToRight, context)
         }
         if (isString(rawHandler) && rawHandler === processed)
           continue
 
-        const result: VariantMatchedResult<Theme> = [raw, processed, [], new Set<Variant<Theme>>()]
+        const result: VariantMatchedResult<Theme> = [
+          raw,
+          processed,
+          [],
+          new Set<Variant<Theme>>(),
+        ]
         const outcome = this.finishVariantHandler(result, v, rawHandler, processed, leftToRight, context)
         if (outcome === 'continue')
           continue
@@ -1740,13 +2001,23 @@ class UnoGeneratorInternal<Theme extends object = object> {
       if (!rawHandler)
         continue
       if (isThenable(rawHandler)) {
-        const result: VariantMatchedResult<Theme> = [raw, processed, [], new Set<Variant<Theme>>()]
+        const result: VariantMatchedResult<Theme> = [
+          raw,
+          processed,
+          [],
+          new Set<Variant<Theme>>(),
+        ]
         return this.matchVariantLoopAsync(result, i, rawHandler, v, processed, leftToRight, context)
       }
       if (isString(rawHandler) && rawHandler === processed)
         continue
 
-      const result: VariantMatchedResult<Theme> = [raw, processed, [], new Set<Variant<Theme>>()]
+      const result: VariantMatchedResult<Theme> = [
+        raw,
+        processed,
+        [],
+        new Set<Variant<Theme>>(),
+      ]
       const outcome = this.finishVariantHandler(result, v, rawHandler, processed, leftToRight, context)
       if (outcome === 'continue')
         continue
@@ -1764,10 +2035,26 @@ class UnoGeneratorInternal<Theme extends object = object> {
     current?: string,
   ): readonly VariantMatchedResult<Theme>[] | Promise<readonly VariantMatchedResult<Theme>[]> {
     const res = this.matchVariantsFast(raw, current)
-    if (res === null)
-      return [[raw, current || raw, [], new Set<Variant<Theme>>()]]
-    if (isThenable(res))
-      return Promise.resolve(res).then(r => r ?? [[raw, current || raw, [], new Set<Variant<Theme>>()]])
+    if (res === null) {
+      return [
+        [
+          raw,
+          current || raw,
+          [],
+          new Set<Variant<Theme>>(),
+        ],
+      ]
+    }
+    if (isThenable(res)) {
+      return Promise.resolve(res).then(r => r ?? [
+        [
+          raw,
+          current || raw,
+          [],
+          new Set<Variant<Theme>>(),
+        ],
+      ])
+    }
     return res
   }
 
@@ -1818,7 +2105,9 @@ class UnoGeneratorInternal<Theme extends object = object> {
         sort: undefined,
         noMerge: undefined,
       }
-      return this.config.postprocess.length === 0 ? [obj] : this.runPostprocess(obj)
+      return this.config.postprocess.length === 0
+        ? [obj]
+        : this.runPostprocess(obj)
     }
 
     const leftToRight = this.config.variantApplyOrder === 'left-to-right'
@@ -1829,7 +2118,9 @@ class UnoGeneratorInternal<Theme extends object = object> {
       const entries = v.body?.(parsed[2]) || parsed[2]
       const baseSelector = toEscapedSelector(raw)
       const selector = v.selector?.(baseSelector, entries) || baseSelector
-      const parents = Array.isArray(v.parent) ? v.parent : undefined
+      const parents = Array.isArray(v.parent)
+        ? v.parent
+        : undefined
       const parent = parents ? parents[0] : (v.parent as string | undefined)
       const parentOrder = parents ? parents[1] : undefined
       if (parent != null && parentOrder != null)
@@ -1842,7 +2133,9 @@ class UnoGeneratorInternal<Theme extends object = object> {
         sort: v.sort,
         noMerge: undefined,
       }
-      return this.config.postprocess.length === 0 ? [obj] : this.runPostprocess(obj)
+      return this.config.postprocess.length === 0
+        ? [obj]
+        : this.runPostprocess(obj)
     }
 
     const handlers = !branchState && variantHandlers.length > 1
@@ -1858,7 +2151,9 @@ class UnoGeneratorInternal<Theme extends object = object> {
     // a value decided by a variant is kept even when it is `undefined`, like the one of the leftmost
     // variant in `right-to-left` mode (an arbitrary `group-[...]` or a pseudo element resets the `sort`)
     const decide = <K extends keyof typeof defaults>(input: VariantHandlerContext, key: K): (typeof defaults)[K] =>
-      decided[key] ? input[key] : input[key] ?? defaults[key]
+      decided[key]
+        ? input[key]
+        : input[key] ?? defaults[key]
     const seed = (input: VariantHandlerContext): VariantHandlerContext => leftToRight
       ? {
           ...input,
@@ -1893,7 +2188,9 @@ class UnoGeneratorInternal<Theme extends object = object> {
           // so its values are kept over the ones set by the following variants
           const next = (output: VariantHandlerContext) => {
             const sel = output.selector
-            if (sel && sel !== input.selector && sel.includes(',', sel.startsWith(input.selector) ? input.selector.length : 0)) {
+            if (sel && sel !== input.selector && sel.includes(',', sel.startsWith(input.selector)
+              ? input.selector.length
+              : 0)) {
               const parts = splitSelectorList(sel)
               if (parts) {
                 const idx = splitCursor++
@@ -1921,17 +2218,27 @@ class UnoGeneratorInternal<Theme extends object = object> {
                 decided[key] = true
               return output[key]
             }
-            return previous({ ...output, application, parentOrder: keep('parentOrder'), sort: keep('sort'), layer: keep('layer') })
+            return previous({
+              ...output,
+              application,
+              parentOrder: keep('parentOrder'),
+              sort: keep('sort'),
+              layer: keep('layer'),
+            })
           }
 
           // in `left-to-right` mode the handlers injected by the rule build on the defaults set before them
-          const base = leftToRight && !isUtilityVariant(v) ? defaults : input
+          const base = leftToRight && !isUtilityVariant(v)
+            ? defaults
+            : input
           const context: VariantHandlerContext = {
             ...input,
             entries,
             selector: selector || input.selector,
             parent: parents[0] || input.parent,
-            parentOrder: parents[1] ?? (leftToRight && decided.parentOrder ? undefined : base.parentOrder),
+            parentOrder: parents[1] ?? (leftToRight && decided.parentOrder
+              ? undefined
+              : base.parentOrder),
             layer: v.layer ?? base.layer,
             sort: v.sort ?? base.sort,
           }
@@ -1944,12 +2251,16 @@ class UnoGeneratorInternal<Theme extends object = object> {
             }
           }
 
-          return (v.handle ?? defaultVariantHandler)(leftToRight ? context : recordParent(context), next)
+          return (v.handle ?? defaultVariantHandler)(leftToRight
+            ? context
+            : recordParent(context), next)
         },
         seed,
       )
 
-    const baseSelector = branchState ? branchState.baseSelector : toEscapedSelector(raw)
+    const baseSelector = branchState
+      ? branchState.baseSelector
+      : toEscapedSelector(raw)
     const variantContextResult = handler({
       prefix: '',
       selector: baseSelector,
@@ -2002,20 +2313,34 @@ class UnoGeneratorInternal<Theme extends object = object> {
           return state.result!
         },
         (combined, combinedAncestry) => {
-          const processed = this.config.postprocess.length === 0 ? [combined] : this.runPostprocess(combined)
+          const processed = this.config.postprocess.length === 0
+            ? [combined]
+            : this.runPostprocess(combined)
           if (combinedAncestry.length) {
-            for (let i = 0; i < processed.length; i++)
-              this.tokenProcessor.setParentAncestries(processed[i], [processed[i].parent === combined.parent ? combinedAncestry : []])
+            for (let i = 0; i < processed.length; i++) {
+              this.tokenProcessor.setParentAncestries(processed[i], [
+                processed[i].parent === combined.parent
+                  ? combinedAncestry
+                  : [],
+              ])
+            }
           }
           return processed
         },
       )
     }
 
-    const utilities = this.config.postprocess.length === 0 ? [obj] : this.runPostprocess(obj)
+    const utilities = this.config.postprocess.length === 0
+      ? [obj]
+      : this.runPostprocess(obj)
     if (ancestry.length) {
-      for (let i = 0; i < utilities.length; i++)
-        this.tokenProcessor.setParentAncestries(utilities[i], [utilities[i].parent === parent ? ancestry : []])
+      for (let i = 0; i < utilities.length; i++) {
+        this.tokenProcessor.setParentAncestries(utilities[i], [
+          utilities[i].parent === parent
+            ? ancestry
+            : [],
+        ])
+      }
     }
     return utilities
   }
@@ -2029,7 +2354,13 @@ class UnoGeneratorInternal<Theme extends object = object> {
     if (isString(normalizedBody))
       return normalizedBody
 
-    return this.applyVariants([0, overrideSelector || context.rawSelector, normalizedBody, undefined, context.variantHandlers])
+    return this.applyVariants([
+      0,
+      overrideSelector || context.rawSelector,
+      normalizedBody,
+      undefined,
+      context.variantHandlers,
+    ])
       .map(({ selector, entries, parent }) => {
         // Rules that return their CSS as a raw string bypass the scope
         // placeholder expansion applied to normal utilities at render time,
@@ -2136,7 +2467,9 @@ class UnoGeneratorInternal<Theme extends object = object> {
       const len = small.length
       if (len === 0)
         return undefined
-      const code = processed.length > 0 ? processed.charCodeAt(0) : -1
+      const code = processed.length > 0
+        ? processed.charCodeAt(0)
+        : -1
       for (let i = 0; i < len; i++) {
         const entry = small[i]
         if (entry.charCode !== -1 && code !== entry.charCode)
@@ -2155,8 +2488,10 @@ class UnoGeneratorInternal<Theme extends object = object> {
         if (meta?.prefix) {
           const prefixes = toArray(meta.prefix)
           const prefix = prefixes.find(p => processed.startsWith(p))
-          if (prefix == null)
+          if (prefix == null) {
+            i = skipSamePrefix(small, i)
             continue
+          }
           unprefixed = processed.slice(prefix.length)
         }
 
@@ -2185,15 +2520,21 @@ class UnoGeneratorInternal<Theme extends object = object> {
     }
 
     if (dispatch) {
-      const code = processed.length > 0 ? processed.charCodeAt(0) : -1
+      const code = processed.length > 0
+        ? processed.charCodeAt(0)
+        : -1
       const hasDash = processed.includes('-')
       const candidates = hasDash
         ? (code >= 0 && code < 128
             ? (dispatch.asciiBuckets[code] ?? dispatch.wildcard)
-            : (code >= 128 ? (dispatch.otherBuckets?.get(code) ?? dispatch.wildcard) : dispatch.wildcard))
+            : (code >= 128
+                ? (dispatch.otherBuckets?.get(code) ?? dispatch.wildcard)
+                : dispatch.wildcard))
         : (code >= 0 && code < 128
             ? (dispatch.noDashAsciiBuckets[code] ?? dispatch.noDashWildcard)
-            : (code >= 128 ? (dispatch.otherBuckets?.get(code) ?? dispatch.noDashWildcard) : dispatch.noDashWildcard))
+            : (code >= 128
+                ? (dispatch.otherBuckets?.get(code) ?? dispatch.noDashWildcard)
+                : dispatch.noDashWildcard))
 
       const len = candidates.length
       for (let i = 0; i < len; i++) {
@@ -2212,8 +2553,10 @@ class UnoGeneratorInternal<Theme extends object = object> {
         if (meta?.prefix) {
           const prefixes = toArray(meta.prefix)
           const prefix = prefixes.find(p => processed.startsWith(p))
-          if (prefix == null)
+          if (prefix == null) {
+            i = skipSamePrefix(candidates, i)
             continue
+          }
           unprefixed = processed.slice(prefix.length)
         }
 
@@ -2454,7 +2797,13 @@ class UnoGeneratorInternal<Theme extends object = object> {
       }
 
       if (!hasControlSymbol) {
-        out.push([meta!.__index!, raw, css as CSSEntries, meta, context.variantHandlers])
+        out.push([
+          meta!.__index!,
+          raw,
+          css as CSSEntries,
+          meta,
+          context.variantHandlers,
+        ])
         continue
       }
 
@@ -2512,14 +2861,25 @@ class UnoGeneratorInternal<Theme extends object = object> {
       // have cloned or rebuilt from them (a missing property and `undefined` being the same),
       // the other handlers are injected by the rule
       const sameHandler = (a: VariantHandler, b: VariantHandler) => {
-        const keys = new Set([...Object.keys(a), ...Object.keys(b)])
+        const keys = new Set([
+          ...Object.keys(a),
+          ...Object.keys(b),
+        ])
         return keys.size > 0 && [...keys].every(key => (a as Record<string, unknown>)[key] === (b as Record<string, unknown>)[key])
       }
       const isDerived = (handler: VariantHandler) => utilityVariants.some(utility => utility === handler || sameHandler(handler, utility))
       // a copy of a variant modified by a callback keeps its mark, drop it
-      variants = variants.map(handler => isDerived(handler) ? markUtilityVariant(handler) : unmarkUtilityVariant(handler))
+      variants = variants.map(handler => isDerived(handler)
+        ? markUtilityVariant(handler)
+        : unmarkUtilityVariant(handler))
 
-      out.push([meta!.__index!, raw, css as CSSEntries, entryMeta, variants])
+      out.push([
+        meta!.__index!,
+        raw,
+        css as CSSEntries,
+        entryMeta,
+        variants,
+      ])
     }
     return out
   }
@@ -2530,8 +2890,19 @@ class UnoGeneratorInternal<Theme extends object = object> {
   ): StringifiedUtil<Theme>[] | undefined {
     if (!parsed)
       return
-    if (isRawUtil(parsed))
-      return [[parsed[0], undefined, parsed[1], undefined, parsed[2], this.config.details ? context : undefined, undefined]]
+    if (isRawUtil(parsed)) {
+      return [
+        [
+          parsed[0],
+          undefined,
+          parsed[1],
+          undefined,
+          parsed[2],
+          this.config.details ? context : undefined,
+          undefined,
+        ],
+      ]
+    }
 
     const utilities = this.applyVariants(parsed)
     const parsedMeta = parsed[3]
@@ -2562,7 +2933,15 @@ class UnoGeneratorInternal<Theme extends object = object> {
           sort: metaSort,
         }
       }
-      const output: StringifiedUtil<Theme> = [parsed[0], util.selector, body, util.parent, ruleMeta, detailsContext, util.noMerge]
+      const output: StringifiedUtil<Theme> = [
+        parsed[0],
+        util.selector,
+        body,
+        util.parent,
+        ruleMeta,
+        detailsContext,
+        util.noMerge,
+      ]
       // `util.sort` is the variant handler's position, not the rule's sort: keep it on the util so
       // `ruleMeta.sort` stays the value the rule itself declared
       if (util.sort !== undefined)
@@ -2573,13 +2952,19 @@ class UnoGeneratorInternal<Theme extends object = object> {
       if (propertyIndex || this.config.variantOrder) {
         // `-mt-1` and `!p-1` are variants too, but they only change the values: they keep their own
         // selector, so they are emitted where the plain utility would be
-        const hasVariant = util.parent || util.selector !== plainSelector ? 1 : 0
-        const anchor = typeof ruleMeta.sort === 'string' ? ruleMeta.sort : undefined
+        const hasVariant = util.parent || util.selector !== plainSelector
+          ? 1
+          : 0
+        const anchor = typeof ruleMeta.sort === 'string'
+          ? ruleMeta.sort
+          : undefined
         this.tokenProcessor.setSortKey(output, readSortKey(
           util.entries,
           propertyIndex,
           parsed[1],
-          hasVariant ? this.variantIndicesOf(parsed[4]) : undefined,
+          hasVariant
+            ? this.variantIndicesOf(parsed[4])
+            : undefined,
           anchor,
         ))
       }
@@ -2607,6 +2992,8 @@ class UnoGeneratorInternal<Theme extends object = object> {
     let result: string | ShortcutValue[] | undefined
     let stringResult: string[] | undefined
     let inlineResult: ShortcutInlineValue[] | undefined
+    // a second lookup can only differ after a match, or with a stateful matcher
+    let retryLookup = false
 
     for (let i = 0; i < shortcutsLen; i++) {
       const s = shortcuts[i]
@@ -2620,6 +3007,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
       }
       if (isStaticShortcut(s)) {
         if (s[0] === unprefixed) {
+          retryLookup = true
           meta = meta || s[2]
           result = s[1]
           if (this.config.details) {
@@ -2631,6 +3019,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
       }
       else {
         const match = unprefixed.match(s[0])
+        retryLookup ||= !!match || isStatefulMatcher(s[0])
         if (match)
           result = s[1](match, context)
         if (result) {
@@ -2653,7 +3042,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
     }
 
     if (!result && !skipVariantMatch) {
-      return this.expandShortcutAsync(input, context, depth, skipVariantMatch)
+      return this.expandShortcutAsync(input, context, retryLookup, depth, skipVariantMatch)
     }
 
     if (!stringResult?.length && !inlineResult?.length)
@@ -2681,6 +3070,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
   private async expandShortcutAsync(
     input: string,
     context: RuleContext<Theme>,
+    retryLookup: boolean,
     depth = 5,
     skipVariantMatch = false,
   ): Promise<[(string | ShortcutInlineValue)[], RuleMeta | undefined] | undefined> {
@@ -2699,7 +3089,9 @@ class UnoGeneratorInternal<Theme extends object = object> {
     let stringResult: string[] | undefined
     let inlineResult: ShortcutInlineValue[] | undefined
 
-    for (const s of this.config.shortcuts) {
+    for (const s of retryLookup
+      ? this.config.shortcuts
+      : []) {
       let unprefixed = input
       if (s[2]?.prefix) {
         const prefixes = toArray(s[2].prefix)
@@ -2735,7 +3127,9 @@ class UnoGeneratorInternal<Theme extends object = object> {
 
     // expand nested shortcuts with variants
     if (!result && !skipVariantMatch) {
-      const matched = isString(input) ? await this.matchVariants(input) : [input]
+      const matched = isString(input)
+        ? await this.matchVariants(input)
+        : [input]
       for (const match of matched) {
         const [raw, inputWithoutVariant, handles] = match
         if (raw !== inputWithoutVariant) {
@@ -2750,7 +3144,18 @@ class UnoGeneratorInternal<Theme extends object = object> {
             inlineResult = (expanded[0].filter(i => !isString(i)) as ShortcutInlineValue[]).map((item) => {
               // the variants of the shortcut wrap the ones of its utilities
               const shortcutFirst = this.config.variantApplyOrder === 'left-to-right'
-              return { handles: shortcutFirst ? [...handles, ...item.handles] : [...item.handles, ...handles], value: item.value }
+              return {
+                handles: shortcutFirst
+                  ? [
+                      ...handles,
+                      ...item.handles,
+                    ]
+                  : [
+                      ...item.handles,
+                      ...handles,
+                    ],
+                value: item.value,
+              }
             })
           }
         }
@@ -2793,7 +3198,15 @@ class UnoGeneratorInternal<Theme extends object = object> {
             // rule
             ? await this.parseUtil(i, context, true, meta.prefix) as ParsedUtil[]
             // inline CSS value in shortcut
-            : [[Number.POSITIVE_INFINITY, '{inline}', normalizeCSSEntries(i.value), undefined, i.handles] as ParsedUtil]
+            : [
+                [
+                  Number.POSITIVE_INFINITY,
+                  '{inline}',
+                  normalizeCSSEntries(i.value),
+                  undefined,
+                  i.handles,
+                ] as ParsedUtil,
+              ]
 
           if (!result && this.config.warn)
             warnOnce(`unmatched utility "${i}" in shortcut "${parent[1]}"`)
@@ -2808,17 +3221,34 @@ class UnoGeneratorInternal<Theme extends object = object> {
     const rawStringifiedUtil: StringifiedUtil<Theme>[] = []
     for (const item of parsed) {
       if (isRawUtil(item)) {
-        rawStringifiedUtil.push([item[0], undefined, item[1], undefined, item[2], this.config.details ? context : undefined, undefined])
+        rawStringifiedUtil.push([
+          item[0],
+          undefined,
+          item[1],
+          undefined,
+          item[2],
+          this.config.details ? context : undefined,
+          undefined,
+        ])
         continue
       }
 
       const isNoMerge = Object.fromEntries(item[2])[symbols.shortcutsNoMerge]
-      const shortcutVariants = isNoMerge ? [] : parentVariants
+      const shortcutVariants = isNoMerge
+        ? []
+        : parentVariants
       // the variants of the shortcut wrap the ones of its utilities, the handlers injected by
       // the rules keep being applied before all of them
       const variants = this.config.variantApplyOrder === 'left-to-right' && shortcutVariants.length
-        ? [...item[4].filter(h => !isUtilityVariant(h)), ...shortcutVariants, ...item[4].filter(isUtilityVariant)]
-        : [...item[4], ...shortcutVariants]
+        ? [
+            ...item[4].filter(h => !isUtilityVariant(h)),
+            ...shortcutVariants,
+            ...item[4].filter(isUtilityVariant),
+          ]
+        : [
+            ...item[4],
+            ...shortcutVariants,
+          ]
       for (const util of this.applyVariants(item, variants, raw)) {
         const { selector, entries, parent, sort, noMerge, layer } = util
         // find existing layer and merge
@@ -2832,7 +3262,9 @@ class UnoGeneratorInternal<Theme extends object = object> {
         const utilAncestries = this.tokenProcessor.getParentAncestries(util)
         if (mapItem[0].length || utilAncestries.length > 1 || utilAncestries[0].length > 0) {
           this.tokenProcessor.setParentAncestries(mapItem, [
-            ...(mapItem[0].length ? this.tokenProcessor.getParentAncestries(mapItem) : []),
+            ...(mapItem[0].length
+              ? this.tokenProcessor.getParentAncestries(mapItem)
+              : []),
             ...utilAncestries,
           ])
         }
@@ -2853,7 +3285,11 @@ class UnoGeneratorInternal<Theme extends object = object> {
       for (const blocks of blocksByParent.values()) {
         let index = Number.NEGATIVE_INFINITY
         blocks
-          .sort((a, b) => a.sort - b.sort || (a.block[1] < b.block[1] ? -1 : a.block[1] > b.block[1] ? 1 : 0))
+          .sort((a, b) => a.sort - b.sort || (a.block[1] < b.block[1]
+            ? -1
+            : a.block[1] > b.block[1]
+              ? 1
+              : 0))
           .forEach(({ block }) => {
             block[1] = index = Math.max(block[1], index)
           })
@@ -2864,7 +3300,9 @@ class UnoGeneratorInternal<Theme extends object = object> {
     // they share the property part of the key, and each block carries the variant depth of its selector
     const propertyIndex = this.getPropertyIndex()
     const wantsKey = !!propertyIndex || !!this.config.variantOrder
-    const anchor = typeof meta.sort === 'string' ? meta.sort : undefined
+    const anchor = typeof meta.sort === 'string'
+      ? meta.sort
+      : undefined
     let shortcutOrder: number | number[] = []
     let shortcutCount = 0
     if (wantsKey) {
@@ -2891,16 +3329,34 @@ class UnoGeneratorInternal<Theme extends object = object> {
               const maxSort = Math.max(...entrySortPair.map(e => e[1] ?? 0))
               const hasHandlerSort = entrySortPair.some(e => e[1] !== undefined)
               const entriesList = entrySortPair.map(e => e[0])
-              return (flatten ? [entriesList.flat(1)] : entriesList).map((entries: CSSEntries): StringifiedUtil<Theme> | undefined => {
+              return (flatten
+                ? [
+                    entriesList.flat(1),
+                  ]
+                : entriesList).map((entries: CSSEntries): StringifiedUtil<Theme> | undefined => {
                 const body = entriesToCss(entries)
                 if (body) {
-                  const output: StringifiedUtil<Theme> = [index, selector, body, joinedParents, { ...meta, noMerge, layer }, this.config.details ? context : undefined, undefined]
+                  const output: StringifiedUtil<Theme> = [
+                    index,
+                    selector,
+                    body,
+                    joinedParents,
+                    { ...meta, noMerge, layer },
+                    this.config.details ? context : undefined,
+                    undefined,
+                  ]
                   if (hasHandlerSort)
                     (output as VariantSortCarrier)[VARIANT_SORT] = maxSort
                   if (itemAncestries.length > 1 || itemAncestries[0].length > 0)
                     this.tokenProcessor.setParentAncestries(output, itemAncestries)
-                  if (wantsKey)
-                    this.tokenProcessor.setSortKey(output, [shortcutOrder, shortcutCount, raw, variantsIndices ?? []])
+                  if (wantsKey) {
+                    this.tokenProcessor.setSortKey(output, [
+                      shortcutOrder,
+                      shortcutCount,
+                      raw,
+                      variantsIndices ?? [],
+                    ])
+                  }
                   return output
                 }
                 return undefined
@@ -2908,8 +3364,14 @@ class UnoGeneratorInternal<Theme extends object = object> {
             }
 
             const merges = [
-              [e.filter(([, noMerge]) => noMerge).map(([entries, , sort]) => [entries, sort]), true],
-              [e.filter(([, noMerge]) => !noMerge).map(([entries, , sort]) => [entries, sort]), false],
+              [
+                e.filter(([, noMerge]) => noMerge).map(([entries, , sort]) => [entries, sort]),
+                true,
+              ],
+              [
+                e.filter(([, noMerge]) => !noMerge).map(([entries, , sort]) => [entries, sort]),
+                false,
+              ],
             ] as [[CSSEntries, number | undefined][], boolean][]
 
             return merges.map(([e, noMerge]) => [
@@ -2957,12 +3419,17 @@ export function hasScopePlaceholder(css: string) {
 }
 
 function applyScope(css: string, scope?: string) {
-  if (css.includes('$$') && hasScopePlaceholder(css))
-    return css.replace(regexScopePlaceholder, scope ? ` ${scope} ` : ' ')
+  if (css.includes('$$') && hasScopePlaceholder(css)) {
+    return css.replace(regexScopePlaceholder, scope
+      ? ` ${scope} `
+      : ' ')
+  }
   if (!scope)
     return css
   const parts = splitSelectorList(css)
-  return parts ? parts.map(s => `${scope} ${s}`).join(',') : `${scope} ${css}`
+  return parts
+    ? parts.map(s => `${scope} ${s}`).join(',')
+    : `${scope} ${css}`
 }
 
 interface SelectorBranchResult {
@@ -3004,15 +3471,27 @@ function expandSelectorBranches(
       && g.ancestry.length === ancestry.length && g.ancestry.every((v, i) => v === ancestry[i])
       && (g.obj.entries === obj.entries || (g.css ??= entriesToCss(g.obj.entries)) === entriesToCss(obj.entries)),
     )
-    if (match)
+    if (match) {
       match.selectors.push(obj.selector)
-    else
-      groups.push({ obj, selectors: [obj.selector], ancestry })
+    }
+    else {
+      groups.push({
+        obj,
+        selectors: [obj.selector],
+        ancestry,
+      })
+    }
   }
 
   const utilities: UtilObject[] = []
-  for (const { obj, selectors, ancestry } of groups)
-    utilities.push(...finalize(selectors.length === 1 ? obj : { ...obj, selector: selectors.join(',') }, ancestry))
+  for (const { obj, selectors, ancestry } of groups) {
+    utilities.push(...finalize(selectors.length === 1
+      ? obj
+      : {
+          ...obj,
+          selector: selectors.join(','),
+        }, ancestry))
+  }
   return utilities
 }
 

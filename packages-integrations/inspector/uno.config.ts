@@ -30,7 +30,10 @@ export function createConfig(): UserConfig {
       }),
     ],
     rules: [
-      [/^context-(.+)$/, colorResolver('--context-color', 'context-color')],
+      [
+        /^context-(.+)$/,
+        colorResolver('--context-color', 'context-color'),
+      ],
     ],
     shortcuts: {
       'border-main': 'border-gray:20',

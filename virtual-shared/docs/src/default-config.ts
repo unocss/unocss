@@ -7,7 +7,10 @@ import {
 
 export default defineConfig({
   rules: [
-    ['custom-rule', { color: 'red' }],
+    [
+      'custom-rule',
+      { color: 'red' },
+    ],
   ],
   shortcuts: {
     'custom-shortcut': 'text-lg text-orange hover:text-teal',

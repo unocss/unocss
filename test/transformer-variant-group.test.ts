@@ -12,14 +12,19 @@ describe('transformer-variant-group', () => {
   async function transform(code: string) {
     const s = new MagicString(code)
     const result = await transformer.transform(s, '', {} as UnocssPluginContext)
-    return { transformed: s.toString(), annotations: result!.highlightAnnotations }
+    return {
+      transformed: s.toString(),
+      annotations: result!.highlightAnnotations,
+    }
   }
 
   it('filters source without variant groups', () => {
     expect(transformer.codeFilter?.('class="hover:text-red"', 'fixture.vue')).toBe(false)
     expect(transformer.codeFilter?.('class="hover:(text-red)"', 'fixture.vue')).toBe(true)
 
-    const strictTransformer = transformerVariantGroup({ separators: [':'] })
+    const strictTransformer = transformerVariantGroup({
+      separators: [':'],
+    })
     expect(strictTransformer.codeFilter?.('class="hover-(text-red)"', 'fixture.vue')).toBe(false)
   })
 
@@ -112,14 +117,22 @@ describe('transformer-variant-group', () => {
   })
 
   it('keeps tailwind v4 css variable shorthand with presetWind4', async () => {
-    const uno = await createGenerator({ presets: [presetWind4()] })
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
     const s = new MagicString('<div class="w-30 bg-(--primary) hover:(bg-(--accent) text-red)"></div>')
     await transformer.transform(s, '', { uno } as UnocssPluginContext)
     expect(s.toString()).toBe('<div class="w-30 bg-(--primary) hover:bg-(--accent) hover:text-red"></div>')
   })
 
   it('keeps tailwind v4 css variable shorthand inside a group with a named variant', async () => {
-    const uno = await createGenerator({ presets: [presetWind4()] })
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
     const s = new MagicString('<div class="hover:(group-hover/card:bg-(--primary) underline)"></div>')
     await transformer.transform(s, '', { uno } as UnocssPluginContext)
     expect(s.toString()).toBe('<div class="hover:group-hover/card:bg-(--primary) hover:underline"></div>')
@@ -132,21 +145,35 @@ describe('transformer-variant-group', () => {
   })
 
   it('reads css variable shorthand from the config, set by any preset', async () => {
-    const uno = await createGenerator({ presets: [{ name: 'custom-preset', cssVarShorthand: true }] })
+    const uno = await createGenerator({
+      presets: [
+        { name: 'custom-preset', cssVarShorthand: true },
+      ],
+    })
     const s = new MagicString('<div class="bg-(--primary)"></div>')
     await transformer.transform(s, '', { uno } as UnocssPluginContext)
     expect(s.toString()).toBe('<div class="bg-(--primary)"></div>')
   })
 
   it('lets the user config disable css variable shorthand set by presetWind4', async () => {
-    const uno = await createGenerator({ presets: [presetWind4()], cssVarShorthand: false })
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+      cssVarShorthand: false,
+    })
     const s = new MagicString('<div class="foo-(--bar)"></div>')
     await transformer.transform(s, '', { uno } as UnocssPluginContext)
     expect(s.toString()).toBe('<div class="foo---bar"></div>')
   })
 
   it('expands dash groups starting with `--` for custom rules without presetWind4', async () => {
-    const rules: Rule[] = [['foo---bar', { color: 'red' }]]
+    const rules: Rule[] = [
+      [
+        'foo---bar',
+        { color: 'red' },
+      ],
+    ]
     const uno = await createGenerator({ rules })
     const s = new MagicString('<div class="foo-(--bar)"></div>')
     await transformer.transform(s, '', { uno } as UnocssPluginContext)

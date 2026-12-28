@@ -7,7 +7,9 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [
     UnoCSS({
-      presets: [presetWind4()],
+      presets: [
+        presetWind4(),
+      ],
     }),
     solidStart(),
     nitro(),

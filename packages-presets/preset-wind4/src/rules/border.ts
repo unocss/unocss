@@ -3,46 +3,102 @@ import type { Theme } from '../theme'
 import { notNull } from '@unocss/core'
 import { colorCSSGenerator, cornerMap, directionMap, generateThemeVariable, globalKeywords, h, hasParseableColor, isSize, parseColor, SpecialColorKey, trackTheme } from '../utils'
 
-export const borderStyles = ['solid', 'dashed', 'dotted', 'double', 'hidden', 'none', 'groove', 'ridge', 'inset', 'outset', ...globalKeywords]
+export const borderStyles = [
+  'solid',
+  'dashed',
+  'dotted',
+  'double',
+  'hidden',
+  'none',
+  'groove',
+  'ridge',
+  'inset',
+  'outset',
+  ...globalKeywords,
+]
 
 export const borders: Rule<Theme>[] = [
   // compound
-  [/^(?:border|b)()(?:-(.+))?$/, handlerBorderSize, { autocomplete: '(border|b)-<directions>' }],
+  [
+    /^(?:border|b)()(?:-(.+))?$/,
+    handlerBorderSize,
+    { autocomplete: '(border|b)-<directions>' },
+  ],
   [/^(?:border|b)-([xy])(?:-(.+))?$/, handlerBorderSize],
   [/^(?:border|b)-([rltbse])(?:-(.+))?$/, handlerBorderSize],
   [/^(?:border|b)-(block|inline)(?:-(.+))?$/, handlerBorderSize],
   [/^(?:border|b)-([bi][se])(?:-(.+))?$/, handlerBorderSize],
 
   // size
-  [/^(?:border|b)-()(?:width|size)-(.+)$/, handlerBorderSize, { autocomplete: ['(border|b)-<num>', '(border|b)-<directions>-<num>'] }],
+  [
+    /^(?:border|b)-()(?:width|size)-(.+)$/,
+    handlerBorderSize,
+    {
+      autocomplete: ['(border|b)-<num>', '(border|b)-<directions>-<num>'],
+    },
+  ],
   [/^(?:border|b)-([xy])-(?:width|size)-(.+)$/, handlerBorderSize],
   [/^(?:border|b)-([rltbse])-(?:width|size)-(.+)$/, handlerBorderSize],
   [/^(?:border|b)-(block|inline)-(?:width|size)-(.+)$/, handlerBorderSize],
   [/^(?:border|b)-([bi][se])-(?:width|size)-(.+)$/, handlerBorderSize],
 
   // colors
-  [/^(?:border|b)-()(?:color-)?(.+)$/, handlerBorderColorOrSize, { autocomplete: ['(border|b)-$colors', '(border|b)-<directions>-$colors'] }],
+  [
+    /^(?:border|b)-()(?:color-)?(.+)$/,
+    handlerBorderColorOrSize,
+    {
+      autocomplete: ['(border|b)-$colors', '(border|b)-<directions>-$colors'],
+    },
+  ],
   [/^(?:border|b)-([xy])-(?:color-)?(.+)$/, handlerBorderColorOrSize],
   [/^(?:border|b)-([rltbse])-(?:color-)?(.+)$/, handlerBorderColorOrSize],
   [/^(?:border|b)-(block|inline)-(?:color-)?(.+)$/, handlerBorderColorOrSize],
   [/^(?:border|b)-([bi][se])-(?:color-)?(.+)$/, handlerBorderColorOrSize],
 
   // opacity
-  [/^(?:border|b)-()op(?:acity)?-?(.+)$/, handlerBorderOpacity, { autocomplete: '(border|b)-(op|opacity)-<percent>' }],
+  [
+    /^(?:border|b)-()op(?:acity)?-?(.+)$/,
+    handlerBorderOpacity,
+    { autocomplete: '(border|b)-(op|opacity)-<percent>' },
+  ],
   [/^(?:border|b)-([xy])-op(?:acity)?-?(.+)$/, handlerBorderOpacity],
   [/^(?:border|b)-([rltbse])-op(?:acity)?-?(.+)$/, handlerBorderOpacity],
   [/^(?:border|b)-(block|inline)-op(?:acity)?-?(.+)$/, handlerBorderOpacity],
   [/^(?:border|b)-([bi][se])-op(?:acity)?-?(.+)$/, handlerBorderOpacity],
 
   // radius
-  [/^(?:border-|b-)?(?:rounded|rd)()(?:-(.+))?$/, handlerRounded, { autocomplete: ['(border|b)-(rounded|rd)', '(border|b)-(rounded|rd)-$radius', '(rounded|rd)', '(rounded|rd)-$radius'] }],
+  [
+    /^(?:border-|b-)?(?:rounded|rd)()(?:-(.+))?$/,
+    handlerRounded,
+    {
+      autocomplete: [
+        '(border|b)-(rounded|rd)',
+        '(border|b)-(rounded|rd)-$radius',
+        '(rounded|rd)',
+        '(rounded|rd)-$radius',
+      ],
+    },
+  ],
   [/^(?:border-|b-)?(?:rounded|rd)-([rltbse])(?:-(.+))?$/, handlerRounded],
   [/^(?:border-|b-)?(?:rounded|rd)-([rltb]{2})(?:-(.+))?$/, handlerRounded],
   [/^(?:border-|b-)?(?:rounded|rd)-([bise][se])(?:-(.+))?$/, handlerRounded],
   [/^(?:border-|b-)?(?:rounded|rd)-([bi][se]-[bi][se])(?:-(.+))?$/, handlerRounded],
 
   // style
-  [/^(?:border|b)-(?:style-)?()(.+)$/, handlerBorderStyle, { autocomplete: ['(border|b)-style', `(border|b)-(${borderStyles.join('|')})`, '(border|b)-<directions>-style', `(border|b)-<directions>-(${borderStyles.join('|')})`, `(border|b)-<directions>-style-(${borderStyles.join('|')})`, `(border|b)-style-(${borderStyles.join('|')})`] }],
+  [
+    /^(?:border|b)-(?:style-)?()(.+)$/,
+    handlerBorderStyle,
+    {
+      autocomplete: [
+        '(border|b)-style',
+        `(border|b)-(${borderStyles.join('|')})`,
+        '(border|b)-<directions>-style',
+        `(border|b)-<directions>-(${borderStyles.join('|')})`,
+        `(border|b)-<directions>-style-(${borderStyles.join('|')})`,
+        `(border|b)-style-(${borderStyles.join('|')})`,
+      ],
+    },
+  ],
   [/^(?:border|b)-([xy])-(?:style-)?(.+)$/, handlerBorderStyle],
   [/^(?:border|b)-([rltbse])-(?:style-)?(.+)$/, handlerBorderStyle],
   [/^(?:border|b)-(block|inline)-(?:style-)?(.+)$/, handlerBorderStyle],
@@ -123,7 +179,9 @@ function handlerRounded([, a = '', s = 'DEFAULT']: string[], { theme }: RuleCont
 
       return cornerMap[a].map(i => [
         `border${i}-radius`,
-        isVar ? generateThemeVariable('radius', s) : _v,
+        isVar
+          ? generateThemeVariable('radius', s)
+          : _v,
       ])
     }
   }

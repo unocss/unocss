@@ -26,11 +26,12 @@ import { resolveWorkspaceRoots } from './utils/roots'
 const connection = createConnection(ProposedFeatures.all)
 const documents = new TextDocuments(TextDocument)
 
-interface UnocssSettingsInput extends Partial<Omit<ServerSettings, 'autocompleteMatchType' | 'autocompleteStrict' | 'autocompleteMaxItems'>> {
+interface UnocssSettingsInput extends Partial<Omit<ServerSettings, 'autocompleteMatchType' | 'autocompleteStrict' | 'autocompleteMaxItems' | 'autocompleteClassAttributes'>> {
   autocomplete?: {
     matchType?: ServerSettings['autocompleteMatchType']
     strict?: boolean
     maxItems?: number
+    classAttributes?: string[]
   }
 }
 
@@ -49,6 +50,8 @@ let settings: ServerSettings = { ...defaultSettings }
 let contextManager: ContextManager
 let hasWatchedFilesCapability = false
 let serverInitialized = false
+let markReady: () => void
+const ready = new Promise<void>(resolve => markReady = resolve)
 let watcherDisposable: Disposable | undefined
 let watcherGeneration = 0
 let activeWatcherGeneration = 0
@@ -63,6 +66,7 @@ function mergeSettings(unocssSettings: UnocssSettingsInput = {}) {
     autocompleteMatchType: unocssSettings?.autocomplete?.matchType ?? defaultSettings.autocompleteMatchType,
     autocompleteStrict: unocssSettings?.autocomplete?.strict ?? defaultSettings.autocompleteStrict,
     autocompleteMaxItems: unocssSettings?.autocomplete?.maxItems ?? defaultSettings.autocompleteMaxItems,
+    autocompleteClassAttributes: unocssSettings?.autocomplete?.classAttributes ?? defaultSettings.autocompleteClassAttributes ?? [],
   }
 }
 
@@ -100,7 +104,9 @@ function createContextManager() {
   contextManager = new ContextManager(
     workspaceContext.rootPath,
     connection,
-    workspaceContext.folderPaths.length ? workspaceContext.folderPaths : [workspaceContext.rootPath],
+    workspaceContext.folderPaths.length
+      ? workspaceContext.folderPaths
+      : [workspaceContext.rootPath],
   )
 
   contextManager.events.on('contextReload', (ctx) => {
@@ -137,10 +143,12 @@ async function updateConfigWatchers(): Promise<void> {
               },
               kind: WatchKind.Create | WatchKind.Change | WatchKind.Delete,
             }))
-          : [{
-              globPattern: '**/{uno,unocss,vite,svelte,astro,nuxt,iles}.config.{js,mjs,cjs,ts,mts,cts}',
-              kind: WatchKind.Create | WatchKind.Change | WatchKind.Delete,
-            }],
+          : [
+              {
+                globPattern: '**/{uno,unocss,vite,svelte,astro,nuxt,iles}.config.{js,mjs,cjs,ts,mts,cts}',
+                kind: WatchKind.Create | WatchKind.Change | WatchKind.Delete,
+              },
+            ],
       },
     )
   }
@@ -175,6 +183,15 @@ function getContextManager() {
   return contextManager
 }
 
+/**
+ * Wait for the settings and configs to be loaded. The editor sends some requests only once
+ * for a file that is already open on startup, so they should not be answered before that.
+ */
+async function getReadyContextManager() {
+  await ready
+  return contextManager
+}
+
 connection.onInitialize((params) => {
   hasWatchedFilesCapability = !!params.capabilities.workspace?.didChangeWatchedFiles?.dynamicRegistration
   const initializationOptions = params.initializationOptions as WorkspaceInitializationOptions | undefined
@@ -190,7 +207,7 @@ connection.onInitialize((params) => {
   // Register all LSP capabilities
   registerCompletion(connection, documents, getContextManager, getSettings)
   registerHover(connection, documents, getContextManager, getSettings)
-  registerColorProvider(connection, documents, getContextManager, getSettings)
+  registerColorProvider(connection, documents, getReadyContextManager, getSettings)
   registerReferences(connection, documents, getContextManager, getSettings)
 
   return {
@@ -213,10 +230,15 @@ connection.onInitialized(async () => {
   }
   catch {}
 
-  if (contextManager) {
-    contextManager.setFilter(settings.include, settings.exclude)
-    await contextManager.ready
-    await applyConfiguredRoots()
+  try {
+    if (contextManager) {
+      contextManager.setFilter(settings.include, settings.exclude)
+      await contextManager.ready
+      await applyConfiguredRoots()
+    }
+  }
+  finally {
+    markReady()
   }
   serverInitialized = true
   connection.console.log('✅ UnoCSS Language Server initialized')
@@ -260,6 +282,7 @@ connection.onRequest('unocss/reloadConfig', async () => {
 })
 
 connection.onRequest('unocss/getMatchedCount', async (params: { uri: string }) => {
+  const contextManager = await getReadyContextManager()
   if (!contextManager)
     return { count: 0 }
 
@@ -281,6 +304,7 @@ connection.onRequest('unocss/getMatchedCount', async (params: { uri: string }) =
 })
 
 connection.onRequest('unocss/getMatchedPositions', async (params: { uri: string }) => {
+  const contextManager = await getReadyContextManager()
   if (!contextManager)
     return { positions: [] }
 

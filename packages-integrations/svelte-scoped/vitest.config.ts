@@ -3,7 +3,10 @@ import { alias, aliasSource } from '../../alias.ts'
 
 export default defineProject({
   resolve: {
-    alias: { ...aliasSource, ...alias },
+    alias: {
+      ...aliasSource,
+      ...alias,
+    },
   },
   test: {
     name: 'svelte-scoped:unit',

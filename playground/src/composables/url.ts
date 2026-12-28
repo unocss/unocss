@@ -36,7 +36,12 @@ export function updateUrl() {
 }
 
 throttledWatch(
-  [customConfigRaw, inputHTML, customCSS, options],
+  [
+    customConfigRaw,
+    inputHTML,
+    customCSS,
+    options,
+  ],
   () => updateUrl(),
   { throttle: 1000, deep: true },
 )

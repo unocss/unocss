@@ -63,7 +63,14 @@ async function report() {
   const ninetyNine = percentile(0.99)
 
   // base on what you want to compare
-  const data = { average, 'min': minimum, '50%': fifty, '75%': seventyFive, '95%': ninetyFive, '99%': ninetyNine }[metric]
+  const data = {
+    average,
+    'min': minimum,
+    '50%': fifty,
+    '75%': seventyFive,
+    '95%': ninetyFive,
+    '99%': ninetyNine,
+  }[metric]
 
   const baseTime = data.find(i => i[0] === 'none')[1]
   const fastest = data.sort((a, b) => a[1] - b[1])[1][1]
@@ -89,10 +96,14 @@ async function report() {
     const slowdown = d / (fastest - baseTime)
     logs.push([
       name.padEnd(12, ' '),
-      (versions[name] ? `v${(versions[name])}` : '').padEnd(14, ' '),
+      (versions[name]
+        ? `v${(versions[name])}`
+        : '').padEnd(14, ' '),
       `${t.toFixed(2).padStart(10, ' ')} ms /`,
       `delta.${(d).toFixed(2).padStart(10, ' ')} ms`,
-      slowdown ? `(x${slowdown.toFixed(2)})` : '',
+      slowdown
+        ? `(x${slowdown.toFixed(2)})`
+        : '',
     ].join(' '))
   })
 

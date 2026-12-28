@@ -13,8 +13,15 @@ export interface GenerateOptions {
 
 export async function generate(candidates: string | string[], options: GenerateOptions = {}) {
   const { presetOptions, ...generatorOptions } = options
-  const tokens = typeof candidates === 'string' ? [candidates] : candidates
-  const uno = await createGenerator({ presets: [presetWind4(presetOptions)], ...generatorOptions })
+  const tokens = typeof candidates === 'string'
+    ? [candidates]
+    : candidates
+  const uno = await createGenerator({
+    presets: [
+      presetWind4(presetOptions),
+    ],
+    ...generatorOptions,
+  })
   const tailwind = await compile(`${await tailwindTheme}\n@tailwind utilities;`)
   return {
     wind: parse((await uno.generate(tokens)).css),

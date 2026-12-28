@@ -8,14 +8,18 @@ const directory = process.env.BENCHMARK_REPORT_DIR
 if (!directory)
   throw new Error('BENCHMARK_REPORT_DIR is required')
 await mkdir(directory, { recursive: true })
-const directories = { current: resolve('current') }
+const directories = {
+  current: resolve('current'),
+}
 if (process.env.BENCHMARK_BASE_DIR)
   directories.base = process.env.BENCHMARK_BASE_DIR
 const samples = { current: [], base: [] }
 console.log(`Node ${process.version}; CPU ${cpus()[0]?.model}; three alternating measurement rounds`)
 
 for (let round = 0; round < 3; round++) {
-  const order = round % 2 === 0 ? ['base', 'current'] : ['current', 'base']
+  const order = round % 2 === 0
+    ? ['base', 'current']
+    : ['current', 'base']
   for (const side of order) {
     if (!directories[side])
       continue

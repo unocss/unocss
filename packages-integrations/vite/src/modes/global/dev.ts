@@ -1,5 +1,5 @@
 import type { GenerateResult, UnocssPluginContext } from '@unocss/core'
-import type { Plugin, Update, ViteDevServer } from 'vite'
+import type { Environment, Plugin, Update, ViteDevServer } from 'vite'
 import type { VitePluginConfig } from '../../types'
 import process from 'node:process'
 import MagicString from 'magic-string'
@@ -19,15 +19,34 @@ const HASH_LENGTH = 6
  * but keep inline requests virtual so Vite skips filesystem checks (#5494).
  * Vite 5 checks the `?inline` request URL against `server.fs.allow` instead and
  * answers a `\0` id with the SPA fallback, so there the id lives in the root.
+ *
+ * Environments that evaluate modules in Node (SSR, Vitest) resolve them from disk:
+ * `/__uno.css` turns into `file:///__uno.css`, a URL without a drive letter that
+ * `createRequire` rejects on Windows (#5149), so there the id is anchored at the
+ * project root instead. The decision is made per environment, so a browser
+ * environment on the same server keeps the path id that round-trips (#5406).
  */
-function toServeId(id: string, vite5Root?: string) {
+function toServeId(id: string, vite5Root?: string, nodeRoot?: string) {
   const { filename, query } = splitEntryId(id)
   const serveId = `/${filename}${query}`
+  if (nodeRoot)
+    return `${nodeRoot.replace(/\\/g, '/').replace(/\/$/, '')}${serveId}`
   if (!isInlineId(serveId))
     return serveId
   return vite5Root
     ? `${vite5Root.replace(/\/$/, '')}${serveId}`
     : toViteVirtualId(serveId)
+}
+
+/**
+ * Whether an environment evaluates modules in Node instead of handing them to a browser.
+ *
+ * SSR environments (`consumer === 'server'`) run in Node, and Vitest runs `node` and
+ * `jsdom` tests through the module runner as well. Its `client` environment only skips
+ * the runner transform in browser mode, where the browser itself loads the modules.
+ */
+function isNodeEnvironment(environment: Environment) {
+  return environment.config.consumer === 'server' || environment.config.dev.moduleRunnerTransform
 }
 
 function isInlineId(id: string) {
@@ -47,6 +66,8 @@ export function GlobalModeDevPlugin(ctx: UnocssPluginContext): Plugin[] {
   // reports the hash it runs and the importers reload when the CSS moves on.
   const inlineClientHash = new Map<string, string>()
   let root = process.cwd()
+  // Vitest injects its own `test` config into the resolved object
+  let hasTestConfig = false
   let lastServedTime = Date.now()
   let resolved = false
   let resolvedWarnTimer: TimeoutTimer
@@ -74,15 +95,22 @@ export function GlobalModeDevPlugin(ctx: UnocssPluginContext): Plugin[] {
       ? result.getLayers(undefined, await Promise.all(Array.from(entries)
           .map(i => resolveLayer(ctx, i))).then(layers => layers.filter((i): i is string => !!i)))
       : result.getLayer(layer)
-    return { hash: getHash(css || '', HASH_LENGTH), css }
+    return {
+      hash: getHash(css || '', HASH_LENGTH),
+      css,
+    }
   }
 
   function logError(error: unknown) {
     const logger = servers[0]?.config.logger
-    if (logger)
-      logger.error(`[unocss] ${error instanceof Error ? error.stack || error.message : String(error)}`)
-    else
+    if (logger) {
+      logger.error(`[unocss] ${error instanceof Error
+        ? error.stack || error.message
+        : String(error)}`)
+    }
+    else {
       console.error('[unocss]', error)
+    }
   }
 
   async function reloadInline(ids: Iterable<string>) {
@@ -134,7 +162,12 @@ export function GlobalModeDevPlugin(ctx: UnocssPluginContext): Plugin[] {
           // Vite < 8.3 keys the client module registry by the wrapped
           // `/@id/__x00__` form, >= 8.3 by the raw module URL (vitejs/vite#23172).
           // Send both; the client silently ignores paths it doesn't know.
-          return [...new Set([mod.url, toViteClientPath(mod.url)])].map(path => ({
+          return [
+            ...new Set([
+              mod.url,
+              toViteClientPath(mod.url),
+            ]),
+          ].map(path => ({
             acceptedPath: path,
             path,
             timestamp: lastServedTime,
@@ -173,7 +206,10 @@ export function GlobalModeDevPlugin(ctx: UnocssPluginContext): Plugin[] {
   }
 
   onInvalidate(() => {
-    invalidate(10, new Set([...entries, ...affectedModules]))
+    invalidate(10, new Set([
+      ...entries,
+      ...affectedModules,
+    ]))
   })
 
   return [
@@ -205,6 +241,7 @@ export function GlobalModeDevPlugin(ctx: UnocssPluginContext): Plugin[] {
       },
       configResolved(config) {
         root = config.root
+        hasTestConfig = 'test' in config
       },
       buildStart() {
         // warm up for preflights
@@ -236,7 +273,13 @@ export function GlobalModeDevPlugin(ctx: UnocssPluginContext): Plugin[] {
         if (entry) {
           resolved = true
           clearWarnTimer()
-          const serveId = toServeId(entry, this.environment ? undefined : root)
+          // Vite 5 has no per-environment context and no environments API: there the
+          // single environment stays on the path id unless Vitest is the one loading.
+          const environment = this.environment
+          const nodeConsumer = environment
+            ? isNodeEnvironment(environment)
+            : hasTestConfig
+          const serveId = toServeId(entry, environment ? undefined : root, nodeConsumer ? root : undefined)
           entries.add(serveId)
           return serveId
         }

@@ -7,7 +7,10 @@ tokens.splice(0, 1_800, ...Array.from({ length: 1_800 }, (_, index) => `matched-
 it('generate large token sets', async ({ bench }) => {
   const uno = await createGenerator({
     rules: [
-      [/^matched-(\d+)$/, ([, index]) => ({ order: index })],
+      [
+        /^matched-(\d+)$/,
+        ([, index]) => ({ order: index }),
+      ],
     ],
   })
 

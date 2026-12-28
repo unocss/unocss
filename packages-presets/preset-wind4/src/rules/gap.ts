@@ -17,12 +17,16 @@ export const gaps: Rule<Theme>[] = [
   [
     /^(?:flex-|grid-)?gap-?()(.+)$/,
     directionSize('gap', directions, directionFormatter),
-    { autocomplete: ['gap-$spacing', 'gap-<num>'] },
+    {
+      autocomplete: ['gap-$spacing', 'gap-<num>'],
+    },
   ],
   [
     /^(?:flex-|grid-)?gap-(col|row|x|y)-?(.+)$/,
     directionSize('gap', directions, directionFormatter),
-    { autocomplete: ['gap-(col|row|x|y)-$spacing', 'gap-(col|row|x|y)-<num>'] },
+    {
+      autocomplete: ['gap-(col|row|x|y)-$spacing', 'gap-(col|row|x|y)-<num>'],
+    },
   ],
 ]
 
@@ -38,21 +42,37 @@ export const gapRules: Rule<Theme>[] = [
   [
     /^rule(?:-(x|y|col|row))?-(.+)$/,
     handlerRule,
-    { autocomplete: ['rule-$spacing', 'rule-<num>', 'rule-(x|y|col|row)-$spacing', 'rule-(x|y|col|row)-<num>'] },
+    {
+      autocomplete: [
+        'rule-$spacing',
+        'rule-<num>',
+        'rule-(x|y|col|row)-$spacing',
+        'rule-(x|y|col|row)-<num>',
+      ],
+    },
   ],
 
   // rule size
   [
     /^rule(?:-(x|y|col|row))?(-width)?-(.+)$/,
     handlerRuleSize,
-    { autocomplete: ['rule-$spacing', 'rule-<num>', 'rule-(x|y|col|row)-$spacing', 'rule-(x|y|col|row)-<num>'] },
+    {
+      autocomplete: [
+        'rule-$spacing',
+        'rule-<num>',
+        'rule-(x|y|col|row)-$spacing',
+        'rule-(x|y|col|row)-<num>',
+      ],
+    },
   ],
 
   // rule color
   [
     /^rule(?:-(x|y|col|row))?(-color)?-(.+)$/,
     handlerRuleColor,
-    { autocomplete: ['rule-$colors', 'rule-(x|y|col|row)-$colors'] },
+    {
+      autocomplete: ['rule-$colors', 'rule-(x|y|col|row)-$colors'],
+    },
   ],
 
   // rule opacity
@@ -61,14 +81,18 @@ export const gapRules: Rule<Theme>[] = [
     ([, d = '', v]) => ({
       [`--un-${ruleDirections[d]}rule-opacity`]: h.bracket.percent(v),
     }),
-    { autocomplete: ['rule-(op|opacity)-<percent>', 'rule-(x|y|col|row)-(op|opacity)-<percent>'] },
+    {
+      autocomplete: ['rule-(op|opacity)-<percent>', 'rule-(x|y|col|row)-(op|opacity)-<percent>'],
+    },
   ],
 
   // rule style
   [
     /^rule(?:-(x|y|col|row))?(?:-style)?-(.+)$/,
     handlerRuleStyle,
-    { autocomplete: [`rule-style-(${borderStyles.join('|')})`, `rule-(x|y|col|row)-style-(${borderStyles.join(' | ')})`] },
+    {
+      autocomplete: [`rule-style-(${borderStyles.join('|')})`, `rule-(x|y|col|row)-style-(${borderStyles.join(' | ')})`],
+    },
   ],
 
   // rule break
@@ -77,7 +101,9 @@ export const gapRules: Rule<Theme>[] = [
     ([, d = '', v]) => ({
       [`${ruleDirections[d]}rule-break`]: v,
     }),
-    { autocomplete: ['rule-break-(normal|none|intersection)', 'rule-(x|y|col|row)-break-(normal|none|intersection)'] },
+    {
+      autocomplete: ['rule-break-(normal|none|intersection)', 'rule-(x|y|col|row)-break-(normal|none|intersection)'],
+    },
   ],
 
   // rule visibility
@@ -86,7 +112,9 @@ export const gapRules: Rule<Theme>[] = [
     ([, d = '', v]) => ({
       [`${ruleDirections[d]}rule-visibility-items`]: v,
     }),
-    { autocomplete: ['rule-visibility-(normal|all|none|between)', 'rule-(x|y|col|row)-visibility-(normal|all|none|between)'] },
+    {
+      autocomplete: ['rule-visibility-(normal|all|none|between)', 'rule-(x|y|col|row)-visibility-(normal|all|none|between)'],
+    },
   ],
 
   // rule inset cap junction
@@ -97,7 +125,7 @@ export const gapRules: Rule<Theme>[] = [
       const value = h.bracket.cssvar.px(v)
       if (value != null) {
         return {
-          [[p, 'rule', 'inset', kind, edge].filter(Boolean).join('-')]: value,
+          [[`${p}rule-inset`, kind, edge].filter(Boolean).join('-')]: value,
         }
       }
     },
@@ -116,8 +144,14 @@ export const gapRules: Rule<Theme>[] = [
   ],
 
   // overlap
-  ['rule-overlap-row', { 'rule-overlap': 'row-over-column' }],
-  ['rule-overlap-column', { 'rule-overlap': 'column-over-row' }],
+  [
+    'rule-overlap-row',
+    { 'rule-overlap': 'row-over-column' },
+  ],
+  [
+    'rule-overlap-column',
+    { 'rule-overlap': 'column-over-row' },
+  ],
 ]
 
 function handlerRuleStyle([, a = '', s]: string[]): CSSValueInput | undefined {
@@ -190,7 +224,9 @@ function ruleProperty(direction: string, suffix?: string) {
   const prefix = ruleDirections[direction]
   if (prefix == null)
     return
-  return `${prefix}rule${suffix ? `-${suffix}` : ''}`
+  return `${prefix}rule${suffix
+    ? `-${suffix}`
+    : ''}`
 }
 
 function splitRuleValues(value: string) {

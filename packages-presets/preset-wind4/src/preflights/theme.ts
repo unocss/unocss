@@ -61,7 +61,9 @@ export function theme(options: PresetWind4Options): Preflight<Theme> {
     layer: 'theme',
     getCSS(ctx) {
       const { theme, generator } = ctx
-      const safelist = uniq(generator.config.safelist.flatMap(s => typeof s === 'function' ? s(ctx) : s))
+      const safelist = uniq(generator.config.safelist.flatMap(s => typeof s === 'function'
+        ? s(ctx)
+        : s))
       const { mode, process } = preflightsTheme
       if (mode === false) {
         return undefined
@@ -71,7 +73,9 @@ export function theme(options: PresetWind4Options): Preflight<Theme> {
         for (const s of safelist) {
           const [key, ...prop] = s.trim().split(':')
           if (key in theme && prop.length <= 1) {
-            const props = prop.length === 0 ? ['DEFAULT'] : prop[0].split('-')
+            const props = prop.length === 0
+              ? ['DEFAULT']
+              : prop[0].split('-')
             const v = getThemeByKey(theme, key as keyof Theme, props)
 
             if (typeof v === 'string') {
@@ -92,7 +96,9 @@ export function theme(options: PresetWind4Options): Preflight<Theme> {
           }
         }
 
-        const resolvedDeps = deps.map(([key, value]) => (key && value) ? `${escapeSelector(key)}: ${value};` : undefined).filter(Boolean)
+        const resolvedDeps = deps.map(([key, value]) => (key && value)
+          ? `${escapeSelector(key)}: ${value};`
+          : undefined).filter(Boolean)
         if (resolvedDeps.length === 0) {
           return undefined
         }
@@ -115,7 +121,9 @@ ${depCSS}
           const v = getThemeByKey(theme, key, prop.split('-'))
 
           if (typeof v === 'string') {
-            return [`--${key}${`${key === 'spacing' && prop === 'DEFAULT' ? '' : `-${prop}`}`}`, v]
+            return [`--${key}${`${key === 'spacing' && prop === 'DEFAULT'
+              ? ''
+              : `-${prop}`}`}`, v]
           }
 
           return undefined

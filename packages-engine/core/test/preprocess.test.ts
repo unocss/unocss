@@ -25,7 +25,9 @@ describe('preprocess', () => {
     ]
 
     const uno = await createGenerator({
-      preprocess: m => m.startsWith('uno:') ? m.substr(4) : '',
+      preprocess: m => m.startsWith('uno:')
+        ? m.substr(4)
+        : '',
       presets: [
         presetWind3(),
         presetIcons(),
@@ -35,7 +37,10 @@ describe('preprocess', () => {
         btn1: 'ml-10 btn',
       },
     })
-    const { css, matched } = await uno.generate(new Set([...positive, ...negative]), { preflights: false })
+    const { css, matched } = await uno.generate(new Set([
+      ...positive,
+      ...negative,
+    ]), { preflights: false })
     expect(matched).eql(new Set(positive))
     expect(css).toMatchSnapshot()
   })
@@ -60,7 +65,9 @@ describe('preprocess', () => {
 
     const prefixRE = /uno[:-]/
     const uno = await createGenerator({
-      preprocess: m => prefixRE.test(m) ? m.replace(prefixRE, '') : '',
+      preprocess: m => prefixRE.test(m)
+        ? m.replace(prefixRE, '')
+        : '',
       presets: [
         presetWind3(),
         presetIcons(),
@@ -70,7 +77,10 @@ describe('preprocess', () => {
         btn1: 'ml-10 btn',
       },
     })
-    const { css, matched } = await uno.generate(new Set([...positive, ...negative]), { preflights: false })
+    const { css, matched } = await uno.generate(new Set([
+      ...positive,
+      ...negative,
+    ]), { preflights: false })
     expect(matched).eql(new Set(positive))
     expect(css).toMatchSnapshot()
   })

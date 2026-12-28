@@ -124,15 +124,21 @@ it('web-fonts providers', async () => {
       presetWebFonts({
         inlineImports: false,
         providers: {
-          google: { fonts: { sans: 'Inter' } },
-          fontshare: { fonts: { display: 'Satoshi:400,700' } },
+          google: {
+            fonts: { sans: 'Inter' },
+          },
+          fontshare: {
+            fonts: { display: 'Satoshi:400,700' },
+          },
         },
       }),
     ],
   })
 
   const { css } = await uno.generate(new Set(['font-sans', 'font-display']))
-  const importUrls = [...css.matchAll(/@import url\('(.*)'\)/g)].map(i => i[1])
+  const importUrls = [
+    ...css.matchAll(/@import url\('(.*)'\)/g),
+  ].map(i => i[1])
   expect(importUrls).toMatchInlineSnapshot(`
     [
       "https://fonts.googleapis.com/css2?family=Inter&display=swap",
@@ -152,15 +158,21 @@ it('web-fonts providers merge fonts with the same key', async () => {
         provider: 'google',
         fonts: { sans: 'Roboto' },
         providers: {
-          bunny: { fonts: { sans: 'Inter' } },
-          none: { fonts: { sans: 'sans-serif' } },
+          bunny: {
+            fonts: { sans: 'Inter' },
+          },
+          none: {
+            fonts: { sans: 'sans-serif' },
+          },
         },
       }),
     ],
   })
 
   const { css } = await uno.generate(new Set(['font-sans']))
-  const importUrls = [...css.matchAll(/@import url\('(.*)'\)/g)].map(i => i[1])
+  const importUrls = [
+    ...css.matchAll(/@import url\('(.*)'\)/g),
+  ].map(i => i[1])
   expect(importUrls).toMatchInlineSnapshot(`
     [
       "https://fonts.googleapis.com/css2?family=Roboto&display=swap",
@@ -354,7 +366,9 @@ describe('fontsource provider', async () => {
 it('with presetWind4', async () => {
   const uno = await createGenerator({
     presets: [
-      presetWind4({ preflights: { reset: false } }),
+      presetWind4({
+        preflights: { reset: false },
+      }),
       presetWebFonts({
         fonts: {
           custom: {

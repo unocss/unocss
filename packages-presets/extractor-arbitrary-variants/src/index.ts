@@ -1,6 +1,7 @@
 import type { Extractor } from '@unocss/core'
 import { defaultSplitRE, isValidSelector } from '@unocss/core'
 import { arbitraryPropertyRE, quotedArbitraryValuesRE } from '#integration/constants'
+import { markPureExtract } from '#integration/pure-extract'
 import { restoreSkipCode, transformSkipCode } from '#integration/utils'
 
 import { removeSourceMap } from './source-map'
@@ -56,8 +57,6 @@ export function extractorArbitraryVariants(): Extractor {
   return {
     name: '@unocss/extractor-arbitrary-variants',
     order: 0,
-    extract({ code }) {
-      return splitCodeWithArbitraryVariants(removeSourceMap(code))
-    },
+    extract: markPureExtract(({ code }) => splitCodeWithArbitraryVariants(removeSourceMap(code))),
   }
 }

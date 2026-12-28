@@ -33,13 +33,26 @@ export const verticalAligns: Rule<Theme>[] = [
   ],
 ]
 
-const textAlignValues = ['center', 'left', 'right', 'justify', 'start', 'end']
+const textAlignValues = [
+  'center',
+  'left',
+  'right',
+  'justify',
+  'start',
+  'end',
+]
 
 export const textAligns: Rule<Theme>[] = [
   ...textAlignValues
-    .map(v => [`text-${v}`, { 'text-align': v }] as Rule<Theme>),
+    .map(v => [
+      `text-${v}`,
+      { 'text-align': v },
+    ] as Rule<Theme>),
   ...[
     ...globalKeywords,
     ...textAlignValues,
-  ].map(v => [`text-align-${v}`, { 'text-align': v }] as Rule<Theme>),
+  ].map(v => [
+    `text-align-${v}`,
+    { 'text-align': v },
+  ] as Rule<Theme>),
 ]

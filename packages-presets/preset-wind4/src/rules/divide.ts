@@ -6,48 +6,85 @@ import { notLastChildSelectorVariant } from './spacing'
 
 export const divides: Rule<Theme>[] = [
 // color & opacity
-  [/^divide-(.+)$/, function* (match, ctx) {
-    const result = colorResolver('border-color', 'divide')(match, ctx)
-    if (result) {
-      yield {
-        [ctx.symbols.variants]: [notLastChildSelectorVariant(match[0])],
-        ...result[0] as CSSObject,
-      }
-      yield result[1]
-      if (result[2]) {
+  [
+    /^divide-(.+)$/,
+    function* (match, ctx) {
+      const result = colorResolver('border-color', 'divide')(match, ctx)
+      if (result) {
         yield {
-          [ctx.symbols.variants]: [notLastChildSelectorVariant(match[0])],
-          ...result[2] as CSSObject,
+          [ctx.symbols.variants]: [
+            notLastChildSelectorVariant(match[0]),
+          ],
+          ...result[0] as CSSObject,
+        }
+        yield result[1]
+        if (result[2]) {
+          yield {
+            [ctx.symbols.variants]: [
+              notLastChildSelectorVariant(match[0]),
+            ],
+            ...result[2] as CSSObject,
+          }
         }
       }
-    }
-  }, { autocomplete: 'divide-$colors' }],
-  [/^divide-op(?:acity)?-?(.+)$/, function* ([match, opacity], { symbols, theme }) {
-    yield {
-      [symbols.variants]: [notLastChildSelectorVariant(match)],
-      '--un-divide-opacity': h.bracket.percent(opacity, theme),
-    }
-  }, { autocomplete: ['divide-(op|opacity)', 'divide-(op|opacity)-<percent>'] }],
+    },
+    { autocomplete: 'divide-$colors' },
+  ],
+  [
+    /^divide-op(?:acity)?-?(.+)$/,
+    function* ([match, opacity], { symbols, theme }) {
+      yield {
+        [symbols.variants]: [
+          notLastChildSelectorVariant(match),
+        ],
+        '--un-divide-opacity': h.bracket.percent(opacity, theme),
+      }
+    },
+    {
+      autocomplete: ['divide-(op|opacity)', 'divide-(op|opacity)-<percent>'],
+    },
+  ],
 
   // divides
-  [/^divide-?([xy])$/, handlerDivide, { autocomplete: ['divide-(x|y)', 'divide-(x|y)-reverse'] }],
+  [
+    /^divide-?([xy])$/,
+    handlerDivide,
+    {
+      autocomplete: ['divide-(x|y)', 'divide-(x|y)-reverse'],
+    },
+  ],
   [/^divide-?([xy])-?(.+)$/, handlerDivide],
-  [/^divide-?([xy])-reverse$/, function* ([m, d]: string[], { symbols }: RuleContext<Theme>) {
-    yield {
-      [symbols.variants]: [notLastChildSelectorVariant(m)],
-      [symbols.sort]: d === 'y' ? '--un-divide-y-reverse' : undefined,
-      [`--un-divide-${d}-reverse`]: '1',
-    }
-    yield defineProperty(`--un-divide-${d}-reverse`, { initialValue: 0 })
-  }],
+  [
+    /^divide-?([xy])-reverse$/,
+    function* ([m, d]: string[], { symbols }: RuleContext<Theme>) {
+      yield {
+        [symbols.variants]: [
+          notLastChildSelectorVariant(m),
+        ],
+        [symbols.sort]: d === 'y'
+          ? '--un-divide-y-reverse'
+          : undefined,
+        [`--un-divide-${d}-reverse`]: '1',
+      }
+      yield defineProperty(`--un-divide-${d}-reverse`, { initialValue: 0 })
+    },
+  ],
 
   // styles
-  [new RegExp(`^divide-(${borderStyles.join('|')})$`), function* ([match, style]: string[], { symbols }: RuleContext<Theme>) {
-    yield {
-      [symbols.variants]: [notLastChildSelectorVariant(match)],
-      'border-style': style,
-    }
-  }, { autocomplete: borderStyles.map(i => `divide-${i}`) }],
+  [
+    new RegExp(`^divide-(${borderStyles.join('|')})$`),
+    function* ([match, style]: string[], { symbols }: RuleContext<Theme>) {
+      yield {
+        [symbols.variants]: [
+          notLastChildSelectorVariant(match),
+        ],
+        'border-style': style,
+      }
+    },
+    {
+      autocomplete: borderStyles.map(i => `divide-${i}`),
+    },
+  ],
 ]
 
 function* handlerDivide([m, d, s]: string[], { symbols, theme }: RuleContext<Theme>) {
@@ -72,8 +109,12 @@ function* handlerDivide([m, d, s]: string[], { symbols, theme }: RuleContext<The
 
     if (results) {
       yield {
-        [symbols.variants]: [notLastChildSelectorVariant(m)],
-        [symbols.sort]: d === 'x' ? 'divide-x-width' : 'divide-y-width',
+        [symbols.variants]: [
+          notLastChildSelectorVariant(m),
+        ],
+        [symbols.sort]: d === 'x'
+          ? 'divide-x-width'
+          : 'divide-y-width',
         [`--un-divide-${d}-reverse`]: 0,
         ...Object.fromEntries(results.flat()),
       }

@@ -6,7 +6,10 @@ function permutations<T>(items: T[]): T[][] {
   if (items.length <= 1)
     return [items]
   return items.flatMap((item, i) =>
-    permutations([...items.slice(0, i), ...items.slice(i + 1)]).map(rest => [item, ...rest]))
+    permutations([
+      ...items.slice(0, i),
+      ...items.slice(i + 1),
+    ]).map(rest => [item, ...rest]))
 }
 
 describe('transitive ordering', () => {
@@ -15,14 +18,27 @@ describe('transitive ordering', () => {
       presets: [],
       mergeSelectors: false,
       rules: [
-        ['foo', { color: 'red' }, { sort: 50 }],
-        ['bar', { color: 'blue' }],
+        [
+          'foo',
+          { color: 'red' },
+          { sort: 50 },
+        ],
+        [
+          'bar',
+          { color: 'blue' },
+        ],
       ],
-      variants: [{
-        match: (matcher: string) => matcher.startsWith('v:')
-          ? { matcher: matcher.slice(2), selector: (s: string) => `${s}:hover`, sort: 10 }
-          : undefined,
-      }],
+      variants: [
+        {
+          match: (matcher: string) => matcher.startsWith('v:')
+            ? {
+                matcher: matcher.slice(2),
+                selector: (s: string) => `${s}:hover`,
+                sort: 10,
+              }
+            : undefined,
+        },
+      ],
     })
     const tokens = ['v:foo', 'foo', 'bar']
     const outputs = new Set<string>()
@@ -42,8 +58,19 @@ describe('transitive ordering', () => {
 
   it('does not cycle when token order crosses a rule sort', async () => {
     const rules: Rule<any>[] = [
-      [/^r-(a|z)$/, ([_, c]) => ({ display: 'flex', [symbols.sort]: c === 'z' ? 10 : 20 })],
-      ['r-m', { display: 'block' }],
+      [
+        /^r-(a|z)$/,
+        ([_, c]) => ({
+          display: 'flex',
+          [symbols.sort]: c === 'z'
+            ? 10
+            : 20,
+        }),
+      ],
+      [
+        'r-m',
+        { display: 'block' },
+      ],
     ]
     const uno = await createGenerator({
       presets: [],
@@ -70,12 +97,29 @@ describe('transitive ordering', () => {
 
 describe('order determinism', () => {
   it('keeps emitted order and sortRules independent of details', async () => {
-    const rules: Rule<any>[] = [[
-      /^x-(\d+)$/,
-      ([_, d]) => ({ color: d === '1' ? 'red' : 'blue', [symbols.selector]: () => d === '1' ? '.z' : '.a' }),
-    ]]
-    const make = (details: boolean) => createGenerator({ presets: [], mergeSelectors: false, rules, details })
-    const [off, on] = await Promise.all([make(false), make(true)])
+    const rules: Rule<any>[] = [
+      [
+        /^x-(\d+)$/,
+        ([_, d]) => ({
+          color: d === '1'
+            ? 'red'
+            : 'blue',
+          [symbols.selector]: () => d === '1'
+            ? '.z'
+            : '.a',
+        }),
+      ],
+    ]
+    const make = (details: boolean) => createGenerator({
+      presets: [],
+      mergeSelectors: false,
+      rules,
+      details,
+    })
+    const [off, on] = await Promise.all([
+      make(false),
+      make(true),
+    ])
     const options = { preflights: false }
     const cssOff = (await off.generate('x-1 x-2', options)).css
     const cssOn = (await on.generate('x-1 x-2', options)).css
@@ -94,10 +138,31 @@ describe('order determinism', () => {
     const uno = await createGenerator({
       presets: [],
       mergeSelectors: false,
-      rules: [['foo', { color: 'red' }, { sort: 50 }]],
+      rules: [
+        [
+          'foo',
+          { color: 'red' },
+          { sort: 50 },
+        ],
+      ],
       variants: [
-        { match: (m: string) => m.startsWith('v:') ? { matcher: m.slice(2), selector: (s: string) => `${s}:v`, sort: 0 } : undefined },
-        { match: (m: string) => m.startsWith('w:') ? { matcher: m.slice(2), selector: (s: string) => `${s}:w` } : undefined },
+        {
+          match: (m: string) => m.startsWith('v:')
+            ? {
+                matcher: m.slice(2),
+                selector: (s: string) => `${s}:v`,
+                sort: 0,
+              }
+            : undefined,
+        },
+        {
+          match: (m: string) => m.startsWith('w:')
+            ? {
+                matcher: m.slice(2),
+                selector: (s: string) => `${s}:w`,
+              }
+            : undefined,
+        },
       ],
     })
     const { css } = await uno.generate('foo v:foo v:w:foo w:v:foo', { preflights: false })
@@ -111,15 +176,33 @@ describe('order determinism', () => {
       presets: [],
       mergeSelectors: false,
       variantOrder: true,
-      rules: [[/^foo$/, function* () {
-        yield { color: 'green', [symbols.selector]: () => '.a', [symbols.sort]: 2 }
-        yield { color: 'red', [symbols.selector]: () => '.b', [symbols.sort]: 1 }
-      }]],
-      variants: [{
-        match: (m: string) => m.startsWith('v:')
-          ? { matcher: m.slice(2), selector: (s: string) => `${s}:v` }
-          : undefined,
-      }],
+      rules: [
+        [
+          /^foo$/,
+          function* () {
+            yield {
+              color: 'green',
+              [symbols.selector]: () => '.a',
+              [symbols.sort]: 2,
+            }
+            yield {
+              color: 'red',
+              [symbols.selector]: () => '.b',
+              [symbols.sort]: 1,
+            }
+          },
+        ],
+      ],
+      variants: [
+        {
+          match: (m: string) => m.startsWith('v:')
+            ? {
+                matcher: m.slice(2),
+                selector: (s: string) => `${s}:v`,
+              }
+            : undefined,
+        },
+      ],
     })
     const { css } = await uno.generate('v:foo', { preflights: false })
     expect(css.indexOf('.b:v{')).toBeLessThan(css.indexOf('.a:v{'))
@@ -128,8 +211,19 @@ describe('order determinism', () => {
   it('exposes the rule context only when details is enabled', async () => {
     const base = {
       presets: [],
-      rules: [['a', { color: 'red' }], ['b', { color: 'blue' }]] as Rule<any>[],
-      shortcuts: [['ab', 'a b']] as [string, string][],
+      rules: [
+        [
+          'a',
+          { color: 'red' },
+        ],
+        [
+          'b',
+          { color: 'blue' },
+        ],
+      ] as Rule<any>[],
+      shortcuts: [
+        ['ab', 'a b'],
+      ] as [string, string][],
     }
     const off = await createGenerator({ ...base, details: false })
     const on = await createGenerator({ ...base, details: true })

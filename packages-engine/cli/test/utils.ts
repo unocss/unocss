@@ -34,7 +34,13 @@ function initOutputFiles(testDir: string, files: Record<string, string>) {
 }
 
 export function runAsyncChildProcess(cwd: string, ...args: string[]) {
-  return startCli(cwd, ['', '', ...args, '--preflights', 'false'])
+  return startCli(cwd, [
+    '',
+    '',
+    ...args,
+    '--preflights',
+    'false',
+  ])
 }
 
 export function readFile(testDir: string, targetFile?: string) {

@@ -70,12 +70,14 @@ export function transformPlugin(context: UnocssPluginContext, options: UnocssSve
 
                 server.ws.send({
                   type: 'update',
-                  updates: [{
-                    acceptedPath: mod.url,
-                    path: mod.url,
-                    timestamp: Date.now(),
-                    type: 'js-update',
-                  }],
+                  updates: [
+                    {
+                      acceptedPath: mod.url,
+                      path: mod.url,
+                      timestamp: Date.now(),
+                      type: 'js-update',
+                    },
+                  ],
                 })
               }
             }
@@ -167,7 +169,13 @@ async function transformStyleTag(s: MagicString, uno: UnoGenerator, options: Uno
 }
 
 async function transformMarkup(s: MagicString, filename: string, uno: UnoGenerator, options: UnocssSvelteScopedViteOptions, setCss: (module: string, layer: string, css: string) => void) {
-  const transformed = await transformClasses({ s, filename, uno, options, removeCommentsToMakeGlobalWrappingEasy: false })
+  const transformed = await transformClasses({
+    s,
+    filename,
+    uno,
+    options,
+    removeCommentsToMakeGlobalWrappingEasy: false,
+  })
 
   if (!transformed)
     return

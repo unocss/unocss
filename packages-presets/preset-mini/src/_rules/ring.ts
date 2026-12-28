@@ -15,35 +15,76 @@ const preflightKeys = Object.keys(ringBase)
 
 export const rings: Rule<Theme>[] = [
   // ring
-  [/^ring(?:-(.+))?$/, ([, d], { theme }) => {
-    const value = theme.ringWidth?.[d || 'DEFAULT'] ?? h.px(d || '1')
-    if (value) {
-      return {
-        '--un-ring-width': value,
-        '--un-ring-offset-shadow': 'var(--un-ring-inset) 0 0 0 var(--un-ring-offset-width) var(--un-ring-offset-color)',
-        '--un-ring-shadow': 'var(--un-ring-inset) 0 0 0 calc(var(--un-ring-width) + var(--un-ring-offset-width)) var(--un-ring-color)',
-        'box-shadow': 'var(--un-ring-offset-shadow), var(--un-ring-shadow), var(--un-shadow)',
+  [
+    /^ring(?:-(.+))?$/,
+    ([, d], { theme }) => {
+      const value = theme.ringWidth?.[d || 'DEFAULT'] ?? h.px(d || '1')
+      if (value) {
+        return {
+          '--un-ring-width': value,
+          '--un-ring-offset-shadow': 'var(--un-ring-inset) 0 0 0 var(--un-ring-offset-width) var(--un-ring-offset-color)',
+          '--un-ring-shadow': 'var(--un-ring-inset) 0 0 0 calc(var(--un-ring-width) + var(--un-ring-offset-width)) var(--un-ring-color)',
+          'box-shadow': 'var(--un-ring-offset-shadow), var(--un-ring-shadow), var(--un-shadow)',
+        }
       }
-    }
-  }, { custom: { preflightKeys }, autocomplete: 'ring-$ringWidth' }],
+    },
+    {
+      custom: { preflightKeys },
+      autocomplete: 'ring-$ringWidth',
+    },
+  ],
 
   // size
-  [/^ring-(?:width-|size-)(.+)$/, handleWidth, { autocomplete: 'ring-(width|size)-$lineWidth' }],
+  [
+    /^ring-(?:width-|size-)(.+)$/,
+    handleWidth,
+    { autocomplete: 'ring-(width|size)-$lineWidth' },
+  ],
 
   // offset size
-  ['ring-offset', { '--un-ring-offset-width': '1px' }],
-  [/^ring-offset-(?:width-|size-)?(.+)$/, ([, d], { theme }) => ({ '--un-ring-offset-width': theme.lineWidth?.[d] ?? h.bracket.cssvar.px(d) }), { autocomplete: 'ring-offset-(width|size)-$lineWidth' }],
+  [
+    'ring-offset',
+    { '--un-ring-offset-width': '1px' },
+  ],
+  [
+    /^ring-offset-(?:width-|size-)?(.+)$/,
+    ([, d], { theme }) => ({ '--un-ring-offset-width': theme.lineWidth?.[d] ?? h.bracket.cssvar.px(d) }),
+    { autocomplete: 'ring-offset-(width|size)-$lineWidth' },
+  ],
 
   // colors
-  [/^ring-(.+)$/, handleColorOrWidth, { autocomplete: 'ring-$colors' }],
-  [/^ring-op(?:acity)?-?(.+)$/, ([, opacity]) => ({ '--un-ring-opacity': h.bracket.percent.cssvar(opacity) }), { autocomplete: 'ring-(op|opacity)-<percent>' }],
+  [
+    /^ring-(.+)$/,
+    handleColorOrWidth,
+    { autocomplete: 'ring-$colors' },
+  ],
+  [
+    /^ring-op(?:acity)?-?(.+)$/,
+    ([, opacity]) => ({
+      '--un-ring-opacity': h.bracket.percent.cssvar(opacity),
+    }),
+    { autocomplete: 'ring-(op|opacity)-<percent>' },
+  ],
 
   // offset color
-  [/^ring-offset-(.+)$/, colorResolver('--un-ring-offset-color', 'ring-offset', 'borderColor'), { autocomplete: 'ring-offset-$colors' }],
-  [/^ring-offset-op(?:acity)?-?(.+)$/, ([, opacity]) => ({ '--un-ring-offset-opacity': h.bracket.percent.cssvar(opacity) }), { autocomplete: 'ring-offset-(op|opacity)-<percent>' }],
+  [
+    /^ring-offset-(.+)$/,
+    colorResolver('--un-ring-offset-color', 'ring-offset', 'borderColor'),
+    { autocomplete: 'ring-offset-$colors' },
+  ],
+  [
+    /^ring-offset-op(?:acity)?-?(.+)$/,
+    ([, opacity]) => ({
+      '--un-ring-offset-opacity': h.bracket.percent.cssvar(opacity),
+    }),
+    { autocomplete: 'ring-offset-(op|opacity)-<percent>' },
+  ],
 
   // style
-  ['ring-inset', { '--un-ring-inset': 'inset' }],
+  [
+    'ring-inset',
+    { '--un-ring-inset': 'inset' },
+  ],
 ]
 
 function handleWidth([, b]: string[], { theme }: RuleContext<Theme>): CSSObject {

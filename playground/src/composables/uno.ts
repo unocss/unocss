@@ -146,10 +146,20 @@ function useTransformer() {
     annotations.push(...await applyTransformers(input, id, 'pre'))
     annotations.push(...await applyTransformers(input, id))
     annotations.push(...await applyTransformers(input, id, 'post'))
-    return { output: isHTML ? input.toString() : cleanOutput(input.toString()), annotations }
+    return {
+      output: isHTML
+        ? input.toString()
+        : cleanOutput(input.toString()),
+      annotations,
+    }
   }
 
-  return { transformedHTML, transformed, getTransformed, transformedCSS }
+  return {
+    transformedHTML,
+    transformed,
+    getTransformed,
+    transformedCSS,
+  }
 }
 
 async function detectTransformer() {

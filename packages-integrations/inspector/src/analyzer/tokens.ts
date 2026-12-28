@@ -7,7 +7,12 @@ export async function collectTokens(modules: BetterMap<string, string>, ctx: Uno
   const generated = await Promise.all(modules.map(async (code, id) => ({
     id,
     // Safelist is excluded, otherwise every safelisted token is counted once per module
-    matched: (await ctx.uno.generate(code, { id, extendedInfo: true, preflights: false, safelist: false })).matched,
+    matched: (await ctx.uno.generate(code, {
+      id,
+      extendedInfo: true,
+      preflights: false,
+      safelist: false,
+    })).matched,
   })))
 
   for (const { id, matched } of generated) {
@@ -16,7 +21,10 @@ export async function collectTokens(modules: BetterMap<string, string>, ctx: Uno
       tokens.set(rawSelector, {
         data: value.data,
         count: (previous?.count || 0) + value.count,
-        modules: [...(previous?.modules || []), id],
+        modules: [
+          ...(previous?.modules || []),
+          id,
+        ],
       })
     }
   }

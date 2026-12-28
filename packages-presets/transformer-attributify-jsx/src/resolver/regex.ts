@@ -49,7 +49,9 @@ export async function attributifyJsxRegexResolver(params: AttributifyResolverPar
       const matchedRule = attr[0]
       if (matchedRule.includes('=') || isBlocked(matchedRule))
         continue
-      const updatedMatchedRule = matchedRule.startsWith(attributifyPrefix) ? matchedRule.slice(attributifyPrefix.length) : matchedRule
+      const updatedMatchedRule = matchedRule.startsWith(attributifyPrefix)
+        ? matchedRule.slice(attributifyPrefix.length)
+        : matchedRule
       tasks.push(uno.parseToken(updatedMatchedRule).then((matched) => {
         if (matched) {
           const startIdx = (item.index || 0) + (attr.index || 0) + attributesStart(item)

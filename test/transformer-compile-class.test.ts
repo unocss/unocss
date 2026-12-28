@@ -25,8 +25,13 @@ describe('transformer-compile-class', () => {
     const s = new MagicString(code)
     invalidate = invalidate || vi.fn()
 
-    for (const t of uno.config.transformers || [])
-      await t.transform(s, 'foo.js', { uno, tokens: new Set(), invalidate } as any)
+    for (const t of uno.config.transformers || []) {
+      await t.transform(s, 'foo.js', {
+        uno,
+        tokens: new Set(),
+        invalidate,
+      } as any)
+    }
 
     const result = s.toString()
     const { css } = await uno.generate(result, { preflights: false })

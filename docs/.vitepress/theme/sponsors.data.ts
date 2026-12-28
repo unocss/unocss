@@ -21,6 +21,28 @@ export interface SponsorTier {
 
 const SPONSORS_URL = 'https://cdn.jsdelivr.net/gh/antfu/static/sponsors.json'
 
+// Rendered width of each tier's avatar in px (see sizeClasses in HomePage.vue).
+const AVATAR_PX: Record<SponsorTier['size'], number> = {
+  big: 80,
+  medium: 64,
+  small: 48,
+  mini: 40,
+  xmini: 32,
+}
+
+// Sponsor avatars point at 460 px originals. Ask GitHub and Open Collective
+// for a copy at twice the rendered size instead; leave other hosts unchanged.
+function resizeAvatar(url: string, px: number): string {
+  if (url.startsWith('https://avatars.githubusercontent.com/')) {
+    const resized = new URL(url)
+    resized.searchParams.set('s', String(px))
+    return resized.toString()
+  }
+  if (url.startsWith('https://images.opencollective.com/'))
+    return url.replace(/\/\d+\.png$/, `/${px}.png`)
+  return url
+}
+
 function classifyTier(amount: number, login: string): { title: string, size: SponsorTier['size'] } | null {
   if (login === 'vercel')
     return { title: 'Special Sponsor', size: 'big' }
@@ -42,14 +64,22 @@ async function resolveWebsiteUrl(login: string, fallbackLink: string): Promise<s
       return fallbackLink
     const data = await response.json()
     if (data.blog) {
-      return data.blog.startsWith('http') ? data.blog : `https://${data.blog}`
+      return data.blog.startsWith('http')
+        ? data.blog
+        : `https://${data.blog}`
     }
   }
   catch {}
   return fallbackLink
 }
 
-const TIER_ORDER = ['Special Sponsor', 'Platinum Sponsors', 'Gold Sponsors', 'Silver Sponsors', 'Sponsors']
+const TIER_ORDER = [
+  'Special Sponsor',
+  'Platinum Sponsors',
+  'Gold Sponsors',
+  'Silver Sponsors',
+  'Sponsors',
+]
 
 export default {
   async load(): Promise<SponsorTier[]> {
@@ -88,7 +118,7 @@ export default {
 
       tierMap.get(tier.title)!.items.push({
         name: sponsor.name || sponsor.login,
-        img: sponsor.avatar,
+        img: resizeAvatar(sponsor.avatar, AVATAR_PX[tier.size] * 2),
         url: sponsor.resolvedUrl,
       })
     }

@@ -13,6 +13,15 @@ import { applyTransformers } from '#integration/transformers'
 import { getPath } from '#integration/utils'
 import { MESSAGE_UNOCSS_ENTRY_NOT_FOUND } from './shared'
 
+function getCssTransformOptions(id: string) {
+  return {
+    moduleType: 'css',
+    rawId: id,
+    attributes: {},
+    phase: 'evaluation',
+  } as const
+}
+
 export function GlobalModeBuildPlugin(ctx: UnocssPluginContext<VitePluginConfig>): Plugin[] {
   const { ready, extract, tokens, filter, getConfig, tasks, flushTasks } = ctx
   const vfsLayers = new Map<string, Map<string, string>>()
@@ -38,7 +47,7 @@ export function GlobalModeBuildPlugin(ctx: UnocssPluginContext<VitePluginConfig>
       ? cssPlugin.transform.handler
       : cssPlugin.transform!
     // @ts-expect-error without this context absolute assets will throw an error
-    const result = await cssPluginTransformHandler.call(ctx, css, id, { moduleType: 'css', rawId: id, attributes: {} })
+    const result = await cssPluginTransformHandler.call(ctx, css, id, getCssTransformOptions(id))
     if (!result)
       return css
     if (typeof result === 'string')
@@ -127,7 +136,9 @@ export function GlobalModeBuildPlugin(ctx: UnocssPluginContext<VitePluginConfig>
             this.error(`[unocss] layer ${JSON.stringify(id)} is imported but not being resolved before, it might be an internal bug of UnoCSS`)
           }
           // Keep the module identity after Vite embeds its placeholder in JS.
-          const placeholder = /[?&]inline\b/.test(id) ? Buffer.from(id).toString('base64url') : layer
+          const placeholder = /[?&]inline\b/.test(id)
+            ? Buffer.from(id).toString('base64url')
+            : layer
           return {
             code: getLayerPlaceholder(placeholder),
             map: null,
@@ -251,7 +262,10 @@ export function GlobalModeBuildPlugin(ctx: UnocssPluginContext<VitePluginConfig>
           const getCss = async (id: string, layer: string) => {
             if (!processedCss.has(id)) {
               const layerContent = layer === LAYER_MARK_ALL
-                ? result.getLayers(undefined, [LAYER_IMPORTS, ...vfsLayers.keys()])
+                ? result.getLayers(undefined, [
+                    LAYER_IMPORTS,
+                    ...vfsLayers.keys(),
+                  ])
                 : result.getLayer(layer) || ''
               let css = await applyCssTransform(
                 layerContent,
@@ -261,9 +275,11 @@ export function GlobalModeBuildPlugin(ctx: UnocssPluginContext<VitePluginConfig>
                 resolveContexts.get(id) || this,
               )
               if (cssPostTransformHandler) {
-                const transformed = await cssPostTransformHandler.call(this as Rollup.TransformPluginContext, css, id, { moduleType: 'css', rawId: id, attributes: {} })
+                const transformed = await cssPostTransformHandler.call(this as Rollup.TransformPluginContext, css, id, getCssTransformOptions(id))
                 if (/[?&]inline\b/.test(id)) {
-                  const code = typeof transformed === 'string' ? transformed : transformed?.code?.toString()
+                  const code = typeof transformed === 'string'
+                    ? transformed
+                    : transformed?.code?.toString()
                   const exported = code && this.parse(code).body.find(node => node.type === 'ExportDefaultDeclaration')
                   if (!exported || exported.declaration.type !== 'Literal' || typeof exported.declaration.value !== 'string')
                     this.error('[unocss] vite:css-post did not return an inline CSS string')

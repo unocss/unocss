@@ -15,16 +15,32 @@ function fakeHookCheck(name: string, report: string[]): Plugin {
 }
 
 // A SvelteKit app has both plugins, Storybook's SvelteKit preset removes `vite-plugin-sveltekit-compile`
-const sveltekitApp = (report: string[]) => [fakeHookCheck('vite-plugin-sveltekit-setup', report), { name: 'vite-plugin-sveltekit-compile' }]
-const storybook = (report: string[]) => [fakeHookCheck('vite-plugin-sveltekit-setup', report)]
-const plainVite = (report: string[]) => [fakeHookCheck('some-other-plugin', report)]
+function sveltekitApp(report: string[]) {
+  return [
+    fakeHookCheck('vite-plugin-sveltekit-setup', report),
+    { name: 'vite-plugin-sveltekit-compile' },
+  ]
+}
+function storybook(report: string[]) {
+  return [
+    fakeHookCheck('vite-plugin-sveltekit-setup', report),
+  ]
+}
+function plainVite(report: string[]) {
+  return [
+    fakeHookCheck('some-other-plugin', report),
+  ]
+}
 
 async function collectHtmlHookPlugins(unoPlugins: Plugin[], extraPlugins: (report: string[]) => Plugin[]) {
   const report: string[] = []
   await resolveConfig({
     configFile: false,
     logLevel: 'silent',
-    plugins: [unoPlugins, extraPlugins(report)],
+    plugins: [
+      unoPlugins,
+      extraPlugins(report),
+    ],
   }, 'serve')
   return report.filter(name => name.startsWith('unocss:'))
 }

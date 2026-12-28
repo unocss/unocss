@@ -19,7 +19,9 @@ export const variantScripting: VariantObject<Theme> = {
           matcher: rest,
           handle: (input, next) => next({
             ...input,
-            parent: `${input.parent ? `${input.parent} $$ ` : ''}@media (scripting: ${match})`,
+            parent: `${input.parent
+              ? `${input.parent} $$ `
+              : ''}@media (scripting: ${match})`,
           }),
         }
       }
@@ -48,7 +50,9 @@ export const variantCustomMedia: VariantObject<Theme> = {
           matcher: rest,
           handle: (input, next) => next({
             ...input,
-            parent: `${input.parent ? `${input.parent} $$ ` : ''}@media ${media}`,
+            parent: `${input.parent
+              ? `${input.parent} $$ `
+              : ''}@media ${media}`,
           }),
         }
       }

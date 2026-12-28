@@ -46,7 +46,9 @@ export function normalizeCSSValues(obj: CSSValueInput | string | (CSSValueInput 
     }
     return [obj as CSSEntries]
   }
-  return [normalizeCSSEntries(obj)]
+  return [
+    normalizeCSSEntries(obj),
+  ]
 }
 
 export function clearIdenticalEntries(entry: CSSEntries): CSSEntries {
@@ -76,9 +78,14 @@ export function entriesToCss(arr?: CSSEntries) {
     const value = entry[1]
     if (value == null || typeof value === 'function' || (key.charCodeAt(0) === 36 && key.charCodeAt(1) === 36))
       return ''
-    if (key === VirtualKey)
-      return value ? String(value) : ''
-    const strVal = typeof value === 'string' ? value : String(value)
+    if (key === VirtualKey) {
+      return value
+        ? String(value)
+        : ''
+    }
+    const strVal = typeof value === 'string'
+      ? value
+      : String(value)
     if (breaksOutOfDeclaration(strVal))
       return ''
     return `${key}:${strVal};`
@@ -108,7 +115,9 @@ export function entriesToCss(arr?: CSSEntries) {
         css += value
       continue
     }
-    const strVal = typeof value === 'string' ? value : String(value)
+    const strVal = typeof value === 'string'
+      ? value
+      : String(value)
     if (breaksOutOfDeclaration(strVal))
       continue
     css += `${key}:${strVal};`
@@ -153,10 +162,15 @@ export function mergeDeep<T>(original: T, patch: DeepPartial<T>, mergeArray = fa
   const p = patch as any
 
   if (Array.isArray(p)) {
-    if (mergeArray && Array.isArray(p))
-      return [...o, ...p] as any
-    else
+    if (mergeArray && Array.isArray(p)) {
+      return [
+        ...o,
+        ...p,
+      ] as any
+    }
+    else {
       return [...p] as any
+    }
   }
 
   const output = { ...o }
@@ -176,8 +190,13 @@ export function clone<T>(val: T): T {
 
   if (Array.isArray(val)) {
     out = Array.from({ length: k = val.length })
-    // eslint-disable-next-line no-cond-assign
-    while (k--) out[k] = ((tmp = val[k]) && typeof tmp === 'object') ? clone(tmp) : tmp
+
+    while (k--) {
+      tmp = val[k]
+      out[k] = (tmp && typeof tmp === 'object')
+        ? clone(tmp)
+        : tmp
+    }
     return out as any
   }
 
@@ -193,8 +212,11 @@ export function clone<T>(val: T): T {
         })
       }
       else {
-        // eslint-disable-next-line no-cond-assign
-        out[k] = ((tmp = (val as any)[k]) && typeof tmp === 'object') ? clone(tmp) : tmp
+        tmp = (val as any)[k]
+
+        out[k] = (tmp && typeof tmp === 'object')
+          ? clone(tmp)
+          : tmp
       }
     }
     return out

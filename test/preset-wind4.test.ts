@@ -11,6 +11,9 @@ describe('preset-wind4', () => {
   it.each([
     ['skew-y-6', '--un-skew-y:skewY(6deg)'],
     ['rotate-x-45', '--un-rotate-x:rotateX(45deg)'],
+    ['rotate-x-[0.25turn]', '--un-rotate-x:rotateX(0.25turn)'],
+    ['skew-y-[0.1rad]', '--un-skew-y:skewY(0.1rad)'],
+    ['rotate-z-[100grad]', '--un-rotate-z:rotateZ(100grad)'],
     ['-skew-y-6', '--un-skew-y:skewY(-6deg)'],
     ['-skew-x-12', '--un-skew-x:skewX(-12deg)'],
     ['-skew-6', '--un-skew-x:skewX(-6deg);--un-skew-y:skewY(-6deg)'],
@@ -26,7 +29,11 @@ describe('preset-wind4', () => {
     ['-transform-skew-x-6', '--un-skew-x:skewX(-6deg)'],
     ['-transform-rotate-y-45', '--un-rotate-y:rotateY(-45deg)'],
   ])('transform utility %s', async (utility, declaration) => {
-    const uno = await createGenerator({ presets: [presetWind4()] })
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
     const { css } = await uno.generate(utility, { preflights: false })
 
     expect(css).toContain(`.${escapeSelector(utility)}{${declaration};transform:var(--un-rotate-x) var(--un-rotate-y) var(--un-rotate-z) var(--un-skew-x) var(--un-skew-y);}`)
@@ -36,14 +43,37 @@ describe('preset-wind4', () => {
     ['hover:-skew-x-6', '--un-skew-x:skewX(-6deg)'],
     ['hover:-rotate-x-[30deg]', '--un-rotate-x:rotateX(-30deg)'],
   ])('negative transform with variant %s', async (utility, declaration) => {
-    const uno = await createGenerator({ presets: [presetWind4()] })
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
     const { css } = await uno.generate(utility, { preflights: false })
 
     expect(css).toContain(`.${escapeSelector(utility)}:hover{${declaration};transform:var(--un-rotate-x) var(--un-rotate-y) var(--un-rotate-z) var(--un-skew-x) var(--un-skew-y);}`)
   })
 
+  it('registers rotation and skew defaults for transform-gpu alone', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+    const { css } = await uno.generate('transform-gpu', { preflights: false })
+
+    expect(css).toContain('@property --un-rotate-x{syntax:"*";inherits:false;initial-value:rotateX(0);}')
+    expect(css).toContain('@property --un-rotate-y{syntax:"*";inherits:false;initial-value:rotateY(0);}')
+    expect(css).toContain('@property --un-rotate-z{syntax:"*";inherits:false;initial-value:rotateZ(0);}')
+    expect(css).toContain('@property --un-skew-x{syntax:"*";inherits:false;initial-value:skewX(0);}')
+    expect(css).toContain('@property --un-skew-y{syntax:"*";inherits:false;initial-value:skewY(0);}')
+  })
+
   it.each(['-translate-3d', '-scale-3d'])('%s emits no utility rule', async (utility) => {
-    const uno = await createGenerator({ presets: [presetWind4()] })
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
     const { css } = await uno.generate(utility, { preflights: false })
 
     expect(css).not.toContain(escapeSelector(utility))
@@ -53,7 +83,11 @@ describe('preset-wind4', () => {
     ['translate-x-4', 'translate-3d'],
     ['scale-x-50', 'scale-3d'],
   ])('emits %s before %s so the three-axis value wins', async (axis, threeAxis) => {
-    const uno = await createGenerator({ presets: [presetWind4()] })
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
     const { css } = await uno.generate(`${threeAxis} ${axis}`, { preflights: false })
 
     expect(css.indexOf(`.${axis}{`)).toBeGreaterThan(-1)
@@ -70,7 +104,11 @@ describe('preset-wind4', () => {
     ['scroll-mbs-4', 'scroll-margin-block-start'],
     ['scroll-pbe-4', 'scroll-padding-block-end'],
   ])('logical scroll utility %s', async (utility, property) => {
-    const uno = await createGenerator({ presets: [presetWind4()] })
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
     const { css } = await uno.generate(utility, { preflights: false })
 
     expect(css).toContain(`.${escapeSelector(utility)}{${property}:calc(var(--spacing) * 4);}`)
@@ -82,9 +120,14 @@ describe('preset-wind4', () => {
     '"hue-rotate(90deg)"',
   ])('preserves string literals containing %s when negating a rule', async (content) => {
     const uno = await createGenerator({
-      presets: [presetWind4()],
+      presets: [
+        presetWind4(),
+      ],
       rules: [
-        ['shift-label', { 'margin-left': '1rem', content }],
+        [
+          'shift-label',
+          { 'margin-left': '1rem', content },
+        ],
       ],
     })
     const { css } = await uno.generate('-shift-label', { preflights: false })
@@ -97,11 +140,37 @@ describe('preset-wind4', () => {
     ['_rotateX(45deg)', 'rotateX(-45deg)'],
     ['_skewY(6deg)', 'skewY(-6deg)'],
   ])('negates %s after leading whitespace', async (value, expected) => {
-    const uno = await createGenerator({ presets: [presetWind4()] })
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
     const utility = `-[--fx:${value}]`
     const { css } = await uno.generate(utility, { preflights: false })
 
     expect(css).toContain(`.${escapeSelector(utility)}{--fx:${expected};}`)
+  })
+
+  it.each([
+    ['bg-position-[center_top_1rem]', 'background-position:center top 1rem'],
+    ['bg-position-(--my-bg-position)', 'background-position:var(--my-bg-position)'],
+    ['bg-pos-[center_top_1rem]', 'background-position:center top 1rem'],
+    ['bg-pos-(--my-bg-position)', 'background-position:var(--my-bg-position)'],
+    ['bg-pos-$my-bg-position', 'background-position:var(--my-bg-position)'],
+    ['bg-position-center', 'background-position:center'],
+    ['bg-pos-top-left', 'background-position:top left'],
+    ['bg-size-cover', 'background-size:cover'],
+    ['bg-size-contain', 'background-size:contain'],
+    ['bg-size-auto', 'background-size:auto'],
+  ])('background position utility %s', async (utility, declaration) => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+    const { css } = await uno.generate(utility, { preflights: false })
+
+    expect(css).toContain(`.${escapeSelector(utility)}{${declaration};}`)
   })
 
   it('targets', async () => {
@@ -225,7 +294,9 @@ describe('preset-wind4', () => {
     const uno = await createGenerator({
       envMode: 'dev',
       presets: [
-        presetWind4({ preflights: { reset: false } }),
+        presetWind4({
+          preflights: { reset: false },
+        }),
       ],
     })
 
@@ -240,7 +311,9 @@ describe('preset-wind4', () => {
   it('sorts max-width container queries before min-width ones, with theme keys largest first', async () => {
     const uno = await createGenerator({
       presets: [
-        presetWind4({ preflights: { reset: false } }),
+        presetWind4({
+          preflights: { reset: false },
+        }),
       ],
     })
 
@@ -273,7 +346,11 @@ describe('preset-wind4', () => {
       'border-red-500',
     ]
     const generate = async (options: Parameters<typeof presetWind4>[0]) => {
-      const uno = await createGenerator({ presets: [presetWind4(options)] })
+      const uno = await createGenerator({
+        presets: [
+          presetWind4(options),
+        ],
+      })
       return (await uno.generate(tokens, { preflights: false })).css
     }
 
@@ -283,15 +360,26 @@ describe('preset-wind4', () => {
 
     // an empty prefix turns `--un-bg-opacity` into `--bg-opacity`, which collides with references to
     // unprefixed theme variables (`var(--spacing)`), so compare the emitted rule order instead
-    const selectors = (css: string) => [...css.matchAll(/^\.[^{]+\{/gm)].map(m => m[0])
+    const selectors = (css: string) => [
+      ...css.matchAll(/^\.[^{]+\{/gm),
+    ].map(m => m[0])
     expect(selectors(await generate({ variablePrefix: '' }))).toEqual(selectors(base))
   })
 
   it('anchors a custom rule to a property of the wind4 order', async () => {
     const uno = await createGenerator({
-      presets: [presetWind4({ preflights: { reset: false } })],
+      presets: [
+        presetWind4({
+          preflights: { reset: false },
+        }),
+      ],
       // declares a margin, asks to be emitted where `box-shadow` is
-      rules: [[/^my-shadow$/, () => ({ margin: '1px', [symbols.sort]: 'box-shadow' })]],
+      rules: [
+        [
+          /^my-shadow$/,
+          () => ({ margin: '1px', [symbols.sort]: 'box-shadow' }),
+        ],
+      ],
     })
 
     const { css } = await uno.generate(['my-shadow', 'mt-1', 'p-2'], { preflights: false })
@@ -305,7 +393,9 @@ describe('preset-wind4', () => {
   it('keeps max-[...] as a media query when container queries are matched first', async () => {
     const uno = await createGenerator({
       presets: [
-        presetWind4({ preflights: { reset: false } }),
+        presetWind4({
+          preflights: { reset: false },
+        }),
       ],
     })
 
@@ -320,7 +410,9 @@ describe('preset-wind4', () => {
     const uno = await createGenerator({
       envMode: 'dev',
       presets: [
-        presetWind4({ preflights: { reset: false } }),
+        presetWind4({
+          preflights: { reset: false },
+        }),
       ],
     })
 
@@ -340,7 +432,9 @@ describe('preset-wind4', () => {
   it('scrollbar width and color utilities', async () => {
     const uno = await createGenerator({
       presets: [
-        presetWind4({ preflights: { reset: false, theme: false } }),
+        presetWind4({
+          preflights: { reset: false, theme: false },
+        }),
       ],
     })
 
@@ -363,7 +457,9 @@ describe('preset-wind4', () => {
   it('scrollbar size utilities', async () => {
     const uno = await createGenerator({
       presets: [
-        presetWind4({ preflights: { reset: false, theme: false } }),
+        presetWind4({
+          preflights: { reset: false, theme: false },
+        }),
       ],
     })
 
@@ -388,7 +484,11 @@ describe('preset-wind4', () => {
 
   it('scrollbar size utilities compose with variants and shortcuts', async () => {
     const uno = await createGenerator({
-      presets: [presetWind4({ preflights: { reset: false, theme: false } })],
+      presets: [
+        presetWind4({
+          preflights: { reset: false, theme: false },
+        }),
+      ],
       shortcuts: { 'scrollbar-rounded': 'scrollbar-w-4 scrollbar-radius-sm' },
     })
 
@@ -433,7 +533,9 @@ describe('preset-wind4', () => {
     const uno = await createGenerator({
       envMode: 'dev',
       presets: [
-        presetWind4({ preflights: { reset: false } }),
+        presetWind4({
+          preflights: { reset: false },
+        }),
       ],
       theme: {
         colors: {
@@ -504,7 +606,12 @@ describe('preset-wind4', () => {
   // after it: a block position a variant could move would let the fallback win in the browsers that
   // support the enhancement
   it('emits the colour fallback after the rule it enhances', async () => {
-    const uno = await createGenerator({ presets: [presetWind4()], mergeSelectors: false })
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+      mergeSelectors: false,
+    })
     const { css } = await uno.generate(['text-red-500', 'p-4', 'hover:m-2'], { preflights: false })
 
     expect(css.indexOf('.text-red-500{')).toBeLessThan(css.indexOf('@supports (color: color-mix'))
@@ -539,12 +646,54 @@ describe('preset-wind4', () => {
     expect(css).toContain('background-color:color-mix(in oklab, var(--some-var) 50%, transparent)')
   })
 
+  // https://github.com/unocss/unocss/issues/5597
+  // `---name` after an operand is a minus sign followed by `--name`.
+  it('reads a variable that follows a minus sign inside arbitrary calc()', async () => {
+    const uno = await createGenerator({
+      envMode: 'dev',
+      presets: [
+        presetWind4({
+          preflights: { reset: false },
+        }),
+      ],
+    })
+
+    const { css } = await uno.generate([
+      'max-w-[calc(100%---spacing(50))]',
+      'w-[calc(2rem---spacing(2))]',
+      'w-[calc(var(--a)---b)]',
+      'w-[---foo]',
+      'w-[calc(100%-(---x))]',
+    ].join(' '), { preflights: false })
+
+    expect(css).toContain('max-width:calc(100% - calc(var(--spacing) * 50));')
+    expect(css).toContain('width:calc(2rem - calc(var(--spacing) * 2));')
+    expect(css).toContain('width:calc(var(--a) - var(--b));')
+    // a custom property whose own name starts with a dash is unchanged
+    expect(css).toContain('width:var(---foo);')
+    expect(css).toContain('width:calc(100% - (var(---x)));')
+  })
+
+  it('emits the tracking variable for standalone word-spacing-wide', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+
+    const { getLayer } = await uno.generate('word-spacing-wide')
+
+    expect(getLayer('theme')).toContain('--tracking-wide: 0.025em;')
+  })
+
   // Passing a var() through must not drop the on-demand theme dependency,
   // otherwise the utility references --colors-* while nothing defines it.
   it('keeps the theme dependency for arbitrary css variable colors', async () => {
     const uno = await createGenerator({
       envMode: 'dev',
-      presets: [presetWind4()],
+      presets: [
+        presetWind4(),
+      ],
       theme: {
         colors: {
           brand: { 500: '#123456' },
@@ -559,31 +708,78 @@ describe('preset-wind4', () => {
   })
 
   it('orders arbitrary breakpoints by value among named breakpoints', async () => {
-    const uno = await createGenerator({ presets: [presetWind4()] })
-    const candidates = ['min-[1000px]:p-8', 'max-[500px]:m-1', 'min-[60rem]:p-2', 'max-md:m-3', 'md:p-1', 'min-[500px]:p-4', 'max-[60rem]:m-2']
-    for (const input of [candidates, [...candidates].reverse()]) {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+    const candidates = [
+      'min-[1000px]:p-8',
+      'max-[500px]:m-1',
+      'min-[60rem]:p-2',
+      'max-md:m-3',
+      'md:p-1',
+      'min-[500px]:p-4',
+      'max-[60rem]:m-2',
+    ]
+    for (const input of [
+      candidates,
+      [...candidates].reverse(),
+    ]) {
       const { css } = await uno.generate(input, { preflights: false })
       const order = candidates
-        .map(candidate => ({ candidate, index: css.indexOf(`.${escapeSelector(candidate)}`) }))
+        .map(candidate => ({
+          candidate,
+          index: css.indexOf(`.${escapeSelector(candidate)}`),
+        }))
         .sort((a, b) => a.index - b.index)
         .map(item => item.candidate)
-      expect(order).toEqual(['max-[60rem]:m-2', 'max-md:m-3', 'max-[500px]:m-1', 'min-[500px]:p-4', 'md:p-1', 'min-[60rem]:p-2', 'min-[1000px]:p-8'])
+      expect(order).toEqual([
+        'max-[60rem]:m-2',
+        'max-md:m-3',
+        'max-[500px]:m-1',
+        'min-[500px]:p-4',
+        'md:p-1',
+        'min-[60rem]:p-2',
+        'min-[1000px]:p-8',
+      ])
     }
   })
 
   it('keeps the named breakpoint order for nested arbitrary breakpoints without a length', async () => {
-    const uno = await createGenerator({ presets: [presetWind4()] })
-    const candidates = ['md:min-[50vw]:p-1', 'lg:p-2', 'md:p-3', 'sm:p-4']
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+    const candidates = [
+      'md:min-[50vw]:p-1',
+      'lg:p-2',
+      'md:p-3',
+      'sm:p-4',
+    ]
     const { css } = await uno.generate(candidates, { preflights: false })
     const order = candidates
-      .map(candidate => ({ candidate, index: css.indexOf(`.${escapeSelector(candidate)}`) }))
+      .map(candidate => ({
+        candidate,
+        index: css.indexOf(`.${escapeSelector(candidate)}`),
+      }))
       .sort((a, b) => a.index - b.index)
       .map(item => item.candidate)
-    expect(order).toEqual(['sm:p-4', 'md:p-3', 'md:min-[50vw]:p-1', 'lg:p-2'])
+    expect(order).toEqual([
+      'sm:p-4',
+      'md:p-3',
+      'md:min-[50vw]:p-1',
+      'lg:p-2',
+    ])
   })
 
   it('uses each trailing named color in comma-separated arbitrary shadows as its color fallback', async () => {
-    const uno = await createGenerator({ presets: [presetWind4()] })
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
     const { css } = await uno.generate([
       'shadow-[0_0_3px_black,0_0_5px_red]',
       'shadow-[inset_0_0_3px_black,0_0_5px_red]',
@@ -600,7 +796,11 @@ describe('preset-wind4', () => {
   })
 
   it('uses a trailing named color in arbitrary shadows as the color fallback', async () => {
-    const uno = await createGenerator({ presets: [presetWind4()] })
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
     const { css } = await uno.generate([
       'shadow-[0_0_3px_black]',
       'shadow-[inset_0_0_3px_black]',
@@ -631,7 +831,9 @@ describe('preset-wind4', () => {
           },
         }),
       ],
-      postprocess: [createRemToPxProcessor()],
+      postprocess: [
+        createRemToPxProcessor(),
+      ],
     })
     const { css } = await uno.generate('p-4 m-5rem')
     expect(css).toMatchInlineSnapshot(`
@@ -867,6 +1069,35 @@ describe('preset-wind4', () => {
     `)
   })
 
+  it('wraps the child selector in :is() like Tailwind', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4({
+          preflights: { reset: false },
+        }),
+      ],
+      mergeSelectors: false,
+    })
+
+    const { css } = await uno.generate([
+      '*:p-2',
+      '**:p-2',
+      '*:hover:p-2',
+      '*:peer-focus:p-2',
+      '*:*:p-2',
+    ], { preflights: false })
+
+    // the class and its child selector are one unit, as Tailwind writes them ...
+    expect(css).toContain(':is(.\\*\\:p-2 > *){')
+    expect(css).toContain(':is(.\\*\\*\\:p-2 *){')
+    // ... so a variant that follows attaches to the child the unit selected ...
+    expect(css).toContain(':is(.\\*\\:hover\\:p-2 > *):hover{')
+    // ... and a sibling condition is bound to that child, not to the utility element
+    expect(css).toContain('.peer:focus~:is(.\\*\\:peer-focus\\:p-2 > *){')
+    // the same variant may repeat, as Tailwind allows: `*:*:` is a grandchild
+    expect(css).toContain(':is(:is(.\\*\\:\\*\\:p-2 > *) > *){')
+  })
+
   // https://github.com/unocss/unocss/issues/5043
   // https://github.com/unocss/unocss/issues/4726
   // https://github.com/unocss/unocss/issues/4962
@@ -880,22 +1111,86 @@ describe('preset-wind4', () => {
       ],
       rules: [
         // a rule cloning the handlers of its variants
-        [/^copied$/, () => ({ padding: '1px', [symbols.variants]: (variants: VariantHandler[]) => variants.map(v => ({ ...v })) })],
+        [
+          /^copied$/,
+          () => ({
+            padding: '1px',
+            [symbols.variants]: (variants: VariantHandler[]) => variants.map(v => ({ ...v })),
+          }),
+        ],
         // a rule providing the order of its parent
-        [/^gridp$/, () => ({ padding: '20px', [symbols.parent]: ['@supports (display: grid)', -1] })],
+        [
+          /^gridp$/,
+          () => ({
+            padding: '20px',
+            [symbols.parent]: ['@supports (display: grid)', -1],
+          }),
+        ],
         // a rule providing the same order as the `md` breakpoint
-        [/^gridp2$/, () => ({ padding: '20px', [symbols.parent]: ['@supports (display: grid)', 3002] })],
+        [
+          /^gridp2$/,
+          () => ({
+            padding: '20px',
+            [symbols.parent]: ['@supports (display: grid)', 3002],
+          }),
+        ],
         // a rule replacing the handlers of its variants
-        [/^custom$/, () => ({ color: 'red', [symbols.variants]: () => [{ selector: () => '.target' }] })],
+        [
+          /^custom$/,
+          () => ({
+            color: 'red',
+            [symbols.variants]: () => [
+              {
+                selector: () => '.target',
+              },
+            ],
+          }),
+        ],
         // a rule appending a handler
-        [/^icon$/, () => ({ color: 'red', [symbols.variants]: (variants: VariantHandler[]) => [...variants, { selector: (s: string) => `${s} > .icon` }] })],
+        [
+          /^icon$/,
+          () => ({
+            color: 'red',
+            [symbols.variants]: (variants: VariantHandler[]) => [
+              ...variants,
+              {
+                selector: (s: string) => `${s} > .icon`,
+              },
+            ],
+          }),
+        ],
         // a rule appending a modified copy of a handler
-        [/^micon$/, () => ({ color: 'red', [symbols.variants]: (variants: VariantHandler[]) => [...variants, { ...variants[0], handle: undefined, selector: (s: string) => `${s} > .icon` }] })],
+        [
+          /^micon$/,
+          () => ({
+            color: 'red',
+            [symbols.variants]: (variants: VariantHandler[]) => [
+              ...variants,
+              {
+                ...variants[0],
+                handle: undefined,
+                selector: (s: string) => `${s} > .icon`,
+              },
+            ],
+          }),
+        ],
         // a rule appending a copy of a handler with a property removed
-        [/^dicon$/, () => ({ color: 'red', [symbols.variants]: (variants: VariantHandler[]) => {
-          const { handle: _, ...rest } = variants[0]
-          return [...variants, { ...rest, selector: (s: string) => `${s} > .icon` }]
-        } })],
+        [
+          /^dicon$/,
+          () => ({
+            color: 'red',
+            [symbols.variants]: (variants: VariantHandler[]) => {
+              const { handle: _, ...rest } = variants[0]
+              return [
+                ...variants,
+                {
+                  ...rest,
+                  selector: (s: string) => `${s} > .icon`,
+                },
+              ]
+            },
+          }),
+        ],
       ],
       shortcuts: [
         ['child-pad', '*:p-2'],
@@ -1499,7 +1794,9 @@ describe('preset-wind4', () => {
   it('in-* resolves pseudo-class names against the ancestor', async () => {
     const uno = await createGenerator({
       presets: [
-        presetWind4({ preflights: { reset: false } }),
+        presetWind4({
+          preflights: { reset: false },
+        }),
       ],
     })
 
@@ -1562,6 +1859,43 @@ describe('preset-wind4', () => {
     `)
   })
 
+  it('inline and block screen sizes follow the writing mode axes', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4({
+          preflights: { reset: false, theme: false, property: false },
+        }),
+      ],
+    })
+
+    const { css } = await uno.generate(
+      'inline-screen min-inline-screen max-inline-screen block-screen min-block-screen max-block-screen',
+      { preflights: false },
+    )
+
+    expect(css).toContain('.inline-screen{inline-size:100vw;}')
+    expect(css).toContain('.min-inline-screen{min-inline-size:100vw;}')
+    expect(css).toContain('.max-inline-screen{max-inline-size:100vw;}')
+    expect(css).toContain('.block-screen{block-size:100vh;}')
+    expect(css).toContain('.min-block-screen{min-block-size:100vh;}')
+    expect(css).toContain('.max-block-screen{max-block-size:100vh;}')
+  })
+
+  it('transition-colors and transition animate outline-color like Tailwind', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4({
+          preflights: { reset: false, theme: false, property: false },
+        }),
+      ],
+    })
+
+    const { css } = await uno.generate('transition transition-colors', { preflights: false })
+
+    expect(css).toContain('border-color,outline-color,text-decoration-color')
+    expect(css.match(/outline-color/g)).toHaveLength(2)
+  })
+
   it('resolves lh and numeric flex through the shared value handlers', async () => {
     const uno = await createGenerator({
       presets: [
@@ -1571,7 +1905,18 @@ describe('preset-wind4', () => {
       ],
     })
 
-    const { css } = await uno.generate(['h-lh', 'w-lh', 'size-lh', 'p-lh', 'h-2lh', 'flex-2', 'flex-2.5', 'flex-2/3', 'flex-1', 'flex-[1_1_0%]'], { preflights: false })
+    const { css } = await uno.generate([
+      'h-lh',
+      'w-lh',
+      'size-lh',
+      'p-lh',
+      'h-2lh',
+      'flex-2',
+      'flex-2.5',
+      'flex-2/3',
+      'flex-1',
+      'flex-[1_1_0%]',
+    ], { preflights: false })
 
     expect(css).toMatchInlineSnapshot(`
       "/* layer: default */
@@ -1632,7 +1977,7 @@ describe('preset-wind4', () => {
     expect(getLayer('default')).toMatchInlineSnapshot(`
       "/* layer: default */
       .bg-radial{--un-gradient-position: in oklab;background-image:radial-gradient(var(--un-gradient-stops));}
-      .bg-radial-\\[at_50\\%_75\\%\\]{--un-gradient-position:at 50% 75%;background-image:radial-gradient(var(--un-gradient-stops));}"
+      .bg-radial-\\[at_50\\%_75\\%\\]{--un-gradient-position:at 50% 75%;background-image:radial-gradient(var(--un-gradient-stops, var(--un-gradient-position)));}"
     `)
   })
 
@@ -1783,6 +2128,7 @@ describe('important', () => {
       @property --un-shadow-opacity{syntax:"<percentage>";inherits:false;initial-value:100%;}
       @property --un-inset-ring-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000;}
       @property --un-inset-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000;}
+      @property --un-ring-offset-color{syntax:"*";inherits:false;initial-value:#fff;}
       @property --un-ring-offset-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000;}
       @property --un-ring-offset-width{syntax:"<length>";inherits:false;initial-value:0px;}
       @property --un-ring-shadow{syntax:"*";inherits:false;initial-value:0 0 #0000;}
@@ -1791,7 +2137,6 @@ describe('important', () => {
       @property --un-inset-shadow-color{syntax:"*";inherits:false;}
       @property --un-ring-color{syntax:"*";inherits:false;}
       @property --un-ring-inset{syntax:"*";inherits:false;}
-      @property --un-ring-offset-color{syntax:"*";inherits:false;}
       @property --un-shadow-color{syntax:"*";inherits:false;}
       /* layer: default */
       .shadow-sm\\/50,
@@ -1912,7 +2257,9 @@ describe('important', () => {
   it('with no-merge shortcuts', async () => {
     const uno = await createGenerator({
       presets: [
-        presetWind4({ preflights: { reset: false } }),
+        presetWind4({
+          preflights: { reset: false },
+        }),
       ],
       shortcuts: [
         ['btn', 'text-red dark:text-blue'],
@@ -1939,7 +2286,9 @@ describe('important', () => {
   it('tailwind v4 parentheses css variable syntax', async () => {
     const uno = await createGenerator({
       presets: [
-        presetWind4({ preflights: { reset: false } }),
+        presetWind4({
+          preflights: { reset: false },
+        }),
       ],
       theme: {
         bar: '10px',
@@ -1967,7 +2316,9 @@ describe('important', () => {
   it('h.bracket new syntax', async () => {
     const uno = await createGenerator({
       presets: [
-        presetWind4({ preflights: { reset: false } }),
+        presetWind4({
+          preflights: { reset: false },
+        }),
       ],
       theme: {
         bar: '10px',
@@ -2002,7 +2353,13 @@ describe('important', () => {
 })
 
 describe('cross-generator state', () => {
-  const createUno = () => createGenerator({ presets: [presetWind4({ preflights: { reset: false } })] })
+  const createUno = () => createGenerator({
+    presets: [
+      presetWind4({
+        preflights: { reset: false },
+      }),
+    ],
+  })
 
   it('keeps tracked theme keys when another generator resolves its config', async () => {
     const first = await createUno()
@@ -2041,13 +2398,20 @@ describe('theme preflight determinism', () => {
     ]
 
     const generate = async (list: string[]) => {
-      const uno = await createGenerator({ presets: [presetWind4()] })
+      const uno = await createGenerator({
+        presets: [
+          presetWind4(),
+        ],
+      })
       return (await uno.generate(new Set(list), { preflights: true })).css
     }
 
     const forward = await generate(tokens)
     const reversed = await generate(tokens.toReversed())
-    const rotated = await generate([...tokens.slice(4), ...tokens.slice(0, 4)])
+    const rotated = await generate([
+      ...tokens.slice(4),
+      ...tokens.slice(0, 4),
+    ])
 
     expect(forward).toContain(':root, :host')
     expect(reversed).toBe(forward)
@@ -2055,10 +2419,70 @@ describe('theme preflight determinism', () => {
   })
 })
 
+describe('tailwind v4 min-<breakpoint> variants', () => {
+  it.each([
+    ['min-sm:flex', '@media (min-width: 40rem){'],
+    ['min-2xl:flex', '@media (min-width: 96rem){'],
+  ])('resolves %s like the plain breakpoint', async (variant, query) => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+    const { css } = await uno.generate(variant, { preflights: false })
+    expect(css).toContain(query)
+    expect(css).toContain(`.${escapeSelector(variant)}{display:flex;}`)
+  })
+
+  it('keeps the arbitrary min-[...] breakpoint working', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+    const { css } = await uno.generate('min-[500px]:flex', { preflights: false })
+    expect(css).toContain('@media (min-width: 500px){')
+    expect(css).toContain(`.${escapeSelector('min-[500px]:flex')}{display:flex;}`)
+  })
+
+  it('prefers an explicit min-<name> breakpoint over stripping min-', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4({
+          preflights: { reset: false, theme: false },
+        }),
+      ],
+      theme: {
+        breakpoint: {
+          'sm': '40rem',
+          'min-sm': '48rem',
+        },
+      },
+    })
+    const { css } = await uno.generate('min-sm:flex', { preflights: false })
+    expect(css).toContain('@media (min-width: 48rem){')
+    expect(css).toContain(`.${escapeSelector('min-sm:flex')}{display:flex;}`)
+  })
+
+  it('does not alias a min- variant that is not a plain breakpoint', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+    const { css } = await uno.generate('min-max-sm:flex', { preflights: false })
+    expect(css).not.toContain('@media')
+  })
+})
+
 describe('custom separators', () => {
   it('supports separators: [\':\'] for placeholder modifier dispatch', async () => {
     const uno = await createGenerator({
-      presets: [presetWind4({ preflights: { reset: false } })],
+      presets: [
+        presetWind4({
+          preflights: { reset: false },
+        }),
+      ],
       separators: [':'],
     })
 
@@ -2068,7 +2492,11 @@ describe('custom separators', () => {
 
   it('supports separators: [\'__\'] for literal colon variants and separator-dependent variants', async () => {
     const uno = await createGenerator({
-      presets: [presetWind4({ preflights: { reset: false } })],
+      presets: [
+        presetWind4({
+          preflights: { reset: false },
+        }),
+      ],
       separators: ['__'],
     })
 
@@ -2096,11 +2524,19 @@ describe('custom separators', () => {
   })
 
   it.each([
-    [['-']],
-    [['__', '-']],
+    [
+      ['-'],
+    ],
+    [
+      ['__', '-'],
+    ],
   ])('supports separators: %j end-to-end', async (separators) => {
     const uno = await createGenerator({
-      presets: [presetWind4({ preflights: { reset: false } })],
+      presets: [
+        presetWind4({
+          preflights: { reset: false },
+        }),
+      ],
       separators,
     })
 
@@ -2120,7 +2556,11 @@ describe('custom separators', () => {
 
   it('falls back to default separators when separators: []', async () => {
     const uno = await createGenerator({
-      presets: [presetWind4({ preflights: { reset: false } })],
+      presets: [
+        presetWind4({
+          preflights: { reset: false },
+        }),
+      ],
       separators: [],
     })
 
@@ -2145,7 +2585,13 @@ describe('custom separators', () => {
       mergeSelectors: false,
     })
 
-    const { css } = await uno.generate(['*:p-2', '**:p-2', '*:hover:p-2', '*:peer-focus:p-2', '*:*:p-2'], { preflights: false })
+    const { css } = await uno.generate([
+      '*:p-2',
+      '**:p-2',
+      '*:hover:p-2',
+      '*:peer-focus:p-2',
+      '*:*:p-2',
+    ], { preflights: false })
 
     // the class and its child selector are one unit, as Tailwind writes them ...
     expect(css).toContain(':is(.\\*\\:p-2 > *){')
@@ -2156,5 +2602,246 @@ describe('custom separators', () => {
     expect(css).toContain('.peer:focus~:is(.\\*\\:peer-focus\\:p-2 > *){')
     // the same variant may repeat, as Tailwind allows: `*:*:` is a grandchild
     expect(css).toContain(':is(:is(.\\*\\:\\*\\:p-2 > *) > *){')
+  })
+})
+
+describe('line-clamp', () => {
+  it.each([
+    ['line-clamp-[7]', '7'],
+    ['line-clamp-(--lines)', 'var(--lines)'],
+    ['line-clamp-$lines', 'var(--lines)'],
+  ])('supports arbitrary value %s', async (utility, value) => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+    const { css } = await uno.generate(utility, { preflights: false })
+    expect(css).toContain(`.${escapeSelector(utility)}{overflow:hidden;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:${value};}`)
+  })
+})
+
+describe('tailwind v4 static values', () => {
+  it.each([
+    ['perspective-none', 'perspective:none;'],
+    ['mix-blend-plus-darker', 'mix-blend-mode:plus-darker;'],
+  ])('supports %s', async (utility, declaration) => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+    const { css } = await uno.generate(utility, { preflights: false })
+    expect(css).toContain(`.${escapeSelector(utility)}{${declaration}}`)
+  })
+})
+
+describe('custom property values', () => {
+  it.each([
+    ['transition-[var(--props)]', 'transition-property:var(--props);'],
+    ['transition-(--props)', 'transition-property:var(--props);'],
+    ['will-change-[var(--hint)]', 'will-change:var(--hint);'],
+    ['will-change-(--hint)', 'will-change:var(--hint);'],
+  ])('supports %s', async (utility, declaration) => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+    const { css } = await uno.generate(utility, { preflights: false })
+    expect(css).toContain(declaration)
+  })
+})
+
+describe('tailwind v4 static utilities', () => {
+  it.each([
+    ['duration-initial', '--un-duration:initial;transition-duration:initial;'],
+    ['transition-duration-initial', '--un-duration:initial;transition-duration:initial;'],
+    ['ease-initial', '--un-ease:initial;transition-timing-function:initial;'],
+    ['transition-ease-initial', '--un-ease:initial;transition-timing-function:initial;'],
+  ])('supports %s', async (utility, declaration) => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+    const { css } = await uno.generate(utility, { preflights: false })
+    expect(css).toContain(`.${escapeSelector(utility)}{${declaration}}`)
+  })
+})
+
+describe('inert variant', () => {
+  it.each([
+    ['group-inert:flex', '.group:is([inert],[inert] *) .group-inert\\:flex{display:flex;}'],
+    ['peer-inert:flex', '.peer:is([inert],[inert] *)~.peer-inert\\:flex{display:flex;}'],
+    ['not-inert:flex', '.not-inert\\:flex:not(:is([inert],[inert] *)){display:flex;}'],
+  ])('supports %s', async (utility, expected) => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+    const { css } = await uno.generate(utility, { preflights: false })
+    expect(css).toContain(expected)
+  })
+})
+
+describe('tailwind v4 not-aria variants', () => {
+  it('negates the plain aria variant', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+
+    const checked = await uno.generate('not-aria-checked:flex', { preflights: false })
+    expect(checked.css).toContain(`.${escapeSelector('not-aria-checked:flex')}:not([aria-checked="true"]){display:flex;}`)
+
+    const sort = await uno.generate('not-aria-[sort=ascending]:flex', { preflights: false })
+    expect(sort.css).toContain(`.${escapeSelector('not-aria-[sort=ascending]:flex')}:not([aria-sort=ascending]){display:flex;}`)
+  })
+
+  it('negates tagged aria variants', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+
+    const { css } = await uno.generate(['group-not-aria-checked:flex', 'peer-not-aria-checked:flex', 'group-not-aria-checked/foo:flex'], { preflights: false })
+
+    expect(css).toContain('&:is(:where(.group):not([aria-checked="true"]) *){display:flex;}')
+    expect(css).toContain('&:is(:where(.peer):not([aria-checked="true"]) ~ *){display:flex;}')
+    expect(css).toContain('&:is(:where(.group\\/foo):not([aria-checked="true"]) *){display:flex;}')
+  })
+})
+
+describe('mask radial', () => {
+  it.each([
+    ['mask-circle', '--un-mask-radial-shape:circle;'],
+    ['mask-ellipse', '--un-mask-radial-shape:ellipse;'],
+    ['mask-radial-at-[25%_75%]', '--un-mask-radial-position:25% 75%;'],
+    ['mask-radial-at-(--pos)', '--un-mask-radial-position:var(--pos);'],
+  ])('supports %s', async (utility, declaration) => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+    const { css } = await uno.generate(utility, { preflights: false })
+    expect(css).toContain(`.${escapeSelector(utility)}{${declaration}}`)
+  })
+})
+
+describe('transform arbitrary values', () => {
+  it.each([
+    ['transform-[rotate(-90deg)_translate(50%)]', 'transform:rotate(-90deg) translate(50%);'],
+    ['transform-[scaleZ(2)_rotateY(45deg)]', 'transform:scaleZ(2) rotateY(45deg);'],
+    ['transform-(--my-transform)', 'transform:var(--my-transform);'],
+    ['transform-$my-transform', 'transform:var(--my-transform);'],
+  ])('supports %s', async (utility, declaration) => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+    const { css } = await uno.generate(utility, { preflights: false })
+    expect(css).toContain(`.${escapeSelector(utility)}{${declaration}}`)
+  })
+
+  it.each([
+    ['transform-origin-[center]', 'transform-origin:center;'],
+    ['transform-origin-$o', 'transform-origin:var(--o);'],
+  ])('keeps named transform utilities ahead of the broad rule: %s', async (utility, declaration) => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+    const { css } = await uno.generate(utility, { preflights: false })
+    expect(css).toContain(`.${escapeSelector(utility)}{${declaration}}`)
+  })
+
+  it('leaves unmatched transform tokens and named utilities unchanged', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+    const { css } = await uno.generate(['transform-foo', 'transform-none', 'transform-gpu'], { preflights: false })
+    expect(css).not.toContain('transform-foo')
+    expect(css).toContain(`.${escapeSelector('transform-none')}{transform:none;}`)
+    expect(css).toContain(`.${escapeSelector('transform-gpu')}{transform:translateZ(0) var(--un-rotate-x) var(--un-rotate-y) var(--un-rotate-z) var(--un-skew-x) var(--un-skew-y);}`)
+  })
+})
+
+describe('list-style-type', () => {
+  it.each([
+    ['list-[upper-roman]', 'list-style-type:upper-roman;'],
+    ['list-(--marker)', 'list-style-type:var(--marker);'],
+    ['list-$marker', 'list-style-type:var(--marker);'],
+    ['list-[upper-roman]-inside', 'list-style-position:inside;list-style-type:upper-roman;'],
+  ])('supports arbitrary value %s', async (utility, declaration) => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+    const { css } = await uno.generate(utility, { preflights: false })
+    expect(css).toContain(`.${escapeSelector(utility)}{${declaration}}`)
+  })
+})
+
+describe('tailwind v4 not-supports variants', () => {
+  it('negates a plain feature query with not-supports-', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+    const { css } = await uno.generate('not-supports-[display:grid]:flex', { preflights: false })
+    expect(css).toContain('@supports not (display:grid){')
+    expect(css).toContain(`.${escapeSelector('not-supports-[display:grid]:flex')}{display:flex;}`)
+  })
+
+  it('keeps the plain supports- feature query working', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+    const { css } = await uno.generate('supports-[display:grid]:flex', { preflights: false })
+    expect(css).toContain('@supports (display:grid){')
+    expect(css).toContain(`.${escapeSelector('supports-[display:grid]:flex')}{display:flex;}`)
+  })
+
+  it('wraps a compound feature query in parentheses when negated', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+    const { css } = await uno.generate('not-supports-[(display:grid)_and_(display:flex)]:flex', { preflights: false })
+    expect(css).toContain('@supports not ((display:grid) and (display:flex)){')
+  })
+
+  it('wraps an already negated feature query in parentheses', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+    const { css } = await uno.generate('not-supports-[not(display:grid)]:flex', { preflights: false })
+    expect(css).toContain('@supports not ( not (display:grid)){')
+  })
+
+  it('wraps a feature query whose strings contain parentheses', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+    const { css } = await uno.generate('not-supports-[(content:"(")_and_(content:")")]:flex', { preflights: false })
+    expect(css).toContain('@supports not ((content:"(") and (content:")")){')
   })
 })

@@ -52,6 +52,7 @@ export const PseudoClasses: Record<string, string> = Object.fromEntries([
   'visited',
   'target',
   ['open', ':is([open],:popover-open,:open)'],
+  ['inert', ':is([inert],[inert] *)'],
 
   // forms
   'default',
@@ -95,13 +96,17 @@ export const PseudoClasses: Record<string, string> = Object.fromEntries([
 
   // pseudo elements without a counterpart in Tailwind's registry
   ['backdrop-element', '::backdrop'],
-].map(key => Array.isArray(key) ? key : [key, `:${key}`]))
+].map(key => Array.isArray(key)
+  ? key
+  : [key, `:${key}`]))
 
 export const PseudoClassesKeys = Object.keys(PseudoClasses)
 
 export const PseudoClassesColon: Record<string, string> = Object.fromEntries([
   ['backdrop', '::backdrop'],
-].map(key => Array.isArray(key) ? key : [key, `:${key}`]))
+].map(key => Array.isArray(key)
+  ? key
+  : [key, `:${key}`]))
 
 export const PseudoClassesColonKeys = Object.keys(PseudoClassesColon)
 
@@ -117,7 +122,9 @@ function getPseudoSortIndex(name: string): number | undefined {
     }
     index = PseudoClassesColonKeys.indexOf(name)
   }
-  return index === -1 ? undefined : index
+  return index === -1
+    ? undefined
+    : index
 }
 
 export const PseudoClassFunctions = [
@@ -131,10 +138,22 @@ export const PseudoClassFunctions = [
 // variant that is registered before `pseudo` and are ordered by their position in the list above.
 // `marker` and `selection` also apply to descendants, which is why every entry is a list.
 export const PseudoClassesMulti: Record<string, string[]> = Object.fromEntries([
-  ['first-letter', ['::first-letter']],
-  ['first-line', ['::first-line']],
-  ['marker', ['::marker', ' *::marker']],
-  ['selection', ['::selection', ' *::selection']],
+  [
+    'first-letter',
+    ['::first-letter'],
+  ],
+  [
+    'first-line',
+    ['::first-line'],
+  ],
+  [
+    'marker',
+    ['::marker', ' *::marker'],
+  ],
+  [
+    'selection',
+    ['::selection', ' *::selection'],
+  ],
 ])
 
 export const PseudoClassesStr = Object.entries(PseudoClasses)
@@ -207,7 +226,9 @@ export function createTaggedPseudoClassMatcher<T extends object = object>(
   const simpleSegmentRE = new RegExp(`^${escapeRegExp(parent)}:\\S+$`)
   const appendSegment = (input: VariantHandlerContext, prefix: string) => {
     const simple = simpleSegmentRE.test(prefix)
-    const previous = input.application ? lastAppendedSegments.get(input.application) : undefined
+    const previous = input.application
+      ? lastAppendedSegments.get(input.application)
+      : undefined
     let accumulated = input.prefix
     let segment = `${prefix}${combinator}`
     if (simple && previous && previous.prefix === accumulated && previous.segment.startsWith(`${parent}:`)) {
@@ -244,7 +265,9 @@ export function createTaggedPseudoClassMatcher<T extends object = object>(
     return [
       label,
       input.slice(input.length - (rest.length - label.length - 1)),
-      bracketValue.includes('&') ? bracketValue.replace(/&/g, () => prefix) : `${prefix}${bracketValue}`,
+      bracketValue.includes('&')
+        ? bracketValue.replace(/&/g, () => prefix)
+        : `${prefix}${bracketValue}`,
     ]
   }
 
@@ -303,7 +326,9 @@ export function createTaggedPseudoClassMatcher<T extends object = object>(
       const [label, matcher, prefix, pseudoName = ''] = result
       const pseudoSort = getPseudoSortIndex(pseudoName)
       // a labelled variant (`group-hover/menu:`) sorts behind its unlabelled form, as tailwind emits it
-      const sort = pseudoSort === undefined ? undefined : pseudoSort + (label ? 0.5 : 0)
+      const sort = pseudoSort === undefined
+        ? undefined
+        : pseudoSort + (label ? 0.5 : 0)
 
       return {
         matcher,
@@ -339,7 +364,9 @@ export function createPseudoClassesAndElements<T extends object = object>(
     .sort(byLength)
     .join('|')
   const colonStr = Object.entries(PseudoClassesColon).filter(([key]) => keeps(key)).map(([key]) => key).sort(byLength).join('|')
-  const nameStr = colonStr ? `${elementStr}|${colonStr}` : elementStr
+  const nameStr = colonStr
+    ? `${elementStr}|${colonStr}`
+    : elementStr
   let PseudoClassesAndElementsRE: RegExp
   let PseudoClassesAndElementsColonRE: RegExp | undefined
   let PseudoClassesMultiRE: RegExp
@@ -465,7 +492,9 @@ export function createPseudoClassFunctions<T extends object = object>(
       if (match) {
         const fn = match[1]
         const fnVal = getBracket(match[2], '[', ']')
-        const pseudo = fnVal ? h.bracket(match[2]) : (PseudoClasses[match[2]] || PseudoClassesColon[match[2]] || `:${match[2]}`)
+        const pseudo = fnVal
+          ? h.bracket(match[2])
+          : (PseudoClasses[match[2]] || PseudoClassesColon[match[2]] || `:${match[2]}`)
         return {
           matcher: input.slice(match[0].length),
           selector: s => `${s}:${fn}(${pseudo})`,
@@ -483,8 +512,12 @@ export function createTaggedPseudoClasses<T extends object = object>(
 ): VariantObject<T>[] {
   const attributify = !!options?.attributifyPseudo
   let firstPrefix = options?.prefix ?? ''
-  firstPrefix = escapeSelector((Array.isArray(firstPrefix) ? firstPrefix : [firstPrefix]).filter(Boolean)[0] ?? '')
-  const tagWithPrefix = (tag: string, combinator: string) => createTaggedPseudoClassMatcher<T>(tag, attributify ? `[${firstPrefix}${tag}=""]` : `.${firstPrefix}${tag}`, combinator, utils)
+  firstPrefix = escapeSelector((Array.isArray(firstPrefix)
+    ? firstPrefix
+    : [firstPrefix]).filter(Boolean)[0] ?? '')
+  const tagWithPrefix = (tag: string, combinator: string) => createTaggedPseudoClassMatcher<T>(tag, attributify
+    ? `[${firstPrefix}${tag}=""]`
+    : `.${firstPrefix}${tag}`, combinator, utils)
 
   return [
     tagWithPrefix('group', ' '),

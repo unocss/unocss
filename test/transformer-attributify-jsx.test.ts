@@ -82,7 +82,10 @@ describe('transformerAttributifyJsx', async () => {
 
   it('transform test1', async () => {
     const code = new MagicString(originalCode)
-    await transformerAttributifyJsx().transform(code, 'app.tsx', { uno, tokens: new Set() } as any)
+    await transformerAttributifyJsx().transform(code, 'app.tsx', {
+      uno,
+      tokens: new Set(),
+    } as any)
 
     expect(code.toString()).toMatchInlineSnapshot(`
       "<div h-full="" text-center="" flex="" select-none="" className={red ? 'text-red': 'text-green'}>
@@ -142,7 +145,10 @@ describe('transformerAttributifyJsx', async () => {
     }
     export default App
     `)
-    await transformerAttributifyJsx().transform(code, 'app.tsx', { uno, tokens: new Set() } as any)
+    await transformerAttributifyJsx().transform(code, 'app.tsx', {
+      uno,
+      tokens: new Set(),
+    } as any)
 
     expect(code.toString()).toMatchInlineSnapshot(`
       "
@@ -165,7 +171,10 @@ describe('transformerAttributifyJsx', async () => {
 
     await transformerAttributifyJsx({
       blocklist,
-    }).transform(code, 'app.jsx', { uno, tokens: new Set() } as any)
+    }).transform(code, 'app.jsx', {
+      uno,
+      tokens: new Set(),
+    } as any)
 
     expect(code.toString()).toMatchInlineSnapshot(`
       "<div h-full="" text-center="" flex select-none="" className={red ? 'text-red': 'text-green'}>
@@ -223,7 +232,10 @@ describe('transformerAttributifyJsx', async () => {
 
   it('if class-like tag do not cause error', async () => {
     const code = new MagicString(tagCouldBeAttrCode)
-    await transformerAttributifyJsx().transform(code, 'app.tsx', { uno, tokens: new Set() } as any)
+    await transformerAttributifyJsx().transform(code, 'app.tsx', {
+      uno,
+      tokens: new Set(),
+    } as any)
 
     expect(code.toString()).toMatchInlineSnapshot(`
       "<div>
@@ -239,8 +251,15 @@ describe('transformerAttributifyJsx', async () => {
   })
   it('regex resolver does not rewrite a tag whose name repeats the attributes', async () => {
     const code = new MagicString(tagRepeatsAttributesCode)
-    await transformerAttributifyJsx({ include: [{ pattern: /\.tsx$/, resolver: 'regex' }] })
-      .transform(code, 'app.tsx', { uno, tokens: new Set() } as any)
+    await transformerAttributifyJsx({
+      include: [
+        { pattern: /\.tsx$/, resolver: 'regex' },
+      ],
+    })
+      .transform(code, 'app.tsx', {
+        uno,
+        tokens: new Set(),
+      } as any)
 
     expect(code.toString()).toMatchInlineSnapshot(`
       "<div>
@@ -279,7 +298,10 @@ describe('transformerAttributifyJsx', async () => {
         )}
       />`
     const code = new MagicString(svg)
-    await transformerAttributifyJsx().transform(code, 'app.tsx', { uno, tokens: new Set() } as any)
+    await transformerAttributifyJsx().transform(code, 'app.tsx', {
+      uno,
+      tokens: new Set(),
+    } as any)
 
     expect(code.toString()).toMatchInlineSnapshot(`
       "<Icon
@@ -312,7 +334,10 @@ describe('transformerAttributifyJsx', async () => {
   // #3867
   it('with default prefix attributify', async () => {
     const code = new MagicString(`<div un-hidden un-text-red></div>`)
-    await transformerAttributifyJsx().transform(code, 'app.tsx', { uno, tokens: new Set() } as any)
+    await transformerAttributifyJsx().transform(code, 'app.tsx', {
+      uno,
+      tokens: new Set(),
+    } as any)
 
     expect(code.toString()).toMatchInlineSnapshot(`"<div un-hidden="" un-text-red=""></div>"`)
   })
@@ -325,7 +350,10 @@ describe('transformerAttributifyJsx', async () => {
       ],
     })
     const code = new MagicString(`<div uno-hidden uno-text-red></div>`)
-    await transformerAttributifyJsx().transform(code, 'app.tsx', { uno: unoWithPrefix, tokens: new Set() } as any)
+    await transformerAttributifyJsx().transform(code, 'app.tsx', {
+      uno: unoWithPrefix,
+      tokens: new Set(),
+    } as any)
 
     expect(code.toString()).toMatchInlineSnapshot(`"<div uno-hidden="" uno-text-red=""></div>"`)
   })
@@ -344,10 +372,16 @@ describe('transformerAttributifyJsx VS Code env', () => {
   it('transforms when only VSCODE_CWD is set (integrated terminal)', async () => {
     vi.stubEnv('VSCODE_CWD', '/workspace/project')
     const uno = await createGenerator({
-      presets: [presetWind3(), presetAttributify()],
+      presets: [
+        presetWind3(),
+        presetAttributify(),
+      ],
     })
     const code = new MagicString(minimalCode)
-    await transformerAttributifyJsx().transform(code, 'app.tsx', { uno, tokens: new Set() } as any)
+    await transformerAttributifyJsx().transform(code, 'app.tsx', {
+      uno,
+      tokens: new Set(),
+    } as any)
     expect(code.toString()).toContain('flex=""')
     expect(code.toString()).toContain('text-red=""')
   })
@@ -355,20 +389,32 @@ describe('transformerAttributifyJsx VS Code env', () => {
   it('skips transform in the extension host', async () => {
     vi.stubEnv('VSCODE_ESM_ENTRYPOINT', 'vs/workbench/api/node/extensionHostProcess')
     const uno = await createGenerator({
-      presets: [presetWind3(), presetAttributify()],
+      presets: [
+        presetWind3(),
+        presetAttributify(),
+      ],
     })
     const code = new MagicString(minimalCode)
-    await transformerAttributifyJsx().transform(code, 'app.tsx', { uno, tokens: new Set() } as any)
+    await transformerAttributifyJsx().transform(code, 'app.tsx', {
+      uno,
+      tokens: new Set(),
+    } as any)
     expect(code.toString()).toBe(minimalCode)
   })
 
   it('transforms under Electron node mode outside VS Code', async () => {
     vi.stubEnv('ELECTRON_RUN_AS_NODE', '1')
     const uno = await createGenerator({
-      presets: [presetWind3(), presetAttributify()],
+      presets: [
+        presetWind3(),
+        presetAttributify(),
+      ],
     })
     const code = new MagicString(minimalCode)
-    await transformerAttributifyJsx().transform(code, 'app.tsx', { uno, tokens: new Set() } as any)
+    await transformerAttributifyJsx().transform(code, 'app.tsx', {
+      uno,
+      tokens: new Set(),
+    } as any)
     expect(code.toString()).toContain('flex=""')
   })
 })

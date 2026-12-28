@@ -17,7 +17,9 @@ export function shouldProvideAutocomplete(code: string, id: string, offset: numb
   }
 
   const isInStyleTag = isSfcLike
-    ? [...code.matchAll(styleTagsRe)]
+    ? [
+        ...code.matchAll(styleTagsRe),
+      ]
         .map(v => [v.index, v.index + v[0].length])
         .some(([start, end]) => offset > start && offset < end)
     : true

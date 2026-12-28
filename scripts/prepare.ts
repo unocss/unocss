@@ -97,7 +97,12 @@ async function updateTsconfig() {
   // packages resolve through their declared dependencies. Only the test
   // project maps them to source.
   const virtualPaths = Object.fromEntries(
-    Object.entries(alias).map(([key, value]) => [key, [toPath(value)]]),
+    Object.entries(alias).map(([key, value]) => [
+      key,
+      [
+        toPath(value),
+      ],
+    ]),
   )
   const tsconfig = JSON.parse(await readFile('./tsconfig.json', 'utf-8'))
   tsconfig.compilerOptions.paths = Object.fromEntries(
@@ -114,7 +119,10 @@ async function updateTsconfig() {
     if (path.endsWith('/'))
       sourcePaths[`${key}/*`] = [`${path}*`]
   }
-  const testPaths = { ...tsconfig.compilerOptions.paths, ...sourcePaths }
+  const testPaths = {
+    ...tsconfig.compilerOptions.paths,
+    ...sourcePaths,
+  }
 
   await writeFile('./tsconfig.test.json', `${JSON.stringify({
     extends: './tsconfig.json',

@@ -12,7 +12,11 @@ function clearVscodeEnv() {
 
 async function createIconsGenerator() {
   const { default: presetIcons } = await import('@unocss/preset-icons')
-  return createGenerator({ presets: [presetIcons()] })
+  return createGenerator({
+    presets: [
+      presetIcons(),
+    ],
+  })
 }
 
 describe('preset-icons VS Code env', () => {

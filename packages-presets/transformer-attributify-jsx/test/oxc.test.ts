@@ -50,7 +50,15 @@ describe('resolver-oxc', async () => {
   it('error', async () => {
     const errorCode = '<d iv></div>'
     const code = new MagicString(errorCode)
-    const transform = attributifyJsxOxcResolver({ code, id: 'app.tsx', uno: { uno, tokens: new Set() } as any, isBlocked: () => false })
+    const transform = attributifyJsxOxcResolver({
+      code,
+      id: 'app.tsx',
+      uno: {
+        uno,
+        tokens: new Set(),
+      } as any,
+      isBlocked: () => false,
+    })
     await expect(transform).rejects.toThrowErrorMatchingInlineSnapshot(`
       [Error: Oxc parse errors:
 

@@ -31,7 +31,9 @@ export function writeUtilStyles([, selector, body, parent]: StringifiedUtil, s: 
   const svelteCompilerReadySelector = surroundAllButOriginalSelectorWithGlobal(originalSelector, updatedSelector)
 
   const rule = `${svelteCompilerReadySelector}{${body}}`
-  const css = parent ? `${parent}{${rule}}` : rule
+  const css = parent
+    ? `${parent}{${rule}}`
+    : rule
   s.appendLeft(node.loc!.end.offset, css)
 }
 
@@ -63,7 +65,9 @@ export function surroundAllButOriginalSelectorWithGlobal(originalSelector: strin
   const resultSelectors = originalSelectors.map((original, index) => {
     const updated = updatedSelectors[index]
     const [prefix, suffix] = updated.split(original).map(s => s.trim())
-    const wrappedPrefix = prefix ? wrapWithGlobal(prefix) : ''
+    const wrappedPrefix = prefix
+      ? wrapWithGlobal(prefix)
+      : ''
 
     if (!suffix)
       return `${wrappedPrefix} ${original}`.trim()

@@ -27,7 +27,10 @@ const code = genArrayFromRaw(
           name: basename(file, ext),
           title: basename(file, ext),
           ...data,
-        }, (k, v) => [k, JSON.stringify(v)]),
+        }, (k, v) => [
+          k,
+          JSON.stringify(v),
+        ]),
         component: `() => import('../${file.replaceAll('\\', '/')}')`,
       })
     }),

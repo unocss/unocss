@@ -4,7 +4,11 @@ import path from 'node:path'
 import { afterEach, expect, it, vi } from 'vitest'
 import { ContextManager } from '../src/index'
 
-const heldReaddir = vi.hoisted(() => ({ dir: '', started: false, release: () => {} }))
+const heldReaddir = vi.hoisted(() => ({
+  dir: '',
+  started: false,
+  release: () => {},
+}))
 
 vi.mock('node:fs/promises', async (importOriginal) => {
   const actual = await importOriginal<typeof import('node:fs/promises')>()

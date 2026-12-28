@@ -5,6 +5,7 @@
 export function variantBreakpoints() {}
 export function variantColorsMediaOrClass(_) {}
 export function variantImportant() {}
+export function variantMinBreakpoints() {}
 export function variantPseudoClassesAndElements(_) {}
 export function variantPseudoClassFunctions(_) {}
 export function variants(_) {}

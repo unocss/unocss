@@ -17,7 +17,9 @@ export const placeholderModifier: VariantFunction = Object.assign(
       }
     }
   },
-  { matchHint: { includes: 'placeholder-' } },
+  {
+    matchHint: { includes: 'placeholder-' },
+  },
 )
 
 function hasOpacityValue(body: string) {

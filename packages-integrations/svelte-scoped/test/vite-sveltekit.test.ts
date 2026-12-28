@@ -13,7 +13,12 @@ function fakeSvelteKit(name: string, report: string[]): Plugin {
   }
 }
 
-const createPlugins = () => UnocssSvelteScopedVite({ onlyGlobal: true, configOrPath: { presets: [] } })
+function createPlugins() {
+  return UnocssSvelteScopedVite({
+    onlyGlobal: true,
+    configOrPath: { presets: [] },
+  })
+}
 
 async function collectHtmlHookPlugins(kitPluginName: string, plugins = createPlugins()) {
   const report: string[] = []

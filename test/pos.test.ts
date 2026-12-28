@@ -90,7 +90,9 @@ describe('matched-positions', async () => {
       presets: [
         presetWind3(),
       ],
-      transformers: [cssDirectives()],
+      transformers: [
+        cssDirectives(),
+      ],
     })
 
     expect(await match(uno, '.btn-center{@apply text-center my-0 font-medium;\n}'))

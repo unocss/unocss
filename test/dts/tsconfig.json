@@ -6,6 +6,7 @@
     "module": "ESNext",
     "moduleResolution": "bundler",
     "paths": {
+      "#integration/pure-extract": ["../../virtual-shared/integration/src/pure-extract.ts"],
       "@unocss/preset-attributify": ["../../packages-presets/preset-attributify/src/index.ts"]
     },
     "skipLibCheck": true

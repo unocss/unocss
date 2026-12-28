@@ -9,7 +9,11 @@ import { createContext, createPipelineFilter } from '#integration/context'
 describe('createContext', () => {
   it.each<{ name: string, include?: FilterPattern, filename: string }>([
     { name: 'default', filename: 'foo.vue' },
-    { name: 'glob', include: ['src/**/*.ts'], filename: 'foo.ts' },
+    {
+      name: 'glob',
+      include: ['src/**/*.ts'],
+      filename: 'foo.ts',
+    },
     { name: 'empty', include: [], filename: 'foo.ts' },
   ])('allows matching files with $name includes and empty excludes', async ({ include, filename }) => {
     const cwd = process.cwd()
@@ -76,7 +80,9 @@ describe('createContext', () => {
 
   it('returns false for regular ids when pipeline is disabled', async () => {
     const cwd = process.cwd()
-    const ctx = createContext({ content: { pipeline: false } })
+    const ctx = createContext({
+      content: { pipeline: false },
+    })
 
     await ctx.ready
     await ctx.updateRoot(`${cwd}/src`)
@@ -86,7 +92,9 @@ describe('createContext', () => {
 
   it('still honours magic comments when pipeline is disabled', async () => {
     const cwd = process.cwd()
-    const ctx = createContext({ content: { pipeline: false } })
+    const ctx = createContext({
+      content: { pipeline: false },
+    })
 
     await ctx.ready
 
@@ -99,7 +107,11 @@ describe('createContext', () => {
   it('omits undeclared pipeline patterns when merging configs', async () => {
     const cwd = process.cwd()
     const config = mergeConfigs([
-      { content: { filesystem: ['slides.md'] } },
+      {
+        content: {
+          filesystem: ['slides.md'],
+        },
+      },
       { presets: [] },
     ])
     // Nothing declared a pipeline, so the keys stay absent and integrations use
@@ -121,7 +133,13 @@ describe('createContext', () => {
     const cwd = process.cwd()
 
     const includeOnly = createContext(mergeConfigs([
-      { content: { pipeline: { include: ['src/**/*.ts'] } } },
+      {
+        content: {
+          pipeline: {
+            include: ['src/**/*.ts'],
+          },
+        },
+      },
       { presets: [] },
     ]))
     await includeOnly.ready
@@ -134,7 +152,13 @@ describe('createContext', () => {
     expect(includeOnly.filter('.a {}', `${cwd}/src/foo.css`)).toBe(false)
 
     const excludeOnly = createContext(mergeConfigs([
-      { content: { pipeline: { exclude: ['src/**/*.vue'] } } },
+      {
+        content: {
+          pipeline: {
+            exclude: ['src/**/*.vue'],
+          },
+        },
+      },
       { presets: [] },
     ]))
     await excludeOnly.ready
@@ -146,7 +170,11 @@ describe('createContext', () => {
     expect(excludeOnly.filter('const a = 1', `${cwd}/src/foo.ts`)).toBe(false)
 
     const emptyInclude = createContext(mergeConfigs([
-      { content: { pipeline: { include: [] } } },
+      {
+        content: {
+          pipeline: { include: [] },
+        },
+      },
       { presets: [] },
     ]))
     await emptyInclude.ready
@@ -157,7 +185,11 @@ describe('createContext', () => {
     expect(emptyInclude.filter('.a {}', `${cwd}/src/foo.css`)).toBe(false)
 
     const emptyExclude = createContext(mergeConfigs([
-      { content: { pipeline: { exclude: [] } } },
+      {
+        content: {
+          pipeline: { exclude: [] },
+        },
+      },
       { presets: [] },
     ]))
     await emptyExclude.ready
@@ -172,7 +204,11 @@ describe('createContext', () => {
     const cwd = process.cwd()
     // `||` (not `??`): an empty string falls back to the defaults instead of
     // building a matcher that would match nothing.
-    const ctx = createContext({ content: { pipeline: { include: '' } } })
+    const ctx = createContext({
+      content: {
+        pipeline: { include: '' },
+      },
+    })
 
     await ctx.ready
 
@@ -185,7 +221,11 @@ describe('createContext', () => {
     const cwd = process.cwd()
     // `[]` means "no constraint" and must survive `mergeConfigs()`.
     const config = mergeConfigs([
-      { content: { pipeline: { include: [], exclude: [] } } },
+      {
+        content: {
+          pipeline: { include: [], exclude: [] },
+        },
+      },
       { content: {} },
     ])
     expect(config.content?.pipeline).toEqual({ include: [], exclude: [] })
@@ -217,7 +257,14 @@ describe('createContext', () => {
     const cwd = process.cwd()
     // Nuxt reports `srcDir` as the root while patterns are project-root relative.
     const config = mergeConfigs([
-      { content: { pipeline: { include: ['app/composables/**/*.ts'], exclude: [/\?macro=true/] } } },
+      {
+        content: {
+          pipeline: {
+            include: ['app/composables/**/*.ts'],
+            exclude: [/\?macro=true/],
+          },
+        },
+      },
       { presets: [] },
     ])
 
@@ -236,7 +283,13 @@ describe('createContext', () => {
     const dir = await mkdtemp(join(tmpdir(), 'unocss-config-'))
     try {
       const configFile = join(dir, 'uno.config.mjs')
-      await writeFile(configFile, `export default ${JSON.stringify({ content: { pipeline: { include: ['src/**/*.ts'] } } })}\n`)
+      await writeFile(configFile, `export default ${JSON.stringify({
+        content: {
+          pipeline: {
+            include: ['src/**/*.ts'],
+          },
+        },
+      })}\n`)
 
       const ctx = createContext(configFile)
       await ctx.ready
@@ -255,12 +308,20 @@ describe('createContext', () => {
     const dir = await mkdtemp(join(tmpdir(), 'unocss-config-dir-'))
     try {
       const configFile = join(dir, 'uno.config.mjs')
-      await writeFile(configFile, `export default ${JSON.stringify({ content: { pipeline: { include: ['src/**/*.ts'] } } })}\n`)
+      await writeFile(configFile, `export default ${JSON.stringify({
+        content: {
+          pipeline: {
+            include: ['src/**/*.ts'],
+          },
+        },
+      })}\n`)
 
       // The language server passes the workspace directory, then updates the
       // root to it. Point the initial load at the same file so the test does not
       // depend on a config living in `process.cwd()`.
-      const ctx = createContext(dir, {}, [{ files: configFile, extensions: [] }])
+      const ctx = createContext(dir, {}, [
+        { files: configFile, extensions: [] },
+      ])
       await ctx.ready
       await ctx.updateRoot(dir)
 
@@ -340,9 +401,14 @@ export default { rules: [['from-second', { color: 'blue' }]] }`)
       const ctx = createContext()
       const initialLoad = ctx.ready
       await vi.waitFor(() => expect(globals.__unoReloadFirstStarted).toBe(true))
-      await Promise.all([ctx.updateRoot(second), initialLoad])
+      await Promise.all([
+        ctx.updateRoot(second),
+        initialLoad,
+      ])
 
-      expect(ctx.getConfigFileList()).toEqual([join(second, 'uno.config.ts')])
+      expect(ctx.getConfigFileList()).toEqual([
+        join(second, 'uno.config.ts'),
+      ])
       expect((await ctx.uno.generate('from-first from-second', { preflights: false })).css).toContain('from-second')
       expect((await ctx.uno.generate('from-first from-second', { preflights: false })).css).not.toContain('from-first')
     }

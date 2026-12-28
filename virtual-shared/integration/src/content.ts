@@ -13,7 +13,9 @@ import { applyTransformers } from './transformers'
  * de-duplicated across bases and equivalent spellings.
  */
 export async function resolveFilesystemGlobs(globs: string[], bases: string[]): Promise<string[]> {
-  const patterns = [...new Set(globs.map(normalizeFilesystemGlob))]
+  const patterns = [
+    ...new Set(globs.map(normalizeFilesystemGlob)),
+  ]
   const groups = groupFilesystemGlobs(patterns)
 
   async function match(base: string, patterns: string[], ignore?: string) {
@@ -24,12 +26,16 @@ export async function resolveFilesystemGlobs(globs: string[], bases: string[]): 
   }
 
   const matched = await Promise.all(
-    [...new Set(bases)].flatMap(base => [
+    [
+      ...new Set(bases),
+    ].flatMap(base => [
       match(base, groups.regular, nodeModulesGlobIgnore),
       match(base, groups.nodeModules),
     ]),
   )
-  return [...new Set(matched.flat())]
+  return [
+    ...new Set(matched.flat()),
+  ]
 }
 
 export async function setupContentExtractor(
@@ -55,7 +61,10 @@ export async function setupContentExtractor(
 
   // filesystem
   if (content?.filesystem) {
-    const files = await resolveFilesystemGlobs(content.filesystem, [resolve(root), resolve(process.cwd())])
+    const files = await resolveFilesystemGlobs(content.filesystem, [
+      resolve(root),
+      resolve(process.cwd()),
+    ])
 
     async function extractFile(file: string) {
       const code = await fs.readFile(file, 'utf-8')

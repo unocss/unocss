@@ -33,7 +33,9 @@ describe('runtime dom manipulation', async () => {
 
     await runtime?.extract('container mt0')
     const result = await runtime?.update()
-    const layers = [...(result?.getStyleElements().keys() ?? [])]
+    const layers = [
+      ...(result?.getStyleElements().keys() ?? []),
+    ]
 
     layers.forEach((layer) => {
       const expected = `/* layer: ${layer} */`
@@ -83,8 +85,15 @@ describe('runtime dom manipulation', async () => {
     await runtime?.extract('uno-layer-pre:pt-0 uno-layer-[ammend]:pb-0 p-0')
     const result = await runtime?.update()
 
-    const layers = [...(result?.getStyleElements().keys() ?? [])]
-    expect(layers).toMatchObject(['pre', 'default', 'ammend', 'preflights'])
+    const layers = [
+      ...(result?.getStyleElements().keys() ?? []),
+    ]
+    expect(layers).toMatchObject([
+      'pre',
+      'default',
+      'ammend',
+      'preflights',
+    ])
   })
 
   it('runtime styles is placed in order', async () => {
@@ -182,7 +191,12 @@ describe('runtime dom manipulation', async () => {
     expect((await runtime?.update())?.css).not.toContain('.late-rule')
 
     await runtime!.uno.setConfig({
-      rules: [['late-rule', { color: 'red' }]],
+      rules: [
+        [
+          'late-rule',
+          { color: 'red' },
+        ],
+      ],
     })
 
     await runtime?.extract('late-rule')
@@ -195,24 +209,40 @@ describe('runtime dom manipulation', async () => {
     const insertBefore = root.insertBefore.bind(root)
     const insertions: [string | null, string][] = []
     const insert = vi.spyOn(root, 'insertBefore').mockImplementation((node, reference) => {
-      if (node instanceof HTMLStyleElement)
-        insertions.push([node.getAttribute('data-unocss-runtime-layer'), node.nonce])
+      if (node instanceof HTMLStyleElement) {
+        insertions.push([
+          node.getAttribute('data-unocss-runtime-layer'),
+          node.nonce,
+        ])
+      }
       return insertBefore(node, reference)
     })
 
     try {
-      if (source === 'global')
-        window.__unocss = { runtime: { nonce } }
+      if (source === 'global') {
+        window.__unocss = {
+          runtime: { nonce },
+        }
+      }
 
       await initUnocssRuntime({
-        ...(source === 'init' ? { nonce } : {}),
-        defaults: { presets: [presetWind3()] },
+        ...(source === 'init'
+          ? { nonce }
+          : {}),
+        defaults: {
+          presets: [
+            presetWind3(),
+          ],
+        },
         inject: style => root.insertBefore(style, root.firstChild),
         ready: () => false,
       })
 
       await window.__unocss_runtime!.extract('ring-red')
-      expect(insertions).toEqual([['preflights', nonce], ['default', nonce]])
+      expect(insertions).toEqual([
+        ['preflights', nonce],
+        ['default', nonce],
+      ])
     }
     finally {
       insert.mockRestore()

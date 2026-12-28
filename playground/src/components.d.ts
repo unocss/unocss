@@ -17,6 +17,8 @@ declare module 'vue' {
     CheckBox: typeof import('./../../packages-integrations/inspector/client/components/CheckBox.vue')['default']
     CodeMirror: typeof import('./../../packages-integrations/inspector/client/components/CodeMirror.vue')['default']
     Copy: typeof import('./../../packages-integrations/inspector/client/components/Copy.vue')['default']
+    DocsDetail: typeof import('./../../packages-integrations/inspector/client/components/DocsDetail.vue')['default']
+    DocsKindBadge: typeof import('./../../packages-integrations/inspector/client/components/DocsKindBadge.vue')['default']
     Editor: typeof import('./components/Editor.vue')['default']
     FileIcon: typeof import('./../../packages-integrations/inspector/client/components/FileIcon.vue')['default']
     HeaderBar: typeof import('./components/HeaderBar.vue')['default']

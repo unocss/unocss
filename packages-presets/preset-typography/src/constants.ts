@@ -1,7 +1,16 @@
 import type { TypographyColorScheme, TypographyCSSObject, TypographySizeScheme } from './types'
 
 export const modifiers = [
-  ['headings', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'th'],
+  [
+    'headings',
+    'h1',
+    'h2',
+    'h3',
+    'h4',
+    'h5',
+    'h6',
+    'th',
+  ],
   ['h1'],
   ['h2'],
   ['h3'],

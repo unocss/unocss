@@ -26,12 +26,19 @@ async function getGlobContent(cwd: string, pattern: string) {
 
 async function getHtmlCss(root: string, file: string) {
   const html = await readFile(join(root, file), 'utf-8')
-  const hrefs = [...html.matchAll(/<link[^>]+href="\/([^"]+\.css)"[^>]*>/g)]
+  const hrefs = [
+    ...html.matchAll(/<link[^>]+href="\/([^"]+\.css)"[^>]*>/g),
+  ]
     .map(match => match[1])
-  const styles = [...html.matchAll(/<style[^>]*>(.*?)<\/style>/gs)]
+  const styles = [
+    ...html.matchAll(/<style[^>]*>(.*?)<\/style>/gs),
+  ]
     .map(match => match[1])
   const linkedCss = await Promise.all(hrefs.map(href => readFile(join(root, href), 'utf-8')))
-  return [...styles, ...linkedCss].join('\n')
+  return [
+    ...styles,
+    ...linkedCss,
+  ].join('\n')
 }
 
 describe.concurrent('fixtures', () => {
@@ -270,10 +277,29 @@ describe.concurrent('fixtures', () => {
       configFile: false,
       customLogger: logger,
       environments: {
-        client: { build: { write: false, outDir: 'dist-parallel-client', rollupOptions: { input } } },
-        ssr: { build: { write: false, outDir: 'dist-parallel-ssr', rollupOptions: { input } } },
+        client: {
+          build: {
+            write: false,
+            outDir: 'dist-parallel-client',
+            rollupOptions: { input },
+          },
+        },
+        ssr: {
+          build: {
+            write: false,
+            outDir: 'dist-parallel-ssr',
+            rollupOptions: { input },
+          },
+        },
       },
-      plugins: [UnoCSS({ configFile: false, presets: [presetWind3()] })],
+      plugins: [
+        UnoCSS({
+          configFile: false,
+          presets: [
+            presetWind3(),
+          ],
+        }),
+      ],
     })
     const [client] = await Promise.all([
       builder.build(builder.environments.client),
@@ -331,7 +357,9 @@ describe.concurrent('fixtures', () => {
       plugins: [
         UnoCSS({
           configFile: false,
-          presets: [presetWind3()],
+          presets: [
+            presetWind3(),
+          ],
         }),
       ],
     })
@@ -376,16 +404,26 @@ describe.concurrent('fixtures', () => {
             Vue(),
             UnoCSS({
               configFile: false,
-              presets: [presetWind3()],
-              transformers: [transformerDirectives({ enforce })],
+              presets: [
+                presetWind3(),
+              ],
+              transformers: [
+                transformerDirectives({ enforce }),
+              ],
             }),
           ],
         })
-        const outputs = Array.isArray(result) ? result : [result]
+        const outputs = Array.isArray(result)
+          ? result
+          : [result]
         const css = outputs
-          .flatMap(o => 'output' in o ? o.output : [])
+          .flatMap(o => 'output' in o
+            ? o.output
+            : [])
           .filter((a): a is Extract<typeof a, { type: 'asset' }> => a.type === 'asset' && a.fileName.endsWith('.css'))
-          .map(a => typeof a.source === 'string' ? a.source : new TextDecoder().decode(a.source))
+          .map(a => typeof a.source === 'string'
+            ? a.source
+            : new TextDecoder().decode(a.source))
           .join('\n')
 
         expect(css).toContain('.text-red')

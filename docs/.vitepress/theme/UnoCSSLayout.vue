@@ -11,34 +11,30 @@ function enableTransitions() {
     && window.matchMedia('(prefers-reduced-motion: no-preference)').matches
 }
 
-provide('toggle-appearance', async ({ clientX: x, clientY: y }: MouseEvent) => {
+provide('toggle-appearance', async ({ clientX, clientY }: MouseEvent) => {
   if (!enableTransitions()) {
     isDark.value = !isDark.value
     return
   }
 
-  const clipPath = [
-    `circle(0px at ${x}px ${y}px)`,
-    `circle(${Math.hypot(
-      Math.max(x, innerWidth - x),
-      Math.max(y, innerHeight - y),
-    )}px at ${x}px ${y}px)`,
-  ]
+  const x = (100 * clientX) / innerWidth
+  const y = (100 * clientY) / innerHeight
+  const maxRadius
+    = (100
+      * Math.hypot(
+        Math.max(clientX, innerWidth - clientX),
+        Math.max(clientY, innerHeight - clientY),
+      ))
+      / (Math.hypot(innerWidth, innerHeight) / Math.SQRT2)
 
-  await document.startViewTransition(async () => {
+  document.documentElement.style.setProperty('--switch-x', `${x}%`)
+  document.documentElement.style.setProperty('--switch-y', `${y}%`)
+  document.documentElement.style.setProperty('--switch-r', `${maxRadius}%`)
+
+  document.startViewTransition(async () => {
     isDark.value = !isDark.value
     await nextTick()
-  }).ready
-
-  document.documentElement.animate(
-    { clipPath: isDark.value ? clipPath.reverse() : clipPath },
-    {
-      duration: 300,
-      easing: 'ease-in',
-      fill: 'forwards',
-      pseudoElement: `::view-transition-${isDark.value ? 'old' : 'new'}(root)`,
-    },
-  )
+  })
 })
 </script>
 

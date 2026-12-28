@@ -35,8 +35,11 @@ function resolveConfiguredRoot(value: string, basePaths: string[]): string[] {
   if (!value)
     return []
 
-  if (isAbsolutePath(value))
-    return [path.normalize(value)]
+  if (isAbsolutePath(value)) {
+    return [
+      path.normalize(value),
+    ]
+  }
 
   const normalizedValue = path.normalize(value)
   const matchingWorkspaceRoots = basePaths.filter((base) => {

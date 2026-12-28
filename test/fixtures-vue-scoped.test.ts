@@ -55,7 +55,9 @@ describe('vue-scoped fixtures', () => {
         Vue(),
         UnoCSS({
           mode: 'vue-scoped',
-          presets: [presetWind4()],
+          presets: [
+            presetWind4(),
+          ],
           content: {
             pipeline: {
               include: ['src/**/*.vue'],
@@ -89,7 +91,9 @@ describe('vue-scoped fixtures', () => {
         UnoCSS({
           mode: 'vue-scoped',
           outputToCssLayers: true,
-          presets: [presetWind4()],
+          presets: [
+            presetWind4(),
+          ],
         }),
       ],
       build: {
@@ -125,7 +129,12 @@ describe('vue-scoped fixtures', () => {
         UnoCSS({
           mode: 'vue-scoped',
           presets: [],
-          rules: [['text-red', { color: 'red' }]],
+          rules: [
+            [
+              'text-red',
+              { color: 'red' },
+            ],
+          ],
         }),
       ],
       build: {
@@ -151,10 +160,21 @@ describe('vue-scoped fixtures', () => {
           mode: 'vue-scoped',
           outputToCssLayers: true,
           presets: [],
-          rules: [['text-red', { color: 'red' }]],
+          rules: [
+            [
+              'text-red',
+              { color: 'red' },
+            ],
+          ],
           preflights: [
-            { layer: 'theme', getCSS: () => ':root{--duplicate-a:1}' },
-            { layer: 'theme', getCSS: () => ':root{--duplicate-b:1}' },
+            {
+              layer: 'theme',
+              getCSS: () => ':root{--duplicate-a:1}',
+            },
+            {
+              layer: 'theme',
+              getCSS: () => ':root{--duplicate-b:1}',
+            },
           ],
         }),
       ],
@@ -184,7 +204,9 @@ describe('vue-scoped fixtures', () => {
         UnoCSS({
           mode: 'vue-scoped',
           vueScoped: { styleOrder: 'before' },
-          presets: [presetWind4()],
+          presets: [
+            presetWind4(),
+          ],
         }),
       ],
       build: {
@@ -211,7 +233,9 @@ describe('vue-scoped fixtures', () => {
         Vue(),
         UnoCSS({
           mode: 'vue-scoped',
-          presets: [presetWind4()],
+          presets: [
+            presetWind4(),
+          ],
         }),
       ],
       build: {
@@ -259,8 +283,12 @@ describe('vue-scoped fixtures', () => {
           UnoCSS({
             configFile: false,
             mode: 'vue-scoped',
-            presets: [presetWind3()],
-            transformers: [transformerDirectives()],
+            presets: [
+              presetWind3(),
+            ],
+            transformers: [
+              transformerDirectives(),
+            ],
           }),
         ],
         build: {
@@ -273,11 +301,17 @@ describe('vue-scoped fixtures', () => {
         },
       })
 
-      const outputs = Array.isArray(result) ? result : [result]
+      const outputs = Array.isArray(result)
+        ? result
+        : [result]
       const css = outputs
-        .flatMap(o => 'output' in o ? o.output : [])
+        .flatMap(o => 'output' in o
+          ? o.output
+          : [])
         .filter((a): a is Extract<typeof a, { type: 'asset' }> => a.type === 'asset' && a.fileName.endsWith('.css'))
-        .map(a => typeof a.source === 'string' ? a.source : new TextDecoder().decode(a.source))
+        .map(a => typeof a.source === 'string'
+          ? a.source
+          : new TextDecoder().decode(a.source))
         .join('\n')
 
       expect(css).toContain('.text-red[data-v-')

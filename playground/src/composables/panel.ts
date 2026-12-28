@@ -43,7 +43,9 @@ export function togglePanel(idx: number) {
 
 export function normalizePanels() {
   const height = (100 - collapsedPanels.value.size * titleHeightPercent.value) / (panelSizes.value.length - collapsedPanels.value.size)
-  panelSizes.value = panelSizes.value.map((_, idx) => collapsedPanels.value.has(idx) ? titleHeightPercent.value : height)
+  panelSizes.value = panelSizes.value.map((_, idx) => collapsedPanels.value.has(idx)
+    ? titleHeightPercent.value
+    : height)
 }
 
 watch(
@@ -61,7 +63,11 @@ watch(
 watch(
   titleHeightPercent,
   (value: number) => {
-    const spareSpace = (100 - collapsedPanels.value.size * value - panelSizes.value.reduce((uncollapsed, height, idx) => collapsedPanels.value.has(idx) ? uncollapsed : uncollapsed + height, 0)) / (panelSizes.value.length - collapsedPanels.value.size)
-    panelSizes.value = panelSizes.value.map((height, idx) => (height <= value || collapsedPanels.value.has(idx)) ? value : height + spareSpace)
+    const spareSpace = (100 - collapsedPanels.value.size * value - panelSizes.value.reduce((uncollapsed, height, idx) => collapsedPanels.value.has(idx)
+      ? uncollapsed
+      : uncollapsed + height, 0)) / (panelSizes.value.length - collapsedPanels.value.size)
+    panelSizes.value = panelSizes.value.map((height, idx) => (height <= value || collapsedPanels.value.has(idx))
+      ? value
+      : height + spareSpace)
   },
 )

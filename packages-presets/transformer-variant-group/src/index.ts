@@ -46,7 +46,9 @@ export default function transformerVariantGroup(
       const result = parseVariantGroup(s, separators, undefined, { cssVarShorthand })
       return {
         get highlightAnnotations() {
-          return [...result.groupsByOffset.values()].flatMap(group => group.items)
+          return [
+            ...result.groupsByOffset.values(),
+          ].flatMap(group => group.items)
         },
       }
     },

@@ -9,14 +9,35 @@ async function publish() {
     return
   }
 
-  await x('npm', ['run', 'build'], { nodeOptions: { cwd: vscodeRoot, stdio: 'inherit' }, throwOnError: true })
+  await x('npm', ['run', 'build'], {
+    nodeOptions: { cwd: vscodeRoot, stdio: 'inherit' },
+    throwOnError: true,
+  })
 
   await withTempName(rawJSON, async () => {
     console.log('\nPublish to VSCE...\n')
-    await x('npx', ['@vscode/vsce', 'publish', '--no-dependencies', '-p', process.env.VSCE_TOKEN!], { nodeOptions: { cwd: vscodeRoot, stdio: 'inherit' }, throwOnError: true })
+    await x('npx', [
+      '@vscode/vsce',
+      'publish',
+      '--no-dependencies',
+      '-p',
+      process.env.VSCE_TOKEN!,
+    ], {
+      nodeOptions: { cwd: vscodeRoot, stdio: 'inherit' },
+      throwOnError: true,
+    })
 
     console.log('\nPublish to OVSE...\n')
-    await x('npx', ['ovsx', 'publish', '--no-dependencies', '-p', process.env.OVSX_TOKEN!], { nodeOptions: { cwd: vscodeRoot, stdio: 'inherit' }, throwOnError: true })
+    await x('npx', [
+      'ovsx',
+      'publish',
+      '--no-dependencies',
+      '-p',
+      process.env.OVSX_TOKEN!,
+    ], {
+      nodeOptions: { cwd: vscodeRoot, stdio: 'inherit' },
+      throwOnError: true,
+    })
   })
 }
 

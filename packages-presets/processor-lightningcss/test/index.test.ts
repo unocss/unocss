@@ -30,10 +30,20 @@ describe('processor-lightningcss', () => {
   it('processes every generated layer and reapplies after setLayer', async () => {
     const uno = await createGenerator({
       rules: [
-        ['a', { color: 'red' }, { layer: 'a' }],
-        ['b', { color: 'blue' }, { layer: 'b' }],
+        [
+          'a',
+          { color: 'red' },
+          { layer: 'a' },
+        ],
+        [
+          'b',
+          { color: 'blue' },
+          { layer: 'b' },
+        ],
       ],
-      processors: [processorLightningCSS({ minify: true })],
+      processors: [
+        processorLightningCSS({ minify: true }),
+      ],
     })
 
     const result = await uno.generate('a b')

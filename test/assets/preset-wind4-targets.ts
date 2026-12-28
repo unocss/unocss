@@ -171,6 +171,7 @@ export const presetWind4Targets: string[] = [
   'box-decoration-initial',
   'accent-op-90',
   'accent-red',
+  'accent-auto',
   'caret-op-90',
   'caret-red',
   'image-render-pixel',
@@ -400,6 +401,10 @@ export const presetWind4Targets: string[] = [
 
   // position
   'top-1/2',
+
+  // justify
+  'justify-baseline',
+  'justify-items-normal',
 
   // translate
   'translate-y-1/2',
@@ -742,6 +747,8 @@ export const presetWind4Targets: string[] = [
   // rule others
   'rule-inset-4',
   'rule-inset-cap-start-[2px]',
+  'rule-x-inset-4',
+  'rule-col-inset-cap-start-12',
   'rule-break-intersection',
   'rule-col-break-normal',
   'rule-visibility-around',

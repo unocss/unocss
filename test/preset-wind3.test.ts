@@ -166,7 +166,10 @@ it('containers', async () => {
   const nonTargets = [
     '__container',
   ]
-  const { css, matched } = await uno.generate(new Set([...targets, ...nonTargets]), { preflights: false })
+  const { css, matched } = await uno.generate(new Set([
+    ...targets,
+    ...nonTargets,
+  ]), { preflights: false })
 
   expect(matched).toEqual(new Set(targets))
   await expect(css).toMatchFileSnapshot('./assets/output/preset-wind3-containers.css')
@@ -275,7 +278,9 @@ describe('important', () => {
 it('respects variant order around `*` child combinator', async () => {
   const uno = await createGenerator({
     mergeSelectors: false,
-    presets: [presetWind3()],
+    presets: [
+      presetWind3(),
+    ],
   })
 
   const { css } = await uno.generate([
@@ -298,7 +303,9 @@ it('respects variant order around `*` child combinator', async () => {
 describe('custom separators', () => {
   it('supports separators: [\':\'] for space, divide, and placeholder modifier', async () => {
     const uno = await createGenerator({
-      presets: [presetWind3()],
+      presets: [
+        presetWind3(),
+      ],
       separators: [':'],
     })
 
@@ -318,7 +325,9 @@ describe('custom separators', () => {
 
   it('supports separators: [\'__\'] for literal colon variants and separator-dependent variants', async () => {
     const uno = await createGenerator({
-      presets: [presetWind3()],
+      presets: [
+        presetWind3(),
+      ],
       separators: ['__'],
     })
 
@@ -354,11 +363,17 @@ describe('custom separators', () => {
   })
 
   it.each([
-    [['-']],
-    [['__', '-']],
+    [
+      ['-'],
+    ],
+    [
+      ['__', '-'],
+    ],
   ])('supports separators: %j end-to-end', async (separators) => {
     const uno = await createGenerator({
-      presets: [presetWind3()],
+      presets: [
+        presetWind3(),
+      ],
       separators,
     })
 
@@ -382,7 +397,9 @@ describe('custom separators', () => {
 
   it('falls back to default separators when separators: []', async () => {
     const uno = await createGenerator({
-      presets: [presetWind3()],
+      presets: [
+        presetWind3(),
+      ],
       separators: [],
     })
 
@@ -400,4 +417,32 @@ describe('custom separators', () => {
     expect(css).toContain(`@media (min-width: 600px){\n.${escapeSelector('min-[600px]:flex')}{display:flex;}`)
     expect(css).toContain('.placeholder-red-500::placeholder{')
   })
+})
+
+it('does not merge arbitrary vendor-prefixed pseudo selectors across engines (#4872)', async () => {
+  const uno = await createGenerator({
+    presets: [
+      presetWind3(),
+    ],
+  })
+
+  const { css } = await uno.generate([
+    '[&::-webkit-slider-runnable-track]:bg-slate-300',
+    '[&::-webkit-slider-runnable-track]:h-full',
+    '[&::-webkit-slider-thumb]:h-full',
+    '[&::-moz-range-track]:bg-slate-300',
+    '[&::-moz-range-track]:h-full',
+    '[&::-moz-range-thumb]:h-full',
+    'h-full',
+  ], { preflights: false })
+
+  expect(css).toContain('.h-full{height:100%;}')
+  expect(css).toContain(`.${escapeSelector('[&::-webkit-slider-runnable-track]:h-full')}::-webkit-slider-runnable-track{height:100%;}`)
+  expect(css).toContain(`.${escapeSelector('[&::-webkit-slider-thumb]:h-full')}::-webkit-slider-thumb{height:100%;}`)
+  expect(css).toContain(`.${escapeSelector('[&::-moz-range-track]:h-full')}::-moz-range-track{height:100%;}`)
+  expect(css).toContain(`.${escapeSelector('[&::-moz-range-thumb]:h-full')}::-moz-range-thumb{height:100%;}`)
+  expect(css).toContain(`.${escapeSelector('[&::-webkit-slider-runnable-track]:bg-slate-300')}::-webkit-slider-runnable-track{`)
+  expect(css).toContain(`.${escapeSelector('[&::-moz-range-track]:bg-slate-300')}::-moz-range-track{`)
+  expect(css).not.toMatch(/::-moz-[^,{]+,/)
+  expect(css).not.toMatch(/::-webkit-[^,{]+,/)
 })

@@ -8,7 +8,13 @@ module.exports = configure(() => {
   return {
     build: {
       target: {
-        browser: ['es2019', 'edge88', 'firefox78', 'chrome87', 'safari13.1'],
+        browser: [
+          'es2019',
+          'edge88',
+          'firefox78',
+          'chrome87',
+          'safari13.1',
+        ],
         node: 'node16',
       },
       vueRouterMode: 'hash',

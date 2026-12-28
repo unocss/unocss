@@ -31,7 +31,9 @@ const BINARY_ASSET_RE = /\.(?:png|jpe?g|gif|webp|svg|ico|woff2?|ttf|eot|otf|avif
 export function unplugin<Theme extends object>(configOrPath?: WebpackPluginOptions<Theme> | string, defaults?: UserConfigDefaults) {
   return createUnplugin(() => {
     const ctx = createContext<WebpackPluginOptions>(configOrPath as any, {
-      envMode: process.env.NODE_ENV === 'development' ? 'dev' : 'build',
+      envMode: process.env.NODE_ENV === 'development'
+        ? 'dev'
+        : 'build',
       ...defaults,
     })
     const { tokens, filter, extract, onInvalidate, tasks, flushTasks } = ctx
@@ -65,7 +67,9 @@ export function unplugin<Theme extends object>(configOrPath?: WebpackPluginOptio
           return
 
         const hash = hashes.get(id)
-        return (hash ? getHashPlaceholder(hash) : '') + getLayerPlaceholder(layer)
+        return (hash
+          ? getHashPlaceholder(hash)
+          : '') + getLayerPlaceholder(layer)
       },
     }
 
@@ -252,7 +256,9 @@ export function unplugin<Theme extends object>(configOrPath?: WebpackPluginOptio
         .filter((i): i is string => !!i)
 
       for (const id of virtualModules) {
-        let path = decodeURIComponent(id.startsWith(plugin.__virtualModulePrefix) ? id.slice(plugin.__virtualModulePrefix.length) : id)
+        let path = decodeURIComponent(id.startsWith(plugin.__virtualModulePrefix)
+          ? id.slice(plugin.__virtualModulePrefix.length)
+          : id)
         // unplugin changes the id in the `load` hook, follow it
         // https://github.com/unjs/unplugin/pull/145/files#diff-2b106437404a793ee5b8f3823344656ce880f698d3d8cb6a7cf785e36fb4bf5cR27
         path = normalizeAbsolutePath(path)

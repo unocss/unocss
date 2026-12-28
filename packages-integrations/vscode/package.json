@@ -3,7 +3,7 @@
   "name": "@unocss/vscode",
   "displayName": "UnoCSS",
   "type": "module",
-  "version": "66.14.0",
+  "version": "66.15.0",
   "private": true,
   "description": "UnoCSS for VS Code",
   "license": "MIT",
@@ -140,6 +140,14 @@
           "type": "number",
           "default": 1000,
           "description": "The maximum number of items to show in autocomplete"
+        },
+        "unocss.autocomplete.classAttributes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "default": [],
+          "description": "Extra attributes completed as class lists"
         }
       }
     }
