@@ -20,6 +20,7 @@ export async function attributifyJsxRegexResolver(params: AttributifyResolverPar
   const tasks: Promise<void>[] = []
   const attributify = uno.config.presets.find(i => i.name === '@unocss/preset-attributify')
   const attributifyPrefix = attributify?.options?.prefix ?? 'un-'
+  const prefixedOnly = attributify?.options?.prefixedOnly ?? false
   for (const item of Array.from(code.original.matchAll(elementRE))) {
     // Extract the JSX attributes portion and mask complex valued attributes with whitespace for attributify processing
     let attributifyPart = item[2]
@@ -47,7 +48,7 @@ export async function attributifyJsxRegexResolver(params: AttributifyResolverPar
     }
     for (const attr of attributifyPart.matchAll(attributeRE)) {
       const matchedRule = attr[0]
-      if (matchedRule.includes('=') || isBlocked(matchedRule))
+      if (matchedRule.includes('=') || isBlocked(matchedRule) || (prefixedOnly && !matchedRule.startsWith(attributifyPrefix)))
         continue
       const updatedMatchedRule = matchedRule.startsWith(attributifyPrefix)
         ? matchedRule.slice(attributifyPrefix.length)

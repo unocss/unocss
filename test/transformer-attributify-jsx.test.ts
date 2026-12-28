@@ -357,6 +357,26 @@ describe('transformerAttributifyJsx', async () => {
 
     expect(code.toString()).toMatchInlineSnapshot(`"<div uno-hidden="" uno-text-red=""></div>"`)
   })
+
+  it.each(['oxc', 'regex'] as const)('leaves unprefixed attributes alone with prefixedOnly (%s)', async (resolver) => {
+    const unoPrefixedOnly = await createGenerator({
+      presets: [
+        presetWind3(),
+        presetAttributify({ prefixedOnly: true }),
+      ],
+    })
+    const code = new MagicString(`<Table border un-flex />`)
+    await transformerAttributifyJsx({
+      include: [
+        { pattern: /\.tsx$/, resolver },
+      ],
+    }).transform(code, 'app.tsx', {
+      uno: unoPrefixedOnly,
+      tokens: new Set(),
+    } as any)
+
+    expect(code.toString()).toBe(`<Table border un-flex="" />`)
+  })
 })
 
 describe('transformerAttributifyJsx VS Code env', () => {
