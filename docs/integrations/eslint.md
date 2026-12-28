@@ -70,6 +70,7 @@ Available rules:
 
 #### `order`
 
+- `sortByLine` (boolean) - set to `true` to sort each line independently and keep indentation and blank lines. The rule leaves lists with a variant group or arbitrary value spanning multiple lines untouched. Defaults to `false`, which sorts the entire list on one line.
 - `unoFunctions` (string[]) - mark function calls of matched names to enforce this rule. These are plain names, not patterns, case insensitive. Default: `['clsx', 'classnames']`.
 - `unoVariables` (string[]) - mark variable declarations of matched names to enforce this rule. These are regex patterns with flags `i`. Default: `['^cls', 'classNames?$']`. for example will match variable names `clsButton` and `buttonClassNames`.
 

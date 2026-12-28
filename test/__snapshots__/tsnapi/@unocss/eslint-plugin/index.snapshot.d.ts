@@ -52,6 +52,7 @@ type UnocssEnforceClassCompile = [] | [{
   enableFix?: boolean;
 }];
 type UnocssOrder = [] | [{
+  sortByLine?: boolean;
   unoFunctions?: string[];
   unoVariables?: string[];
 }];
