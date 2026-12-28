@@ -23,8 +23,9 @@ const ExcludeCssVarKeys = [
 ]
 
 function getThemeVarsMap(theme: Theme, keys: string[]): Map<string, string> {
+  const { DEFAULT, ...spacing } = theme.spacing!
   const themeMap = new Map<string, string>([
-    ['--spacing', theme.spacing!.DEFAULT],
+    ['--spacing', DEFAULT],
   ])
 
   const normalizeValue = (value: string) => value.replace(alphaPlaceholdersRE, '1')
@@ -43,6 +44,7 @@ function getThemeVarsMap(theme: Theme, keys: string[]): Map<string, string> {
     }
   }
 
+  process(spacing, 'spacing')
   for (const key in theme) {
     if (!keys.includes(key))
       continue
@@ -117,7 +119,9 @@ ${depCSS}
 
         // Keep the theme block stable regardless of token resolve order.
         deps = Array.from(trackedTheme).sort().map((k) => {
-          const [key, prop] = k.split(':') as [keyof Theme, string]
+          const separator = k.indexOf(':')
+          const key = k.slice(0, separator) as keyof Theme
+          const prop = k.slice(separator + 1)
           const v = getThemeByKey(theme, key, prop.split('-'))
 
           if (typeof v === 'string') {

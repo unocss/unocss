@@ -1,6 +1,6 @@
 import type { Arrayable } from '@unocss/core'
 import type { Theme } from '../theme/types'
-import { toArray } from '@unocss/core'
+import { escapeSelector, toArray } from '@unocss/core'
 import { getThemeByKey } from './utilities'
 
 // Per-generator state, keyed by the resolved theme object: one theme per
@@ -59,19 +59,26 @@ export function themeTracking(key: string, props: Arrayable<string> = 'DEFAULT')
 }
 
 export function generateThemeVariable(key: string, props: Arrayable<string>) {
-  return `var(--${key}-${toArray(props).join('-')})`
+  return `var(${escapeSelector(`--${key}-${toArray(props).join('-')}`)})`
 }
 
-export function detectThemeValue(value: string, theme: Theme) {
-  if (value.startsWith('var(')) {
-    const variable = value.match(/var\(--([\w-]+)(?:,.*)?\)/)?.[1]
-    if (variable) {
-      const [key, ...path] = variable.split('-')
-      const themeValue = getThemeByKey(theme, key as keyof Theme, path)
+const themeVariableRE = /\bvar\([\t\n\f\r ]*--((?:[\w\u0080-\uFFFF-]|\\.)+)[\t\n\f\r ]*[,)]/g
 
+export function detectThemeValue(value: string, theme: Theme) {
+  if (!value.includes('var('))
+    return
+
+  // Set iteration visits newly added values and stops at cycles.
+  const values = new Set([value])
+  for (const current of values) {
+    for (const [, variable] of current.matchAll(themeVariableRE)) {
+      const [key, ...path] = variable.replace(/\\(.)/g, '$1').split('-')
+      if (variable === 'spacing')
+        path.push('DEFAULT')
+      const themeValue = getThemeByKey(theme, key as keyof Theme, path)
       if (typeof themeValue === 'string') {
         trackTheme(theme, key, path)
-        detectThemeValue(themeValue, theme)
+        values.add(themeValue)
       }
     }
   }
