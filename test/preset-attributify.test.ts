@@ -1,6 +1,7 @@
 import { createGenerator, toEscapedSelector as e } from '@unocss/core'
 import { autocompleteExtractorAttributify, extractorAttributify, presetAttributify, variantAttributify } from '@unocss/preset-attributify'
 import presetWind3 from '@unocss/preset-wind3'
+import presetWind4 from '@unocss/preset-wind4'
 import { describe, expect, it } from 'vitest'
 
 describe('attributify', async () => {
@@ -278,5 +279,74 @@ describe('attributify', async () => {
 
     const extracted = await extractorAttributify().extract!({ code } as any)
     expect(Array.from(extracted ?? [])).toContain('[c~="red"]')
+  })
+
+  it('keeps whitespace inside CSS function values together', async () => {
+    const code = [
+      '<div gap="var(--x, 14px)"></div>',
+      '<div gap="rgb(1 2 3 / 50%)"></div>',
+      '<div gap="calc(var(--x, 1px) + 2px)"></div>',
+    ].join('\n')
+
+    const extracted = await extractorAttributify().extract!({ code } as any)
+    expect(Array.from(extracted ?? [])).toEqual([
+      '[gap="var(--x, 14px)"]',
+      '[gap="rgb(1 2 3 / 50%)"]',
+      '[gap="calc(var(--x, 1px) + 2px)"]',
+    ])
+
+    const wind4 = await createGenerator({
+      presets: [
+        presetAttributify(),
+        presetWind4({ reset: false }),
+      ],
+    })
+
+    const { css } = await wind4.generate('<div gap="var(--x, 14px)"></div><div h-2px></div>', { preflights: false })
+    expect(css).toContain('gap:var(--x, 14px);')
+    expect(css).not.toContain('gap:var(--x,;')
+    expect(css).toContain('h-2px')
+  })
+
+  it('drops unbalanced CSS function values', async () => {
+    const code = [
+      '<div gap="var(--x, 14px"></div>',
+      '<div gap="var(--x, 14px))"></div>',
+    ].join('\n')
+
+    const extracted = await extractorAttributify().extract!({ code } as any)
+    expect(Array.from(extracted ?? [])).toEqual([])
+  })
+
+  it('splits class names inside JavaScript helper calls', async () => {
+    const code = '<div className={clsx("flex", "grid")}></div>'
+    const extracted = await extractorAttributify().extract!({ code } as any)
+    expect(Array.from(extracted ?? [])).toEqual(['flex', 'grid'])
+  })
+
+  it('keeps unquoted classes around quoted arbitrary values', async () => {
+    const code = '<div class="flex before:content-[\'x\'] grid"></div>'
+    const extracted = await extractorAttributify({ strict: true }).extract!({ code } as any)
+    expect(Array.from(extracted ?? [])).toEqual([
+      'flex',
+      'before:content-[\'x\']',
+      'grid',
+    ])
+  })
+
+  it('matches whitespace-containing attribute values at token boundaries', async () => {
+    const wind4 = await createGenerator({
+      presets: [presetAttributify(), presetWind4({ reset: false })],
+    })
+
+    const { css } = await wind4.generate([
+      '<div gap="var(--x, 14px) hover:4"></div>',
+      '<div gap="hover:var(--x, 14px)"></div>',
+      '<div gap=" var(--x, 14px) "></div>',
+    ].join('\n'), { preflights: false })
+    expect(css).toContain('[gap^="var\\(--x\\,\\ 14px\\)\\ "]')
+    expect(css).toContain('[gap~="hover\\:4"]:hover')
+    expect(css).toContain('[gap="hover\\:var\\(--x\\,\\ 14px\\)"]:hover')
+    expect(css).toContain('[gap*="\\ var\\(--x\\,\\ 14px\\)\\ "]')
   })
 })
