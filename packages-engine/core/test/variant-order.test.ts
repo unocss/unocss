@@ -3,10 +3,30 @@ import { createGenerator, sortRules } from '@unocss/core'
 import { describe, expect, it } from 'vitest'
 
 const rules: UserConfig<any>['rules'] = [
-  ['child', [['margin-block', '0']]],
-  ['four', [['margin-block', '1rem']]],
-  ['ring', [['box-shadow', '0 0 0 1px red']]],
-  ['shadow', [['box-shadow', '0 0 0 2px blue']]],
+  [
+    'child',
+    [
+      ['margin-block', '0'],
+    ],
+  ],
+  [
+    'four',
+    [
+      ['margin-block', '1rem'],
+    ],
+  ],
+  [
+    'ring',
+    [
+      ['box-shadow', '0 0 0 1px red'],
+    ],
+  ],
+  [
+    'shadow',
+    [
+      ['box-shadow', '0 0 0 2px blue'],
+    ],
+  ],
 ]
 
 const variants: UserConfig<any>['variants'] = [
@@ -14,27 +34,41 @@ const variants: UserConfig<any>['variants'] = [
     match: (matcher: string) => {
       if (!matcher.startsWith('hover:'))
         return
-      return { matcher: matcher.slice(6), selector: (s: string) => `${s}:hover` }
+      return {
+        matcher: matcher.slice(6),
+        selector: (s: string) => `${s}:hover`,
+      }
     },
   },
   {
     match: (matcher: string) => {
       if (!matcher.startsWith('parent-'))
         return
-      return { matcher: matcher.slice(7), selector: (s: string) => `.parent ${s}` }
+      return {
+        matcher: matcher.slice(7),
+        selector: (s: string) => `.parent ${s}`,
+      }
     },
   },
   {
     match: (matcher: string) => {
       if (!matcher.startsWith('focus:'))
         return
-      return { matcher: matcher.slice(6), selector: (s: string) => `${s}:focus` }
+      return {
+        matcher: matcher.slice(6),
+        selector: (s: string) => `${s}:focus`,
+      }
     },
   },
 ]
 
 async function generate(config: UserConfig<any>, tokens: string[]) {
-  const uno = await createGenerator({ ...config, rules, variants, mergeSelectors: false })
+  const uno = await createGenerator({
+    ...config,
+    rules,
+    variants,
+    mergeSelectors: false,
+  })
   const { css } = await uno.generate(tokens, { preflights: false })
   return { css, uno }
 }
@@ -59,7 +93,11 @@ describe('variantOrder', () => {
 
   it('stacks with the property order', async () => {
     const { css } = await generate(
-      { presets: [], variantOrder: true, propertyOrder: ['box-shadow', 'margin-block'] },
+      {
+        presets: [],
+        variantOrder: true,
+        propertyOrder: ['box-shadow', 'margin-block'],
+      },
       ['parent-child', 'shadow', 'four'],
     )
     const [shadow, four, parent] = ['.shadow{', '.four{', '.parent .parent-child{'].map(s => css.indexOf(s))
@@ -83,12 +121,26 @@ describe('variantOrder', () => {
             return
           return {
             matcher: matcher.slice(1),
-            body: (body: any) => body.map(([prop, value]: any) => [prop, typeof value === 'string' ? `-${value}` : value]),
+            body: (body: any) => body.map(([prop, value]: any) => [
+              prop,
+              typeof value === 'string'
+                ? `-${value}`
+                : value,
+            ]),
           }
         },
       },
     ]
-    const uno = await createGenerator({ presets: [], rules, variants: [...variants, ...negative], variantOrder: true, mergeSelectors: false })
+    const uno = await createGenerator({
+      presets: [],
+      rules,
+      variants: [
+        ...variants,
+        ...negative,
+      ],
+      variantOrder: true,
+      mergeSelectors: false,
+    })
     const { css } = await uno.generate(['four', '-four'], { preflights: false })
     expect(css.indexOf('.-four{')).toBeGreaterThan(-1)
     expect(css.indexOf('.-four{')).toBeLessThan(css.indexOf('.four{'))
@@ -112,10 +164,15 @@ describe('variantOrder', () => {
 
   it('can be turned off over a preset that enables it', async () => {
     const enabling = { name: 'test', variantOrder: true }
-    const enabled = await generate({ presets: [enabling] }, ['four', 'parent-child'])
+    const enabled = await generate({
+      presets: [enabling],
+    }, ['four', 'parent-child'])
     expect(enabled.css.indexOf('.four{')).toBeLessThan(enabled.css.indexOf('.parent .parent-child{'))
 
-    const disabled = await generate({ presets: [enabling], variantOrder: false }, ['four', 'parent-child'])
+    const disabled = await generate({
+      presets: [enabling],
+      variantOrder: false,
+    }, ['four', 'parent-child'])
     // `parent-` sorts before `four` by selector once the variant no longer moves it
     expect(disabled.css.indexOf('.parent .parent-child{')).toBeLessThan(disabled.css.indexOf('.four{'))
   })

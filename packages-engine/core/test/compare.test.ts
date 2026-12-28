@@ -121,8 +121,14 @@ describe('compare', () => {
     const uno = await createGenerator({
       presets: [],
       rules: [
-        [/^p-(\d+)$/, ([, d]) => ({ padding: `${d}px` })],
-        [/^p-\[(.+)\]$/, ([, d]) => ({ padding: d })],
+        [
+          /^p-(\d+)$/,
+          ([, d]) => ({ padding: `${d}px` }),
+        ],
+        [
+          /^p-\[(.+)\]$/,
+          ([, d]) => ({ padding: d }),
+        ],
       ],
     })
 

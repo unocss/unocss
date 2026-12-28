@@ -3,7 +3,16 @@ import { describe, expect, it } from 'vitest'
 import { createGenerator } from '../src'
 import { LayerOrder } from '../src/ordering'
 
-const util = (body: string) => ['0', '.x', body, undefined, {}, undefined] as unknown as StringifiedUtil<object>
+function util(body: string) {
+  return [
+    '0',
+    '.x',
+    body,
+    undefined,
+    {},
+    undefined,
+  ] as unknown as StringifiedUtil<object>
+}
 
 describe('layer order', () => {
   it('leaves the entries alone when the variant order is off', () => {
@@ -15,16 +24,50 @@ describe('layer order', () => {
       getParentAncestries: () => [[]],
       getPropertyIndex: () => undefined,
     })
-    const entries: Array<[string, StringifiedUtil<object>[]]> = [['', [util('a:1')]], ['@media print', [util('a:2')]]]
+    const entries: Array<[string, StringifiedUtil<object>[]]> = [
+      [
+        '',
+        [
+          util('a:1'),
+        ],
+      ],
+      [
+        '@media print',
+        [
+          util('a:2'),
+        ],
+      ],
+    ]
     expect(order.interleave(entries)).toBe(entries)
   })
 
   it('interleaves the blocks only for a preset that asks for it', async () => {
     const config: UserConfig<object> = {
-      rules: [['p-1', { padding: '1px' }]],
+      rules: [
+        [
+          'p-1',
+          { padding: '1px' },
+        ],
+      ],
       variants: [
-        { name: 'sm', match: (m: string) => (m.startsWith('sm:') ? { matcher: m.slice(3), parent: '@media (min-width: 40rem)' } : undefined) },
-        { name: 'hover', match: (m: string) => (m.startsWith('hover:') ? { matcher: m.slice(6), selector: (s: string) => `${s}:hover` } : undefined) },
+        {
+          name: 'sm',
+          match: (m: string) => (m.startsWith('sm:')
+            ? {
+                matcher: m.slice(3),
+                parent: '@media (min-width: 40rem)',
+              }
+            : undefined),
+        },
+        {
+          name: 'hover',
+          match: (m: string) => (m.startsWith('hover:')
+            ? {
+                matcher: m.slice(6),
+                selector: (s: string) => `${s}:hover`,
+              }
+            : undefined),
+        },
       ],
     }
 

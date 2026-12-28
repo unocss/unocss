@@ -159,7 +159,9 @@ export const presetWind4 = definePreset<PresetWind4Options, Theme>((options = {}
   // the order is written with the default `--un-` prefix, the emitted variables follow the option
   const order = options.variablePrefix === 'un-'
     ? propertyOrder
-    : propertyOrder.map(property => property.startsWith('--un-') ? `--${options.variablePrefix}${property.slice('--un-'.length)}` : property)
+    : propertyOrder.map(property => property.startsWith('--un-')
+        ? `--${options.variablePrefix}${property.slice('--un-'.length)}`
+        : property)
 
   return {
     name: PRESET_NAME,

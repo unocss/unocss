@@ -290,7 +290,10 @@ function prefixVariant(prefix: string, selector: (input: string) => string): Var
     match: (matcher: string) => {
       if (!matcher.startsWith(prefix))
         return
-      return { matcher: matcher.slice(prefix.length), selector }
+      return {
+        matcher: matcher.slice(prefix.length),
+        selector,
+      }
     },
   }
 }
@@ -300,7 +303,10 @@ function mediaVariant(prefix: string, parent: string): Variant {
     match: (matcher: string) => {
       if (!matcher.startsWith(prefix))
         return
-      return { matcher: matcher.slice(prefix.length), parent }
+      return {
+        matcher: matcher.slice(prefix.length),
+        parent,
+      }
     },
   }
 }
@@ -321,7 +327,14 @@ export const orderingProfile: UserConfig = {
   variantOrder: true,
 }
 
-export const orderingTokens: string[] = ['', 'hover:', 'focus:', 'dark:', 'sm:', 'print:'].flatMap(variant =>
+export const orderingTokens: string[] = [
+  '',
+  'hover:',
+  'focus:',
+  'dark:',
+  'sm:',
+  'print:',
+].flatMap(variant =>
   orderingFamilies.flatMap(([prefix]) =>
     Array.from({ length: orderingValues }, (_, value) => `${variant}${prefix}-${value}`),
   ),

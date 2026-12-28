@@ -63,24 +63,34 @@ function variantKey(variants: number[] | undefined): number | number[] {
 
 /** a position list holds its single entry directly; a missing entry sorts last */
 function orderAt(order: number | number[], index: number) {
-  if (typeof order === 'number')
-    return index === 0 ? order : Infinity
+  if (typeof order === 'number') {
+    return index === 0
+      ? order
+      : Infinity
+  }
   return order[index] ?? Infinity
 }
 
 function orderLength(order: number | number[]) {
-  return typeof order === 'number' ? 1 : order.length
+  return typeof order === 'number'
+    ? 1
+    : order.length
 }
 
 /** a variant list holds its single entry directly; a missing entry sorts first (`-1`) */
 function variantAt(variants: number | number[], index: number) {
-  if (typeof variants === 'number')
-    return index === 0 ? variants : -1
+  if (typeof variants === 'number') {
+    return index === 0
+      ? variants
+      : -1
+  }
   return variants[index] ?? -1
 }
 
 function variantLength(variants: number | number[]) {
-  return typeof variants === 'number' ? 1 : variants.length
+  return typeof variants === 'number'
+    ? 1
+    : variants.length
 }
 
 function hasVariants(key: SortKey | undefined) {
@@ -103,7 +113,9 @@ export function readSortKey(
   let count = 0
   let order: number[] | undefined
   let position: number | undefined
-  const anchorPosition = anchor === undefined ? undefined : propertyIndex?.get(anchor)
+  const anchorPosition = anchor === undefined
+    ? undefined
+    : propertyIndex?.get(anchor)
 
   for (let i = 0; i < entries.length; i++) {
     const entry = entries[i]
@@ -130,10 +142,22 @@ export function readSortKey(
   }
 
   const variantsKey = variantKey(variants)
-  if (anchorPosition !== undefined)
-    return [anchorPosition, count, raw, variantsKey]
-  if (order === undefined)
-    return [position ?? EMPTY_ORDER, count, raw, variantsKey]
+  if (anchorPosition !== undefined) {
+    return [
+      anchorPosition,
+      count,
+      raw,
+      variantsKey,
+    ]
+  }
+  if (order === undefined) {
+    return [
+      position ?? EMPTY_ORDER,
+      count,
+      raw,
+      variantsKey,
+    ]
+  }
 
   order.sort((a, b) => a - b)
   return [order, count, raw, variantsKey]
@@ -192,12 +216,16 @@ export function compareVariantIndex(a: SortKey | undefined, b: SortKey | undefin
 export function compareRaw(a: SortKey | undefined, b: SortKey | undefined) {
   const aRaw = a ? a[2] : ''
   const bRaw = b ? b[2] : ''
-  return aRaw === bRaw ? 0 : compare(aRaw, bRaw)
+  return aRaw === bRaw
+    ? 0
+    : compare(aRaw, bRaw)
 }
 
 /** the rule-level numeric value of `RuleMeta.sort`; a property anchor is neutral here */
 export function ruleSort(meta: RuleMeta | undefined) {
-  return typeof meta?.sort === 'number' ? meta.sort : 0
+  return typeof meta?.sort === 'number'
+    ? meta.sort
+    : 0
 }
 
 /** the position a variant handler gave a utility, kept apart from the rule's own `meta.sort` */
@@ -239,8 +267,12 @@ export function compareUtils<Theme extends object>(
   // options off, where no key is built)
   const aHasVariants = hasVariants(aKey)
   const bHasVariants = hasVariants(bKey)
-  const variantSortDiff = (aHasVariants ? 0 : variantSortOf(a) ?? 0)
-    - (bHasVariants ? 0 : variantSortOf(b) ?? 0)
+  const variantSortDiff = (aHasVariants
+    ? 0
+    : variantSortOf(a) ?? 0)
+  - (bHasVariants
+    ? 0
+    : variantSortOf(b) ?? 0)
   if (variantSortDiff !== 0)
     return variantSortDiff
   // the token as written separates utilities that declare the same properties, the way Tailwind
@@ -256,8 +288,12 @@ export function compareUtils<Theme extends object>(
   // variant handler position replaces it for the utility it moved, as the handler used to
   // override `meta.sort` on that utility. A structural variant alone is not a handler position:
   // when the handler supplied no sort, the rule's number still breaks the tie.
-  const ruleDiff = (variantSortOf(a) !== undefined ? 0 : ruleSort(a[4]))
-    - (variantSortOf(b) !== undefined ? 0 : ruleSort(b[4]))
+  const ruleDiff = (variantSortOf(a) !== undefined
+    ? 0
+    : ruleSort(a[4]))
+  - (variantSortOf(b) !== undefined
+    ? 0
+    : ruleSort(b[4]))
   if (ruleDiff !== 0)
     return ruleDiff
   const selectorDiff = compare(a[1] || '', b[1] || '')

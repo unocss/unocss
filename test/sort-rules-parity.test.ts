@@ -14,7 +14,12 @@ import { presetWind4Targets } from './assets/preset-wind4-targets'
  */
 describe('sortRules parity with the emitted css', () => {
   it('places every single-rule utility where the emitter writes it', async () => {
-    const uno = await createGenerator({ presets: [presetWind4()], mergeSelectors: false })
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+      mergeSelectors: false,
+    })
     const pool = presetWind4Targets.filter(token => !token.includes(' '))
 
     const singleRule = new Set<string>()
@@ -26,9 +31,11 @@ describe('sortRules parity with the emitted css', () => {
 
     let checked = 0
     for (let round = 0; round < 200; round++) {
-      const tokens = [...new Set(
-        Array.from({ length: 4 + (round % 5) }, (_, k) => pool[(round * 37 + k * 11) % pool.length]),
-      )].filter(token => singleRule.has(token))
+      const tokens = [
+        ...new Set(
+          Array.from({ length: 4 + (round % 5) }, (_, k) => pool[(round * 37 + k * 11) % pool.length]),
+        ),
+      ].filter(token => singleRule.has(token))
       if (tokens.length < 3)
         continue
 
@@ -57,14 +64,21 @@ describe('sortRules parity with the emitted css', () => {
   })
 
   it('places a utility that registers an @property by its rule, not by the registration', async () => {
-    const uno = await createGenerator({ presets: [presetWind4()] })
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
     // the registration in the `properties` layer comes first from `parseToken`
     expect((await uno.parseToken('from-$bg-from'))?.[0][4]?.layer).toBe('properties')
 
     const tokens = ['animate-duration-$variable', 'from-$bg-from']
     const { css } = await uno.generate(new Set(tokens), { preflights: false })
     const emitted = tokens
-      .map(token => ({ token, index: css.indexOf(`.${escapeSelector(token)}`) }))
+      .map(token => ({
+        token,
+        index: css.indexOf(`.${escapeSelector(token)}`),
+      }))
       .sort((a, b) => a.index - b.index)
       .map(entry => entry.token)
 

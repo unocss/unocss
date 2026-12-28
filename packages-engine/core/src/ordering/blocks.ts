@@ -7,7 +7,9 @@ export type ParentAncestry = (number | undefined)[]
 
 /** how many conditions an at-rule block nests, `a $$ b` being two of them */
 export function parentDepth(parent: string | undefined) {
-  return parent ? parent.split(' $$ ').length : 0
+  return parent
+    ? parent.split(' $$ ').length
+    : 0
 }
 
 function compareParentAncestries(left: ParentAncestry, right: ParentAncestry) {
@@ -100,7 +102,9 @@ export class LayerOrder<Theme extends object> {
 
     const { variantOrder, leftToRight, getParentOrder } = this.context
     const { ancestries, conflictingOrders } = this.collectAncestries(entries)
-    const positions = variantOrder ? this.blockPositions(entries) : undefined
+    const positions = variantOrder
+      ? this.blockPositions(entries)
+      : undefined
 
     entries.sort((a, b) => {
       const orderA = getParentOrder(a[0]) ?? 0

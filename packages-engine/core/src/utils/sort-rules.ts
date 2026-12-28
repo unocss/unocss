@@ -68,7 +68,9 @@ export async function sortRules(rules: string, uno: UnoGenerator) {
       entryRank.set(util, i)
   }
 
-  const layers = [...new Set(blocks.flatMap(([, utils]) => utils.map(util => util[4]?.layer || LAYER_DEFAULT)))]
+  const layers = [
+    ...new Set(blocks.flatMap(([, utils]) => utils.map(util => util[4]?.layer || LAYER_DEFAULT))),
+  ]
   if (layers.length > 1) {
     layers.sort((a, b) => ((uno.config.layers[a] ?? 0) - (uno.config.layers[b] ?? 0)) || compare(a, b))
     layers.splice(0, layers.length, ...uno.config.sortLayers(layers))
@@ -97,7 +99,10 @@ export async function sortRules(rules: string, uno: UnoGenerator) {
     return first ?? utils[0]
   }
   let sorted = parsed
-    .map(({ token, utils }) => [representative(utils), token] as const)
+    .map(({ token, utils }) => [
+      representative(utils),
+      token,
+    ] as const)
     .sort((a, b) => {
       const rankDiff = rank(a[0]) - rank(b[0])
       if (rankDiff !== 0)

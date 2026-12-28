@@ -49,8 +49,11 @@ export function compare(a: string, b: string) {
       if (aRun.value !== bRun.value)
         return aRun.value - bRun.value
       // Same value written differently, `0123` and `123`: keep a stable order by text
-      if (aRun.end - aIndex !== bRun.end - bIndex)
-        return a.slice(aIndex, aRun.end) < b.slice(bIndex, bRun.end) ? -1 : 1
+      if (aRun.end - aIndex !== bRun.end - bIndex) {
+        return a.slice(aIndex, aRun.end) < b.slice(bIndex, bRun.end)
+          ? -1
+          : 1
+      }
       aIndex = aRun.end
       bIndex = bRun.end
       continue
@@ -70,5 +73,7 @@ export function compare(a: string, b: string) {
   // distinct strings never tie and the emitted order cannot depend on the token order.
   if (a === b)
     return 0
-  return a < b ? -1 : 1
+  return a < b
+    ? -1
+    : 1
 }
