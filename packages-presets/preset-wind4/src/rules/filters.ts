@@ -240,6 +240,28 @@ export const filters: Rule<Theme>[] = [
     },
   ],
 
+  // arbitrary values
+  [
+    /^filter-(.+)$/,
+    ([, s], { theme }) => {
+      const value = h.bracket.cssvar(s, theme)
+      if (value != null)
+        return { filter: value }
+    },
+  ],
+  [
+    /^backdrop-filter-(.+)$/,
+    ([, s], { theme }) => {
+      const value = h.bracket.cssvar(s, theme)
+      if (value != null) {
+        return {
+          '-webkit-backdrop-filter': value,
+          'backdrop-filter': value,
+        }
+      }
+    },
+  ],
+
   // nones
   [
     'filter-none',
