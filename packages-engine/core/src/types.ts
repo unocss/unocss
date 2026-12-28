@@ -215,8 +215,9 @@ export interface RuleMeta {
   /**
    * Fine tune sort
    *
-   * A number only orders between the utilities of the same rule. A property name anchors the
-   * utility to that property in `propertyOrder`, which places it anywhere in the layer.
+   * A number only orders between the utilities of the same rule, as the last tiebreak after the
+   * token and the rule index. A property name anchors the utility to that property in
+   * `propertyOrder`, which places it anywhere in the layer.
    */
   sort?: number | string
 
@@ -329,7 +330,8 @@ export interface VariantHandlerContext {
    */
   layer?: string
   /**
-   * Order in which the variant is sorted within single rule.
+   * Position the variant gives the utilities it applies to. It is kept apart from the rule's own
+   * `RuleMeta.sort`.
    */
   sort?: number
   /**
@@ -371,7 +373,8 @@ export interface VariantHandler {
    */
   parent?: string | [string, number] | undefined
   /**
-   * Order in which the variant is sorted within single rule.
+   * Position the variant gives the utilities it applies to. It is kept apart from the rule's own
+   * `RuleMeta.sort`.
    */
   sort?: number
   /**
@@ -1155,6 +1158,7 @@ export interface UtilObject {
   entries: CSSEntries
   parent: string | undefined
   layer: string | undefined
+  /** Position contributed by the applied variant handlers, not the rule's `RuleMeta.sort`. */
   sort: number | undefined
   noMerge: boolean | undefined
 }

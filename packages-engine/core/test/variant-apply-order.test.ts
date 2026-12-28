@@ -251,4 +251,42 @@ describe('variantApplyOrder', () => {
     const fromUser = await createGenerator({ presets: [preset], variantApplyOrder: 'right-to-left' })
     expect(fromUser.config.variantApplyOrder).toBe('right-to-left')
   })
+
+  it('keeps an explicit zero parentOrder through stacked variants', async () => {
+    const parented: Variant[] = [
+      { match: (m: string) => m.startsWith('a:') ? { matcher: m.slice(2), parent: ['@media (a)', 0], selector: (s: string) => `${s}:a` } : undefined },
+      { match: (m: string) => m.startsWith('b:') ? { matcher: m.slice(2), parent: ['@media (b)', 5], selector: (s: string) => `${s}:b` } : undefined },
+      { match: (m: string) => m.startsWith('c:') ? { matcher: m.slice(2), parent: ['@media (c)', 2], selector: (s: string) => `${s}:c` } : undefined },
+    ]
+    for (const config of [{}, { variantApplyOrder: 'left-to-right' as const }]) {
+      const uno = await createGenerator({
+        presets: [],
+        mergeSelectors: false,
+        rules: [['foo', { color: 'red' }]],
+        variants: parented,
+        ...config,
+      })
+      const { css } = await uno.generate('a:b:foo c:foo', { preflights: false })
+      expect(css.indexOf('@media (a)')).toBeLessThan(css.indexOf('@media (c)'))
+    }
+  })
+
+  it('keeps an explicit empty layer through stacked variants', async () => {
+    const layered: Variant[] = [
+      { match: (m: string) => m.startsWith('a:') ? { matcher: m.slice(2), layer: '', selector: (s: string) => `${s}:a` } : undefined },
+      { match: (m: string) => m.startsWith('b:') ? { matcher: m.slice(2), layer: 'custom', selector: (s: string) => `${s}:b` } : undefined },
+    ]
+    for (const config of [{}, { variantApplyOrder: 'left-to-right' as const }]) {
+      const uno = await createGenerator({
+        presets: [],
+        mergeSelectors: false,
+        rules: [['foo', { color: 'red' }]],
+        variants: layered,
+        ...config,
+      })
+      const result = await uno.generate('a:b:foo', { preflights: false })
+      expect(result.layers).not.toContain('custom')
+      expect(result.getLayer()).toContain('color:red')
+    }
+  })
 })

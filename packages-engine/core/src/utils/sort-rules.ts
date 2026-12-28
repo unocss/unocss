@@ -21,10 +21,6 @@ import { collapseVariantGroup, parseVariantGroup, splitVariantGroupBody } from '
 export async function sortRules(rules: string, uno: UnoGenerator) {
   const unknown: string[] = []
 
-  // enable details for variant handlers
-  if (!uno.config.details)
-    uno.config.details = true
-
   const expandedResult = parseVariantGroup(rules, undefined, undefined, { cssVarShorthand: uno.config.cssVarShorthand }) // todo read separators from config
   rules = expandedResult.expanded
 

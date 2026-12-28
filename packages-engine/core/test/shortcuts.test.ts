@@ -183,8 +183,8 @@ describe('shortcuts', async () => {
     const { css } = await uno.generate('test test-last', { preflights: false })
     expect(css).toMatchInlineSnapshot(`
       "/* layer: shortcuts */
-      .test:focus{--un-text-opacity:1;color:rgb(74 222 128 / var(--un-text-opacity));}
-      .test-last:focus{--un-text-opacity:1;color:rgb(96 165 250 / var(--un-text-opacity));}"
+      .test-last:focus{--un-text-opacity:1;color:rgb(96 165 250 / var(--un-text-opacity));}
+      .test:focus{--un-text-opacity:1;color:rgb(74 222 128 / var(--un-text-opacity));}"
     `)
   })
 

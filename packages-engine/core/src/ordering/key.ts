@@ -1,6 +1,8 @@
 import type { CSSEntries, RuleMeta, StringifiedUtil } from '../types'
+import type { VariantSortCarrier } from './symbols'
 import { compare } from '../utils/compare'
 import { VirtualKey } from '../utils/object'
+import { VARIANT_SORT } from './symbols'
 
 const DOLLAR = 36
 
@@ -193,16 +195,26 @@ export function compareRaw(a: SortKey | undefined, b: SortKey | undefined) {
   return aRaw === bRaw ? 0 : compare(aRaw, bRaw)
 }
 
-/** `RuleMeta.sort` is a tiebreak when numeric and an order anchor when it names a property */
-export function numericSort(meta: RuleMeta | undefined) {
+/** the rule-level numeric value of `RuleMeta.sort`; a property anchor is neutral here */
+export function ruleSort(meta: RuleMeta | undefined) {
   return typeof meta?.sort === 'number' ? meta.sort : 0
+}
+
+/** the position a variant handler gave a utility, kept apart from the rule's own `meta.sort` */
+export function variantSortOf<Theme extends object>(util: StringifiedUtil<Theme>) {
+  return (util as VariantSortCarrier)[VARIANT_SORT]
 }
 
 /**
  * The full order of two generated utilities — the chain the emitter sorts one layer block with:
- * the variants, the declared properties, the token as written, the rule index, `sort`, then the
- * selector and the body. `sortRules` compares with the same function, so the ESLint `order` rule
- * reports the emitted order instead of an approximation of it.
+ * the variant positions (`variantOrder`), the declared properties (`propertyOrder`), the position
+ * a variant handler gave a utility whose key carries no moving variant, the token as written, the
+ * rule index, the rule's own numeric sort (only within the same rule, and only when no handler
+ * position replaced it), then the selector and the body. Every field is a value of one utility,
+ * so the chain is a single lexicographic key and the order is transitive. It never reads the
+ * debug-only `details` context, so turning `details` on cannot change the emitted order.
+ * `sortRules` compares with the same function, so the ESLint `order` rule reports the emitted
+ * order instead of an approximation of it.
  */
 export function compareUtils<Theme extends object>(
   a: StringifiedUtil<Theme>,
@@ -222,13 +234,15 @@ export function compareUtils<Theme extends object>(
     if (propertyDiff !== 0)
       return propertyDiff
   }
-  // a variant position carries its pseudo position, so `sort` only separates utilities no variant
-  // moved — `symbols.sort` on a plain rule
-  if (!hasVariants(aKey) && !hasVariants(bKey)) {
-    const sortDiff = numericSort(a[4]) - numericSort(b[4])
-    if (sortDiff !== 0)
-      return sortDiff
-  }
+  // a structural variant's position lives in its key's variant slot; one whose key carries no
+  // moving variant keeps the position the handler gave it (the only ordering there is with both
+  // options off, where no key is built)
+  const aHasVariants = hasVariants(aKey)
+  const bHasVariants = hasVariants(bKey)
+  const variantSortDiff = (aHasVariants ? 0 : variantSortOf(a) ?? 0)
+    - (bHasVariants ? 0 : variantSortOf(b) ?? 0)
+  if (variantSortDiff !== 0)
+    return variantSortDiff
   // the token as written separates utilities that declare the same properties, the way Tailwind
   // compares candidates: `block` before `flex` whatever order the rules were registered in. The
   // entries of one shortcut share it, so the rule index still decides between them.
@@ -238,9 +252,14 @@ export function compareUtils<Theme extends object>(
   const indexDiff = a[0] - b[0]
   if (indexDiff !== 0)
     return indexDiff
-  const currentSelectorDiff = compare(a[5]?.currentSelector ?? '', b[5]?.currentSelector ?? '')
-  if (currentSelectorDiff !== 0)
-    return currentSelectorDiff
+  // same rule from here on: a rule's own number only breaks ties left by the global keys. A
+  // variant handler position replaces it for the utility it moved, as the handler used to
+  // override `meta.sort` on that utility. A structural variant alone is not a handler position:
+  // when the handler supplied no sort, the rule's number still breaks the tie.
+  const ruleDiff = (variantSortOf(a) !== undefined ? 0 : ruleSort(a[4]))
+    - (variantSortOf(b) !== undefined ? 0 : ruleSort(b[4]))
+  if (ruleDiff !== 0)
+    return ruleDiff
   const selectorDiff = compare(a[1] || '', b[1] || '')
   if (selectorDiff !== 0)
     return selectorDiff

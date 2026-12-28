@@ -8,8 +8,15 @@ import type { SortKey } from './key'
  */
 export const SORT_KEY = Symbol('unocss.sortKey')
 export const VARIANT_INDEX = Symbol('unocss.variantIndex')
+/**
+ * The position a variant handler gave a utility (`handler.sort`). It is kept apart from
+ * `RuleMeta.sort`, which belongs to the rule itself: a handler position orders the utilities it
+ * moved across rules, while a rule's own number only separates the utilities that rule emits.
+ */
+export const VARIANT_SORT = Symbol('unocss.variantSort')
 export interface SortKeyCarrier { [SORT_KEY]?: SortKey }
 export interface VariantIndexCarrier { [VARIANT_INDEX]?: number }
+export interface VariantSortCarrier { [VARIANT_SORT]?: number }
 
 /**
  * Whether a variant handler can move the utility to another selector, parent or prefix. A handler

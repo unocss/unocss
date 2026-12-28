@@ -114,7 +114,7 @@ Custom function to sort layers.
 
 Order of CSS properties used to sort the generated CSS. A utility is placed by the properties it declares, not by where its rule is defined; a property missing from the list adds no position, and a utility that declares only unlisted properties is emitted last. Utilities that end up at the same position are separated by the token as written, as Tailwind compares candidates, and the rule order only separates the entries one shortcut emits.
 
-A rule can place itself anywhere in that order with [`symbols.sort`](/config/rules#css-object) and a property name, which is emitted as if the rule declared that property; a number only orders between the utilities of the same rule.
+A rule can place itself anywhere in that order with [`symbols.sort`](/config/rules#css-object) and a property name, which is emitted as if the rule declared that property; a number only breaks a remaining tie between the utilities of the same rule, after the token and the rule index have been compared.
 
 Empty by default: [`@unocss/preset-wind4`](/presets/wind4) sets a table that follows Tailwind CSS v4's property order, other presets keep the rule order alone. It may be set by a preset or the user config, the user config takes precedence.
 

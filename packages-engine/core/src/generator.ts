@@ -1,13 +1,13 @@
 import type { SortKey } from './ordering'
 import type { ParentAncestry } from './ordering/blocks'
-import type { SortKeyCarrier, VariantIndexCarrier } from './ordering/symbols'
+import type { SortKeyCarrier, VariantIndexCarrier, VariantSortCarrier } from './ordering/symbols'
 import type { BlocklistMeta, BlocklistRule, BlocklistValue, ControlSymbols, ControlSymbolsEntry, CSSEntries, CSSEntriesInput, CSSEntry, CSSObject, CSSProcessorContext, CSSValueInput, ExtendedTokenInfo, ExtractorContext, GenerateOptions, GenerateResult, ParsedUtil, PreflightContext, PreparedRule, RawUtil, ResolvedConfig, Rule, RuleContext, RuleMeta, SafeListContext, Shortcut, ShortcutInlineValue, ShortcutValue, StringifiedUtil, UserConfig, UserConfigDefaults, UtilObject, Variant, VariantContext, VariantHandler, VariantHandlerContext, VariantMatchedResult, VariantObject } from './types'
 import { version } from '../package.json'
 import { resolveConfig } from './config'
 import { LAYER_DEFAULT, LAYER_PREFLIGHTS } from './constants'
 import { LayerOrder } from './ordering/blocks'
-import { compareUtils, createPropertyIndex, normalizePositions, numericSort, readSortKey, VARIANT_SORT_SCALE } from './ordering/key'
-import { isStructuralHandler, SORT_KEY, VARIANT_INDEX } from './ordering/symbols'
+import { compareUtils, createPropertyIndex, normalizePositions, readSortKey, VARIANT_SORT_SCALE, variantSortOf } from './ordering/key'
+import { isStructuralHandler, SORT_KEY, VARIANT_INDEX, VARIANT_SORT } from './ordering/symbols'
 import { BetterMap, CountableSet, e, entriesToCss, expandVariantGroup, isCountableSet, isRawUtil, isStaticShortcut, isString, noop, normalizeCSSEntries, normalizeCSSValues, notNull, toArray, TwoKeyMap, uniq, VirtualKey, warnOnce } from './utils'
 import { compare } from './utils/compare'
 import { createNanoEvents } from './utils/events'
@@ -982,7 +982,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
           const meta = item[4]
           const scopedSelector = (selector && !meta?.noScope) ? applyScope(selector, scope) : selector
           sorted[i] = [
-            [[scopedSelector ?? '', numericSort(meta)]],
+            [[scopedSelector ?? '', variantSortOf(item) ?? 0]],
             item[2],
             !!(item[6] ?? meta?.noMerge),
           ]
@@ -1931,9 +1931,9 @@ class UnoGeneratorInternal<Theme extends object = object> {
             entries,
             selector: selector || input.selector,
             parent: parents[0] || input.parent,
-            parentOrder: parents[1] || (leftToRight && decided.parentOrder ? undefined : base.parentOrder),
-            layer: v.layer || base.layer,
-            sort: v.sort || base.sort,
+            parentOrder: parents[1] ?? (leftToRight && decided.parentOrder ? undefined : base.parentOrder),
+            layer: v.layer ?? base.layer,
+            sort: v.sort ?? base.sort,
           }
           // in `left-to-right` mode the values still unset are left out, so that `keep` can tell a
           // handler setting one to `undefined` from a handler passing it through
@@ -2552,7 +2552,6 @@ class UnoGeneratorInternal<Theme extends object = object> {
       else if (!parsedMeta) {
         ruleMeta = {
           layer: util.layer,
-          sort: util.sort,
         }
       }
       else {
@@ -2560,10 +2559,14 @@ class UnoGeneratorInternal<Theme extends object = object> {
         ruleMeta = {
           ...meta,
           layer: util.layer ?? metaLayer,
-          sort: util.sort ?? metaSort,
+          sort: metaSort,
         }
       }
       const output: StringifiedUtil<Theme> = [parsed[0], util.selector, body, util.parent, ruleMeta, detailsContext, util.noMerge]
+      // `util.sort` is the variant handler's position, not the rule's sort: keep it on the util so
+      // `ruleMeta.sort` stays the value the rule itself declared
+      if (util.sort !== undefined)
+        (output as VariantSortCarrier)[VARIANT_SORT] = util.sort
       const ancestries = this.tokenProcessor.getParentAncestries(util)
       if (ancestries.length > 1 || ancestries[0].length > 0)
         this.tokenProcessor.setParentAncestries(output, ancestries)
@@ -2781,7 +2784,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
     expanded: (string | ShortcutInlineValue)[],
     meta: RuleMeta = { layer: this.config.shortcutsLayer },
   ): Promise<StringifiedUtil<Theme>[] | undefined> {
-    const layerMap = new BetterMap<string | undefined, TwoKeyMap<string, string | undefined, [[CSSEntries, boolean, number][], number, 0 | 1, number[] | undefined]>>()
+    const layerMap = new BetterMap<string | undefined, TwoKeyMap<string, string | undefined, [[CSSEntries, boolean, number | undefined][], number, 0 | 1, number[] | undefined]>>()
 
     const parsed = (
       await Promise.all(uniq(expanded)
@@ -2805,7 +2808,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
     const rawStringifiedUtil: StringifiedUtil<Theme>[] = []
     for (const item of parsed) {
       if (isRawUtil(item)) {
-        rawStringifiedUtil.push([item[0], undefined, item[1], undefined, item[2], context, undefined])
+        rawStringifiedUtil.push([item[0], undefined, item[1], undefined, item[2], this.config.details ? context : undefined, undefined])
         continue
       }
 
@@ -2834,7 +2837,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
           ])
         }
         // add entries
-        mapItem[0].push([entries, !!(noMerge ?? item[3]?.noMerge), sort ?? 0])
+        mapItem[0].push([entries, !!(noMerge ?? item[3]?.noMerge), sort])
       }
     }
 
@@ -2845,7 +2848,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
       const blocksByParent = new BetterMap<string | undefined, { block: [unknown, number, 0 | 1, number[] | undefined], sort: number }[]>()
       selectorMap.map((block, _, parent) => blocksByParent.getFallback(parent, []).push({
         block,
-        sort: Math.max(...block[0].map(([, , sort]) => sort)),
+        sort: Math.max(...block[0].map(([, , sort]) => sort ?? 0)),
       }))
       for (const blocks of blocksByParent.values()) {
         let index = Number.NEGATIVE_INFINITY
@@ -2884,13 +2887,16 @@ class UnoGeneratorInternal<Theme extends object = object> {
           .map((item, selector, joinedParents) => {
             const [e, index, , variantsIndices] = item
             const itemAncestries = this.tokenProcessor.getParentAncestries(item)
-            const stringify = (flatten: boolean, noMerge: boolean, entrySortPair: [CSSEntries, number][]): (StringifiedUtil<Theme> | undefined)[] => {
-              const maxSort = Math.max(...entrySortPair.map(e => e[1]))
+            const stringify = (flatten: boolean, noMerge: boolean, entrySortPair: [CSSEntries, number | undefined][]): (StringifiedUtil<Theme> | undefined)[] => {
+              const maxSort = Math.max(...entrySortPair.map(e => e[1] ?? 0))
+              const hasHandlerSort = entrySortPair.some(e => e[1] !== undefined)
               const entriesList = entrySortPair.map(e => e[0])
               return (flatten ? [entriesList.flat(1)] : entriesList).map((entries: CSSEntries): StringifiedUtil<Theme> | undefined => {
                 const body = entriesToCss(entries)
                 if (body) {
-                  const output: StringifiedUtil<Theme> = [index, selector, body, joinedParents, { ...meta, noMerge, sort: maxSort, layer }, context, undefined]
+                  const output: StringifiedUtil<Theme> = [index, selector, body, joinedParents, { ...meta, noMerge, layer }, this.config.details ? context : undefined, undefined]
+                  if (hasHandlerSort)
+                    (output as VariantSortCarrier)[VARIANT_SORT] = maxSort
                   if (itemAncestries.length > 1 || itemAncestries[0].length > 0)
                     this.tokenProcessor.setParentAncestries(output, itemAncestries)
                   if (wantsKey)
@@ -2904,7 +2910,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
             const merges = [
               [e.filter(([, noMerge]) => noMerge).map(([entries, , sort]) => [entries, sort]), true],
               [e.filter(([, noMerge]) => !noMerge).map(([entries, , sort]) => [entries, sort]), false],
-            ] as [[CSSEntries, number][], boolean][]
+            ] as [[CSSEntries, number | undefined][], boolean][]
 
             return merges.map(([e, noMerge]) => [
               ...stringify(false, noMerge, e.filter(([entries]) => entries.some(entry => (entry as unknown as ControlSymbolsEntry)[0] === symbols.shortcutsNoMerge))),
