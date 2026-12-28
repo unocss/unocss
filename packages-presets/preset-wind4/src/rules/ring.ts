@@ -1,7 +1,16 @@
-import type { Rule } from '@unocss/core'
+import type { CSSValueInput, Rule, RuleContext } from '@unocss/core'
 import type { Theme } from '../theme'
-import { colorResolver, h } from '../utils'
+import { colorResolver, cssMathFnRE, h } from '../utils'
 import { shadowProperties } from './shadow'
+
+// leaves `ring-[calc(1px+2px)]` to the width rule
+function ringColorResolver(property: string, varName: string) {
+  const resolve = colorResolver(property, varName)
+  return (match: string[], ctx: RuleContext<Theme>): (CSSValueInput | string)[] | undefined => {
+    if (!cssMathFnRE.test(h.bracket(match[1]) ?? ''))
+      return resolve(match, ctx)
+  }
+}
 
 export const rings: Rule<Theme>[] = [
   // ring
@@ -22,7 +31,7 @@ export const rings: Rule<Theme>[] = [
   ],
   [
     /^ring-(.+)$/,
-    colorResolver(`--un-ring-color`, 'ring'),
+    ringColorResolver(`--un-ring-color`, 'ring'),
     { autocomplete: 'ring-$colors' },
   ],
   [
@@ -51,7 +60,7 @@ export const rings: Rule<Theme>[] = [
   ],
   [
     /^inset-ring-(.+)$/,
-    colorResolver(`--un-inset-ring-color`, 'inset-ring'),
+    ringColorResolver(`--un-inset-ring-color`, 'inset-ring'),
     { autocomplete: 'inset-ring-$colors' },
   ],
   [
@@ -78,7 +87,7 @@ export const rings: Rule<Theme>[] = [
   ],
   [
     /^ring-offset-(.+)$/,
-    colorResolver(`--un-ring-offset-color`, 'ring-offset'),
+    ringColorResolver(`--un-ring-offset-color`, 'ring-offset'),
     { autocomplete: 'ring-offset-$colors' },
   ],
   [
