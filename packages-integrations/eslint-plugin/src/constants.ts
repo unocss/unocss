@@ -19,7 +19,7 @@ export const TRANSITION_CLASS_FIELDS = [
 // them with the dashes removed.
 const transitionClassFields = new Set(TRANSITION_CLASS_FIELDS.map(field => field.replace(/-/g, '')))
 
-function isTransitionClassField(name: string) {
+export function isTransitionClassField(name: string) {
   return transitionClassFields.has(name.toLowerCase().replace(/-/g, ''))
 }
 
