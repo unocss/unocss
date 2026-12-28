@@ -3,6 +3,26 @@ import type { Theme } from '../theme'
 import { symbols } from '@unocss/core'
 import { colorResolver, defineProperty, detectThemeValue, globalKeywords, h, hasParseableColor, isSize, makeGlobalStaticRules } from '../utils'
 
+const NON_COLOR_HINT_RE = /^\[(?:color|length|percentage|number|url|image|position|family-name):/i
+
+/**
+ * Tailwind v4 assigns a bracketed color utility to the underlying color
+ * property as-is when the value is not a color (`caret-[url(#g)]`,
+ * `accent-[none]`), instead of wrapping it in `color-mix()`. Returns the plain
+ * value for such cases, otherwise `undefined` so the caller falls back to the
+ * color resolver. A type hint (`[length:...]`, `[color:...]`) is left to the
+ * resolver, whose `parseColor` understands it.
+ */
+function nonColorValue(match: RegExpMatchArray, theme: Theme): string | undefined {
+  if (NON_COLOR_HINT_RE.test(match[1]))
+    return
+  const value = h.bracket.cssvar(match[1], theme)
+  if (value != null && !hasParseableColor(value, theme)) {
+    detectThemeValue(value, theme)
+    return value
+  }
+}
+
 export const outline: Rule<Theme>[] = [
   // size
   [
@@ -224,7 +244,12 @@ export const accents: Rule<Theme>[] = [
   ],
   [
     /^accent-(.+)$/,
-    colorResolver('accent-color', 'accent'),
+    (match, ctx) => {
+      const value = nonColorValue(match, ctx.theme)
+      if (value != null)
+        return { 'accent-color': value }
+      return colorResolver('accent-color', 'accent')(match, ctx)
+    },
     { autocomplete: 'accent-$colors' },
   ],
   [
@@ -241,7 +266,12 @@ export const accents: Rule<Theme>[] = [
 export const carets: Rule<Theme>[] = [
   [
     /^caret-(.+)$/,
-    colorResolver('caret-color', 'caret'),
+    (match, ctx) => {
+      const value = nonColorValue(match, ctx.theme)
+      if (value != null)
+        return { 'caret-color': value }
+      return colorResolver('caret-color', 'caret')(match, ctx)
+    },
     { autocomplete: 'caret-$colors' },
   ],
   [
