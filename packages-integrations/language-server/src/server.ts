@@ -215,7 +215,7 @@ connection.onInitialize((params) => {
       textDocumentSync: TextDocumentSyncKind.Incremental,
       completionProvider: {
         resolveProvider: true,
-        triggerCharacters: ['-', ':', ' ', '"', '\''],
+        triggerCharacters: ['-', ':', ' ', '"', '\'', '.'],
       },
       hoverProvider: true,
       referencesProvider: true,
