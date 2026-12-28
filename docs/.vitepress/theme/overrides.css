@@ -82,12 +82,24 @@ table {
   mix-blend-mode: normal;
 }
 
-::view-transition-old(root),
+::view-transition-new(root) {
+  animation: switch-appearance 300ms ease-in;
+}
+
 .dark::view-transition-new(root) {
+  animation: none;
+}
+
+.dark::view-transition-old(root) {
+  animation: switch-appearance 300ms ease-in reverse forwards;
   z-index: 1;
 }
 
-::view-transition-new(root),
-.dark::view-transition-old(root) {
-  z-index: 9999;
+@keyframes switch-appearance {
+  from {
+    clip-path: circle(0 at var(--switch-x) var(--switch-y));
+  }
+  to {
+    clip-path: circle(var(--switch-r) at var(--switch-x) var(--switch-y));
+  }
 }
