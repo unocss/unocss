@@ -2473,6 +2473,27 @@ describe('tailwind v4 min-<breakpoint> variants', () => {
     const { css } = await uno.generate('min-max-sm:flex', { preflights: false })
     expect(css).not.toContain('@media')
   })
+
+  it('sorts a min-<named> or max-<named> block with the breakpoint it aliases', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+    const { css } = await uno.generate('max-lg:p-1 max-md:p-1 max-sm:p-1 min-lg:p-1 lg:p-1 min-md:p-1 md:p-1 min-sm:p-1 sm:p-1', { preflights: false })
+    const blocks = [
+      '@media (max-width: calc(64rem - 0.1px)){',
+      '@media (max-width: calc(48rem - 0.1px)){',
+      '@media (max-width: calc(40rem - 0.1px)){',
+      '@media (min-width: 40rem){',
+      '@media (min-width: 48rem){',
+      '@media (min-width: 64rem){',
+    ].map(block => css.indexOf(block))
+    expect(blocks).not.toContain(-1)
+    expect(blocks).toEqual([...blocks].sort((a, b) => a - b))
+    // inside the shared block the plain breakpoint util leads, as Tailwind compares the candidates
+    expect(css.indexOf('.md\\:p-1')).toBeLessThan(css.indexOf('.min-md\\:p-1'))
+  })
 })
 
 describe('custom separators', () => {

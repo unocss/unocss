@@ -112,6 +112,20 @@ const groups: [name: string, candidates: string[], dark?: 'media'][] = [
     'media',
   ],
   [
+    'named min and max breakpoints',
+    [
+      'max-sm:p-1',
+      'max-md:p-1',
+      'max-lg:p-1',
+      'min-sm:p-1',
+      'sm:p-1',
+      'min-md:p-1',
+      'md:p-1',
+      'min-lg:p-1',
+      'lg:p-1',
+    ],
+  ],
+  [
     'stacked',
     [
       'hover:p-1',
