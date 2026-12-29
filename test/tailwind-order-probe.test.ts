@@ -1,6 +1,5 @@
 import type { Root } from 'postcss'
 import { readFile } from 'node:fs/promises'
-import { escapeSelector } from '@unocss/core'
 import { describe, expect, it } from 'vitest'
 import { generate } from './utils/wind4-tailwind4'
 
@@ -190,7 +189,7 @@ function emittedOrder(root: Root, candidates: string[]) {
     for (const candidate of candidates) {
       if (positions.has(candidate))
         continue
-      const pattern = new RegExp(`(^|[\\s,<>+~(|])\\.${escapeRegExp(escapeSelector(candidate))}(?![\\w-])`)
+      const pattern = new RegExp(`(^|[\\s,<>+~(|])\\.${escapeRegExp(candidate)}(?![\\w-])`)
       if (pattern.test(selector))
         positions.set(candidate, index)
     }
@@ -212,7 +211,11 @@ describe('emitted order against tailwind', () => {
           ? { dark }
           : undefined,
       })
-      expect(emittedOrder(wind, candidates), name).toEqual(emittedOrder(tailwind, candidates))
+      const windOrder = emittedOrder(wind, candidates)
+      const tailwindOrder = emittedOrder(tailwind, candidates)
+      expect(windOrder.length, name).toBe(candidates.length)
+      expect(tailwindOrder.length, name).toBe(candidates.length)
+      expect(windOrder, name).toEqual(tailwindOrder)
     }
   })
 })
