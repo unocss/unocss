@@ -42,10 +42,6 @@
   :global([dir="rtl"] .uno-rdvmaz > :not([hidden]) ~ :not([hidden])) {
     --un-space-x-reverse: 1;
   }
-  :global(.dark .uno-uovm2y:hover) {
-    --un-bg-opacity: 1;
-    background-color: rgb(34 197 94 / var(--un-bg-opacity));
-  }
   :global(.uno-rdvmaz) {
     text-align: center;
   }
@@ -56,6 +52,10 @@
   :global(.uno-y37ej3) {
     --un-text-opacity: 1;
     color: rgb(251 146 60 / var(--un-text-opacity));
+  }
+  :global(.dark .uno-uovm2y:hover) {
+    --un-bg-opacity: 1;
+    background-color: rgb(34 197 94 / var(--un-bg-opacity));
   }
   :global(.uno-deus5r:hover) {
     --un-text-opacity: 1;

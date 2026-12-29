@@ -1256,31 +1256,31 @@ describe('preset-wind4', () => {
         --spacing: 0.25rem;
       }
       /* layer: shortcuts */
-      :is(.hover\\:child-pad:hover > *) {
+      .group:hover:focus .group-hover\\:fpad {
         padding: calc(var(--spacing) * 2);
       }
-      .group:hover:focus .group-hover\\:fpad {
+      :is(.hover\\:child-pad:hover > *) {
         padding: calc(var(--spacing) * 2);
       }
       :is(.hover\\:copied-pad:hover > *) {
         padding: 1px;
       }
-      .target:focus {
-        color: red;
-      }
       .hover\\:plain > .icon:hover {
-        color: red;
-      }
-      .sc-alias:hover > .icon {
         color: red;
       }
       .hover\\:strong > .icon:hover {
         color: red !important;
       }
+      .sc-alias:hover > .icon {
+        color: red;
+      }
       .hover\\:sc-micon > .icon:hover:focus {
         color: red;
       }
       .hover\\:sc-dicon > .icon:hover:focus {
+        color: red;
+      }
+      .target:focus {
         color: red;
       }
       @media (min-width: 40rem) {
@@ -1325,18 +1325,6 @@ describe('preset-wind4', () => {
       .p-2 {
         padding: calc(var(--spacing) * 2);
       }
-      .\\[\\&\\>\\*\\]\\:hover\\:p-2 > *:hover {
-        padding: calc(var(--spacing) * 2);
-      }
-      .hover\\:\\[\\&\\>\\*\\]\\:p-2:hover > * {
-        padding: calc(var(--spacing) * 2);
-      }
-      :is(.\\*\\:last\\:p-2 > *):last-child {
-        padding: calc(var(--spacing) * 2);
-      }
-      :is(.last\\:\\*\\:p-2:last-child > *) {
-        padding: calc(var(--spacing) * 2);
-      }
       .\\!outline-hidden {
         outline-style: none !important;
       }
@@ -1346,17 +1334,23 @@ describe('preset-wind4', () => {
       :is(.data-\\[avatar\\]\\:\\*\\:rounded-full[data-avatar] > *) {
         border-radius: calc(infinity * 1px);
       }
-      .dark .group:hover .dark\\:group-hover\\:opacity-50 {
-        opacity: 50%;
-      }
-      .group:hover .dark .group-hover\\:dark\\:opacity-50 {
-        opacity: 50%;
-      }
       .\\!-rotate-45 {
         rotate: -45deg !important;
       }
       .-rotate-45\\! {
         rotate: -45deg !important;
+      }
+      .\\[\\&\\>\\*\\]\\:hover\\:p-2 > *:hover {
+        padding: calc(var(--spacing) * 2);
+      }
+      .hover\\:\\[\\&\\>\\*\\]\\:p-2:hover > * {
+        padding: calc(var(--spacing) * 2);
+      }
+      .dark .group:hover .dark\\:group-hover\\:opacity-50 {
+        opacity: 50%;
+      }
+      .group:hover .dark .group-hover\\:dark\\:opacity-50 {
+        opacity: 50%;
       }
       :where(.hover\\:space-x-4:hover > :not(:last-child)) {
         --un-space-x-reverse: 0;
@@ -1369,6 +1363,12 @@ describe('preset-wind4', () => {
       }
       .hover\\:icon:hover > .icon {
         color: red;
+      }
+      :is(.\\*\\:last\\:p-2 > *):last-child {
+        padding: calc(var(--spacing) * 2);
+      }
+      :is(.last\\:\\*\\:p-2:last-child > *) {
+        padding: calc(var(--spacing) * 2);
       }
       @media (forced-colors: active) {
         .\\!outline-hidden {

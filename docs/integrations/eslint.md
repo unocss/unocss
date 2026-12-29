@@ -70,6 +70,8 @@ Available rules:
 
 #### `order`
 
+The rule reports the order the utilities are emitted in: the layers first, then the at-rule blocks of a layer (the breakpoints by size, `print` after them, a feature query before the plain rules), then the properties a utility declares and the variants that moved it. A utility that emits several rules — a color utility also lands in the `@supports (color: color-mix(...))` fallback — is placed by the first of them.
+
 - `unoFunctions` (string[]) - mark function calls of matched names to enforce this rule. These are plain names, not patterns, case insensitive. Default: `['clsx', 'classnames']`.
 - `unoVariables` (string[]) - mark variable declarations of matched names to enforce this rule. These are regex patterns with flags `i`. Default: `['^cls', 'classNames?$']`. for example will match variable names `clsButton` and `buttonClassNames`.
 
