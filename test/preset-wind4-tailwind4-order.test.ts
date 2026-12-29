@@ -57,6 +57,16 @@ export const orderContracts: [family: string, candidates: string[], options?: Ge
     ],
   ],
   [
+    'ring-inset after the outline utilities',
+    [
+      'ring-2',
+      'inset-ring-2',
+      'outline-2',
+      'outline-offset-2',
+      'ring-inset',
+    ],
+  ],
+  [
     'border before its color',
     ['border-red-500', 'border-2', 'border'],
   ],

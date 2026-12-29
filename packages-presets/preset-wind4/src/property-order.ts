@@ -507,7 +507,6 @@ const wind4Additions: Record<string, string[]> = {
     '--un-text-shadow-color',
     '--un-text-shadow-opacity',
     '--un-shadow-opacity',
-    '--un-ring-inset',
     '--un-ring-offset-opacity',
   ],
   'background-color': ['--un-bg-opacity'],
