@@ -104,6 +104,24 @@ export const orderContracts: [family: string, candidates: string[], options?: Ge
     ],
   ],
   [
+    'outline-hidden before the outline utilities',
+    [
+      'outline-hidden',
+      'outline-2',
+      'outline-none',
+      'outline-solid',
+    ],
+  ],
+  [
+    'forced-colors block stays behind the breakpoints and print',
+    [
+      'outline-hidden',
+      'md:!hidden',
+      'print:block',
+      'forced-colors:block',
+    ],
+  ],
+  [
     'inset before its longhands',
     [
       'left-0',

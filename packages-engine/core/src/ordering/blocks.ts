@@ -43,15 +43,25 @@ export interface OrderContext<Theme extends object> {
 export class LayerOrder<Theme extends object> {
   constructor(private readonly context: OrderContext<Theme>) {}
 
-  /** the position of every entry: the earliest variant position among the utilities inside it */
+  /**
+   * The position of every entry: the earliest variant position among the utilities inside it. In a
+   * block without an explicit `parentOrder`, a utility the block holds without a variant
+   * (`outline-hidden` carries a `@media (forced-colors)` rule of its own) adds no position, so it
+   * cannot pull the block ahead of the utilities that gave the block its variant. A block with a
+   * `parentOrder` (the colour fallback) keeps the unvariant position, so its fallback stays right
+   * behind the plain rule it enhances.
+   */
   private blockPositions(entries: readonly (readonly [string, readonly StringifiedUtil<Theme>[]])[]) {
-    const { getSortKey } = this.context
+    const { getSortKey, getParentOrder } = this.context
     const positions = new Map<string, SortKey[3] | undefined>()
     for (let i = 0; i < entries.length; i++) {
       const [parent, items] = entries[i]
+      const ignorePlain = getParentOrder(parent) === undefined
       let earliest: SortKey[3] | undefined
       for (let j = 0; j < items.length; j++) {
         const position = getSortKey(items[j] as StringifiedUtil<Theme>)?.[3]
+        if (ignorePlain && (position === undefined || (Array.isArray(position) && position.length === 0)))
+          continue
         if (position !== undefined && (earliest === undefined || compareVariantPositions(position, earliest) < 0))
           earliest = position
       }

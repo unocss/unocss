@@ -1536,6 +1536,7 @@
 .ring-op-\$opacity-variable{--un-ring-opacity:var(--opacity-variable);}
 .ring-op-5{--un-ring-opacity:5%;}
 .ring-offset-\$variable{--un-ring-offset-color:var(--variable);}
+.outline-hidden{outline-style:none;}
 .outline{outline-style:var(--un-outline-style);outline-width:1px;}
 .outline-110{outline-style:var(--un-outline-style);outline-width:110px;}
 .outline-\[calc\(1rem-1px\)\]{outline-style:var(--un-outline-style);outline-width:calc(1rem - 1px);}
@@ -1547,13 +1548,6 @@
 .outline-width-4{outline-style:var(--un-outline-style);outline-width:4px;}
 .outline-width-10px{outline-style:var(--un-outline-style);outline-width:10px;}
 .outline-width-revert{outline-style:var(--un-outline-style);outline-width:revert;}
-.outline-inherit{--un-outline-style:inherit;outline-style:inherit;}
-.outline-inset{--un-outline-style:inset;outline-style:inset;}
-.outline-none{--un-outline-style:none;outline-style:none;}
-.outline-revert-layer{--un-outline-style:revert-layer;outline-style:revert-layer;}
-.outline-solid{--un-outline-style:solid;outline-style:solid;}
-.outline-unset{--un-outline-style:unset;outline-style:unset;}
-.outline-hidden{outline-style:none;}
 .outline-offset-\$variable{outline-offset:var(--variable);}
 .outline-offset-4{outline-offset:4px;}
 .outline-offset-\[var\(--offset\)\]{outline-offset:var(--offset);}
@@ -1712,6 +1706,12 @@
 .content-visibility-hidden{content-visibility:hidden;}
 .content-visibility-unset{content-visibility:unset;}
 .content-visibility-visible{content-visibility:visible;}
+.outline-inherit{--un-outline-style:inherit;outline-style:inherit;}
+.outline-inset{--un-outline-style:inset;outline-style:inset;}
+.outline-none{--un-outline-style:none;outline-style:none;}
+.outline-revert-layer{--un-outline-style:revert-layer;outline-style:revert-layer;}
+.outline-solid{--un-outline-style:solid;outline-style:solid;}
+.outline-unset{--un-outline-style:unset;outline-style:unset;}
 .\[--css-spacing\:theme\(spacing\.sm\)\]{--css-spacing:0.875rem;}
 .\[--css-variable-4\:\"\"wght\"_400\,_\"opsz\"_14\"\]{--css-variable-4:""wght" 400, "opsz" 14";}
 .\[--css-variable-color\:theme\(colors\.green\.500\)\,theme\(colors\.blue\.500\)\]{--css-variable-color:oklch(72.3% 0.219 149.579),oklch(62.3% 0.214 259.815);}
@@ -1725,10 +1725,6 @@
 @keyframes ping{0%{transform:scale(1);opacity:1}75%,100%{transform:scale(2);opacity:0}}
 @keyframes pulse-alt{from{transform:scale3d(1,1,1)}50%{transform:scale3d(1.05,1.05,1.05)}to{transform:scale3d(1,1,1)}}
 @keyframes pulse{0%, 100% {opacity:1} 50% {opacity:.5}}
-@media (forced-colors: active){
-.outline-hidden{outline:2px solid transparent;outline-offset:2px;}
-.forced-colors\:block{display:block;}
-}
 @supports (color: color-mix(in lab, red, red)){
 .scrollbar-thumb-red-500{--un-scrollbar-thumb:color-mix(in oklab, var(--colors-red-500) var(--un-scrollbar-thumb-opacity), transparent) /* oklch(63.7% 0.237 25.331) */;}
 .scrollbar-thumb-red-500\/50{--un-scrollbar-thumb:color-mix(in oklab, var(--colors-red-500) 50%, transparent) /* oklch(63.7% 0.237 25.331) */;}
@@ -2123,6 +2119,10 @@
 @media print{
 .print\:block{display:block;}
 .print\:link\:\!underline:link{text-decoration-line:underline !important;}
+}
+@media (forced-colors: active){
+.outline-hidden{outline:2px solid transparent;outline-offset:2px;}
+.forced-colors\:block{display:block;}
 }
 @media (scripting: none){
 .noscript\:text-red-500,

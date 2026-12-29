@@ -542,7 +542,6 @@ const wind4Additions: Record<string, string[]> = {
   'caret-color': ['--un-caret-opacity'],
   'accent-color': ['--un-accent-opacity'],
   '--un-ring-color': ['--un-ring-offset-shadow', '--un-ring-opacity'],
-  'outline-width': ['outline-style', '--un-outline-style'],
   'backdrop-filter': ['-webkit-backdrop-filter'],
   'filter': ['--un-drop-shadow-color', '--un-drop-shadow-opacity'],
   'transition-property': ['transition'],

@@ -9,15 +9,19 @@ const ARBITRARY_DECLARATIONS = new Set(['a', 'combinator'])
 
 // Tailwind's order table leaves these out too: they add no position, so a utility declaring one
 // sorts after every listed property (`ring-inset` lands last, after the outline utilities),
-// which the preset mirrors. The mask `-stops` variables are the same: Tailwind's edge masks are
-// ordered by `--tw-mask-top` etc., while the linear/radial/conic masks carry their own stops, so
-// letting those variables add no position keeps a `mask-linear-*` after the edge masks.
+// which the preset mirrors. `outline-style` / `--un-outline-style` are the same: Tailwind orders
+// `outline-hidden` by its anchored `outline` and leaves the other outline style utilities last.
+// The mask `-stops` variables must add no position too: Tailwind's edge masks are ordered by
+// `--tw-mask-top` etc., while the linear/radial/conic masks carry their own stops, so letting
+// those variables add no position keeps a `mask-linear-*` after the edge masks.
 const UNPOSITIONED = new Set([
   '--un-ring-inset',
   '--un-divide-x-reverse',
   '--un-mask-linear-stops',
   '--un-mask-radial-stops',
   '--un-mask-conic-stops',
+  'outline-style',
+  '--un-outline-style',
 ])
 
 describe('propertyOrder', () => {
