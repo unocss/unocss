@@ -794,6 +794,14 @@
 :where(.divide-x-4 > :not(:last-child)){--un-divide-x-reverse:0;border-left-width:calc(4px * var(--un-divide-x-reverse));border-left-style:var(--un-border-style);border-right-width:calc(4px * calc(1 - var(--un-divide-x-reverse)));border-right-style:var(--un-border-style);}
 :where(.divide-y-4 > :not(:last-child)){--un-divide-y-reverse:0;border-top-width:calc(4px * var(--un-divide-y-reverse));border-top-style:var(--un-border-style);border-bottom-width:calc(4px * calc(1 - var(--un-divide-y-reverse)));border-bottom-style:var(--un-border-style);}
 :where(.divide-opacity-50 > :not(:last-child)){--un-divide-opacity:50%;}
+:where(.divide-dashed > :not(:last-child)){border-style:dashed;}
+:where(.divide-dotted > :not(:last-child)){border-style:dotted;}
+:where(.divide-none > :not(:last-child)){border-style:none;}
+:where(.divide-ridge > :not(:last-child)){border-style:ridge;}
+:where(.divide-\$variable > :not(:last-child)){border-color:var(--variable);}
+:where(.divide-current > :not(:last-child)){border-color:currentColor;}
+:where(.divide-green-500 > :not(:last-child)){border-color:color-mix(in srgb, var(--colors-green-500) var(--un-divide-opacity), transparent) /* oklch(72.3% 0.219 149.579) */;}
+:where(.divide-transparent > :not(:last-child)){border-color:transparent;}
 .rule-\$variable{rule:var(--variable);}
 .rule-\[1px_solid_\#fff\]{rule:1px solid #fff;}
 .rule-2{rule-width:2px;}
@@ -920,10 +928,6 @@
 .border-inherit{--un-border-style:inherit;border-style:inherit;}
 .border-none{--un-border-style:none;border-style:none;}
 .border-solid{--un-border-style:solid;border-style:solid;}
-:where(.divide-dashed > :not(:last-child)){border-style:dashed;}
-:where(.divide-dotted > :not(:last-child)){border-style:dotted;}
-:where(.divide-none > :not(:last-child)){border-style:none;}
-:where(.divide-ridge > :not(:last-child)){border-style:ridge;}
 .border-x-dashed{--un-border-style:dashed;border-inline-style:dashed;}
 .border-y-revert-layer{--un-border-style:revert-layer;border-block-style:revert-layer;}
 .border-y-unset{--un-border-style:unset;border-block-style:unset;}
@@ -950,10 +954,6 @@
 .border-red-200\/10{border-color:color-mix(in srgb, var(--colors-red-200) 10%, transparent) /* oklch(88.5% 0.062 18.334) */;}
 .border-red-300\/20{border-color:color-mix(in srgb, var(--colors-red-300) 20%, transparent) /* oklch(80.8% 0.114 19.571) */;}
 .border-red100{border-color:color-mix(in srgb, var(--colors-red-100) var(--un-border-opacity), transparent) /* oklch(93.6% 0.032 17.717) */;}
-:where(.divide-\$variable > :not(:last-child)){border-color:var(--variable);}
-:where(.divide-current > :not(:last-child)){border-color:currentColor;}
-:where(.divide-green-500 > :not(:last-child)){border-color:color-mix(in srgb, var(--colors-green-500) var(--un-divide-opacity), transparent) /* oklch(72.3% 0.219 149.579) */;}
-:where(.divide-transparent > :not(:last-child)){border-color:transparent;}
 .border-opacity-\$opacity-variable{--un-border-opacity:var(--opacity-variable);}
 .border-opacity-20{--un-border-opacity:20%;}
 .border-x-\$color{border-inline-color:var(--color);--un-border-inline-opacity:var(--un-border-opacity);}
@@ -1732,6 +1732,7 @@
 @supports (color: color-mix(in lab, red, red)){
 .scrollbar-thumb-red-500{--un-scrollbar-thumb:color-mix(in oklab, var(--colors-red-500) var(--un-scrollbar-thumb-opacity), transparent) /* oklch(63.7% 0.237 25.331) */;}
 .scrollbar-thumb-red-500\/50{--un-scrollbar-thumb:color-mix(in oklab, var(--colors-red-500) 50%, transparent) /* oklch(63.7% 0.237 25.331) */;}
+:where(.divide-green-500 > :not(:last-child)){border-color:color-mix(in oklab, var(--colors-green-500) var(--un-divide-opacity), transparent) /* oklch(72.3% 0.219 149.579) */;}
 .rule-red-500{rule-color:color-mix(in oklab, var(--colors-red-500) var(--un-rule-opacity), transparent) /* oklch(63.7% 0.237 25.331) */;}
 .rule-col-blue-500{column-rule-color:color-mix(in oklab, var(--colors-blue-500) var(--un-column-rule-opacity), transparent) /* oklch(62.3% 0.214 259.815) */;}
 .rule-y-teal-500{column-rule-color:color-mix(in oklab, var(--colors-teal-500) var(--un-column-rule-opacity), transparent) /* oklch(70.4% 0.14 182.503) */;}
@@ -1744,7 +1745,6 @@
 .border-red-200\/10{border-color:color-mix(in oklab, var(--colors-red-200) 10%, transparent) /* oklch(88.5% 0.062 18.334) */;}
 .border-red-300\/20{border-color:color-mix(in oklab, var(--colors-red-300) 20%, transparent) /* oklch(80.8% 0.114 19.571) */;}
 .border-red100{border-color:color-mix(in oklab, var(--colors-red-100) var(--un-border-opacity), transparent) /* oklch(93.6% 0.032 17.717) */;}
-:where(.divide-green-500 > :not(:last-child)){border-color:color-mix(in oklab, var(--colors-green-500) var(--un-divide-opacity), transparent) /* oklch(72.3% 0.219 149.579) */;}
 .border-y-red{border-block-color:color-mix(in oklab, var(--colors-red-DEFAULT) var(--un-border-block-opacity), transparent) /* oklch(70.4% 0.191 22.216) */;}
 .border-s-green-500{border-inline-start-color:color-mix(in oklab, var(--colors-green-500) var(--un-border-inline-start-opacity), transparent) /* oklch(72.3% 0.219 149.579) */;}
 .border-s-red-100{border-inline-start-color:color-mix(in oklab, var(--colors-red-100) var(--un-border-inline-start-opacity), transparent) /* oklch(93.6% 0.032 17.717) */;}

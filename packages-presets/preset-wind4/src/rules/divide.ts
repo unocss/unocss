@@ -15,6 +15,7 @@ export const divides: Rule<Theme>[] = [
           [ctx.symbols.variants]: [
             notLastChildSelectorVariant(match[0]),
           ],
+          [ctx.symbols.sort]: 'divide-color',
           ...result[0] as CSSObject,
         }
         yield result[1]
@@ -23,6 +24,7 @@ export const divides: Rule<Theme>[] = [
             [ctx.symbols.variants]: [
               notLastChildSelectorVariant(match[0]),
             ],
+            [ctx.symbols.sort]: 'divide-color',
             ...result[2] as CSSObject,
           }
         }
@@ -75,6 +77,7 @@ export const divides: Rule<Theme>[] = [
         [symbols.variants]: [
           notLastChildSelectorVariant(match),
         ],
+        [symbols.sort]: 'divide-style',
         'border-style': style,
       }
     },

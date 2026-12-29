@@ -164,8 +164,13 @@ const groups: [name: string, candidates: string[], dark?: 'media'][] = [
       'divide-y-2',
       'divide-y-reverse',
       'divide-x-reverse',
+      'divide-dashed',
       'divide-solid',
       'divide-red-500',
+      'divide-red-500/50',
+      'border-2',
+      'border-solid',
+      'border-red-500',
     ],
   ],
 ]
