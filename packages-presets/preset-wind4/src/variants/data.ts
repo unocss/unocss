@@ -53,6 +53,18 @@ export const variantDataAttribute: VariantObject<Theme> = {
   multiPass: true,
 }
 
+/** the negated form sorts by the `not` variant's position, like Tailwind's compound `not-data-*` */
+export const variantNotDataAttribute: VariantObject<Theme> = {
+  name: 'not-data',
+  matchHint: { prefix: 'not-data-' },
+  match(matcher, ctx) {
+    if (!matcher.startsWith('not-data-'))
+      return
+    return variantDataAttribute.match(matcher, ctx)
+  },
+  multiPass: true,
+}
+
 function taggedData(tagName: string): Variant<Theme> {
   return {
     name: `${tagName}-data`,

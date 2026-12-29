@@ -64,3 +64,15 @@ export const variantSupports: VariantObject<Theme> = {
   },
   multiPass: true,
 }
+
+/** the negated form sorts by the `not` variant's position, like Tailwind's compound `not-supports-*` */
+export const variantNotSupports: VariantObject<Theme> = {
+  name: 'not-supports',
+  matchHint: { prefix: 'not-supports-' },
+  match(matcher, ctx) {
+    if (!matcher.startsWith('not-supports-'))
+      return
+    return variantSupports.match(matcher, ctx)
+  },
+  multiPass: true,
+}

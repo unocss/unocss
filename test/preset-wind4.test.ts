@@ -1573,6 +1573,9 @@ describe('preset-wind4', () => {
 
     expect(prettified).toMatchInlineSnapshot(`
       "/* layer: default */
+      .not-data-\\[state\\=collapsed\\]\\:flex:not([data-state="collapsed"]) {
+        display: flex;
+      }
       .group-not-data-\\[state\\=collapsed\\]\\/sidebar\\:flex {
         &:is(:where(.group\\/sidebar):not([data-state="collapsed"]) *) {
           display: flex;
@@ -1612,9 +1615,6 @@ describe('preset-wind4', () => {
         &:has(*:not([data-state="open"])) {
           border-width: 3px;
         }
-      }
-      .not-data-\\[state\\=collapsed\\]\\:flex:not([data-state="collapsed"]) {
-        display: flex;
       }
       "
     `)
@@ -1737,13 +1737,13 @@ describe('preset-wind4', () => {
 
     expect(css).toMatchInlineSnapshot(`
       "/* layer: default */
+      .not-data-\\[spacing\\=0\\]\\:flex:not([data-spacing="0"]){display:flex;}
       .group-data-\\[spacing\\=0\\]\\:flex{
       &:is(:where(.group)[data-spacing="0"] *){display:flex;}
       }
       .aria-\\[level\\=2\\]\\:flex[aria-level="2"],
       .data-\\[spacing\\=0\\]\\:flex[data-spacing="0"],
-      .data-\\[state\\=open\\]\\:flex[data-state=open],
-      .not-data-\\[spacing\\=0\\]\\:flex:not([data-spacing="0"]){display:flex;}"
+      .data-\\[state\\=open\\]\\:flex[data-state=open]{display:flex;}"
     `)
   })
 

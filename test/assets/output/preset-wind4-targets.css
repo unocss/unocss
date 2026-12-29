@@ -1791,6 +1791,7 @@
 .drop-shadow-color-red-300{--un-drop-shadow-color:color-mix(in oklab, var(--colors-red-300) var(--un-drop-shadow-opacity), transparent) /* oklch(80.8% 0.114 19.571) */;}
 .drop-shadow-red-300{--un-drop-shadow-color:color-mix(in oklab, var(--colors-red-300) var(--un-drop-shadow-opacity), transparent) /* oklch(80.8% 0.114 19.571) */;}
 .drop-shadow-red-300\/30{--un-drop-shadow-color:color-mix(in oklab, color-mix(in oklab, var(--colors-red-300) 30%, transparent) var(--un-drop-shadow-opacity), transparent) /* oklch(80.8% 0.114 19.571) */;}
+.not-data-\[invalid\~\=grammar\]\:underline-green-600:not([data-invalid~=grammar]){text-decoration-color:color-mix(in oklab, var(--colors-green-600) var(--un-line-opacity), transparent) /* oklch(62.7% 0.194 149.214) */;}
 .peer:checked~.peer-checked\:bg-blue-500{background-color:color-mix(in oklab, var(--colors-blue-500) var(--un-bg-opacity), transparent) /* oklch(62.3% 0.214 259.815) */;}
 .previous\/label:checked+.previous-checked\/label\:bg-red-500{background-color:color-mix(in oklab, var(--colors-red-500) var(--un-bg-opacity), transparent) /* oklch(63.7% 0.237 25.331) */;}
 .first-letter\:bg-green-400::first-letter{background-color:color-mix(in oklab, var(--colors-green-400) var(--un-bg-opacity), transparent) /* oklch(79.2% 0.209 151.711) */;}
@@ -1817,7 +1818,6 @@
 .data-\[foo\=x\]\:text-green-600[data-foo=x]{color:color-mix(in oklab, var(--colors-green-600) var(--un-text-opacity), transparent) /* oklch(62.7% 0.194 149.214) */;}
 .data-\[foo\=x\]\:data-\[bar\=y\]\:text-green-600[data-foo=x][data-bar=y]{color:color-mix(in oklab, var(--colors-green-600) var(--un-text-opacity), transparent) /* oklch(62.7% 0.194 149.214) */;}
 .data-\[invalid\~\=grammar\]\:underline-green-600[data-invalid~=grammar]{text-decoration-color:color-mix(in oklab, var(--colors-green-600) var(--un-line-opacity), transparent) /* oklch(62.7% 0.194 149.214) */;}
-.not-data-\[invalid\~\=grammar\]\:underline-green-600:not([data-invalid~=grammar]){text-decoration-color:color-mix(in oklab, var(--colors-green-600) var(--un-line-opacity), transparent) /* oklch(62.7% 0.194 149.214) */;}
 .nth-\[2\]\:text-yellow:nth-child(2){color:color-mix(in oklab, var(--colors-yellow-DEFAULT) var(--un-text-opacity), transparent) /* oklch(85.2% 0.199 91.936) */;}
 .dark .dark\:not-odd\:text-red:not(:nth-child(odd)){color:color-mix(in oklab, var(--colors-red-DEFAULT) var(--un-text-opacity), transparent) /* oklch(70.4% 0.191 22.216) */;}
 .all-\[svg\]\:fill-red svg{fill:color-mix(in oklab, var(--colors-red-DEFAULT) var(--un-fill-opacity), transparent) /* oklch(70.4% 0.191 22.216) */;}
@@ -1837,6 +1837,11 @@
 .not-hover\:p-3:not(:hover){padding:calc(var(--spacing) * 3);}
 .not-hover\:p-4px:not(:hover){padding:4px;}
 .where-hover\:p-2:where(:hover){padding:calc(var(--spacing) * 2);}
+.not-data-\[invalid\~\=grammar\]\:underline-green-600:not([data-invalid~=grammar]){text-decoration-color:color-mix(in srgb, var(--colors-green-600) var(--un-line-opacity), transparent) /* oklch(62.7% 0.194 149.214) */;-webkit-text-decoration-color:color-mix(in srgb, var(--colors-green-600) var(--un-line-opacity), transparent) /* oklch(62.7% 0.194 149.214) */;}
+.not-data-\[state\=collapsed\]\:flex:not([data-state=collapsed]){display:flex;}
+@media not (prefers-color-scheme: dark){
+.not-dark\:text-xl{font-size:var(--text-xl-fontSize);line-height:var(--un-leading, var(--text-xl-lineHeight));}
+}
 .group:not([data-potato]) .group-not-\[\[data-potato\]\]\:m-1{margin:calc(var(--spacing) * 1);}
 .as-parent .group\/label .group-\[\.as-parent_\&\]\/label\:font-18{--un-font-weight:18;font-weight:18;}
 .as-parent .group .group-\[\.as-parent_\&\]\:font-13{--un-font-weight:13;font-weight:13;}
@@ -1990,9 +1995,7 @@
 :is(.\*\:data-\[inline\]\:hover\:p-2 > *)[data-inline]:hover{padding:calc(var(--spacing) * 2);}
 :is(.\*\*\:data-\[inline\]\:hover\:p-2 *)[data-inline]:hover{padding:calc(var(--spacing) * 2);}
 :is(.\*\*\:hover\:data-\[inline\]\:p-2 *):hover[data-inline]{padding:calc(var(--spacing) * 2);}
-.data-\[invalid\~\=grammar\]\:underline-green-600[data-invalid~=grammar],
-.not-data-\[invalid\~\=grammar\]\:underline-green-600:not([data-invalid~=grammar]){text-decoration-color:color-mix(in srgb, var(--colors-green-600) var(--un-line-opacity), transparent) /* oklch(62.7% 0.194 149.214) */;-webkit-text-decoration-color:color-mix(in srgb, var(--colors-green-600) var(--un-line-opacity), transparent) /* oklch(62.7% 0.194 149.214) */;}
-.not-data-\[state\=collapsed\]\:flex:not([data-state=collapsed]){display:flex;}
+.data-\[invalid\~\=grammar\]\:underline-green-600[data-invalid~=grammar]{text-decoration-color:color-mix(in srgb, var(--colors-green-600) var(--un-line-opacity), transparent) /* oklch(62.7% 0.194 149.214) */;-webkit-text-decoration-color:color-mix(in srgb, var(--colors-green-600) var(--un-line-opacity), transparent) /* oklch(62.7% 0.194 149.214) */;}
 .nth-\[2\]\:text-yellow:nth-child(2){color:color-mix(in srgb, var(--colors-yellow-DEFAULT) var(--un-text-opacity), transparent) /* oklch(85.2% 0.199 91.936) */;}
 @supports (display: grid){
 .supports-\[\(display\:_grid\)\]\:block,
@@ -2109,9 +2112,6 @@
 @media (prefers-color-scheme: dark){@media (prefers-contrast: more){
 .\@dark\:contrast-more\:p-10{padding:calc(var(--spacing) * 10);}
 }}
-@media not (prefers-color-scheme: dark){
-.not-dark\:text-xl{font-size:var(--text-xl-fontSize);line-height:var(--un-leading, var(--text-xl-lineHeight));}
-}
 @starting-style{
 .starting\:opacity-0{opacity:0%;}
 .starting\:popover-open\:opacity-0:popover-open{opacity:0%;}

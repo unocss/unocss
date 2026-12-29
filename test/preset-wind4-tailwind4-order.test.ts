@@ -153,6 +153,21 @@ export const orderContracts: [family: string, candidates: string[], options?: Ge
     { mergeSelectors: false },
   ],
   [
+    'compound not variants sort at the not root',
+    [
+      'not-aria-checked:flex',
+      'not-data-[state=collapsed]:flex',
+      'not-supports-[display:grid]:flex',
+      'not-dark:text-xl',
+      'group-has-placeholder-shown:text-4xl',
+      'peer-not-placeholder-shown:text-2xl',
+      'dark:text-xl',
+      'aria-hidden:hidden',
+      'data-[inline]:inline',
+    ],
+    { mergeSelectors: false },
+  ],
+  [
     'inset before its longhands',
     [
       'left-0',

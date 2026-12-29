@@ -32,6 +32,10 @@ export var variantLanguageDirections /* const */
 export var variantMotions /* const */
 export var variantNegative /* const */
 export var variantNoscript /* const */
+export var variantNotAria /* const */
+export var variantNotDark /* const */
+export var variantNotDataAttribute /* const */
+export var variantNotSupports /* const */
 export var variantOrientations /* const */
 export var variantPartClasses /* const */
 export var variantPointers /* const */

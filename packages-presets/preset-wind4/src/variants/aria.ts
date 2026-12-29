@@ -34,6 +34,18 @@ export const variantAria: VariantObject<Theme> = {
   autocomplete: 'aria-$aria',
 }
 
+/** the negated form sorts by the `not` variant's position, like Tailwind's compound `not-aria-*` */
+export const variantNotAria: VariantObject<Theme> = {
+  name: 'not-aria',
+  matchHint: { prefix: 'not-aria-' },
+  match(matcher, ctx) {
+    if (!matcher.startsWith('not-aria-'))
+      return
+    return variantAria.match(matcher, ctx)
+  },
+  multiPass: true,
+}
+
 function taggedAria(tagName: string): Variant<Theme> {
   return {
     name: `${tagName}-aria`,
