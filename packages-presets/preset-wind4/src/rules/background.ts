@@ -39,7 +39,7 @@ function resolveModifier(modifier?: string) {
 }
 
 function bgGradientColorResolver() {
-  return function* ([, position, body]: string[], { theme }: RuleContext<Theme>) {
+  return function* ([, position, body]: string[], { theme, symbols }: RuleContext<Theme>) {
     const css: CSSObject = {}
     const data = parseColor(body, theme)
 
@@ -77,12 +77,14 @@ function bgGradientColorResolver() {
         case 'from':
           yield {
             ...css,
+            [symbols.sort]: `--un-gradient-${position}`,
             '--un-gradient-stops': 'var(--un-gradient-via-stops, var(--un-gradient-position), var(--un-gradient-from) var(--un-gradient-from-position), var(--un-gradient-to) var(--un-gradient-to-position))',
           }
           break
         case 'via':
           yield {
             ...css,
+            [symbols.sort]: `--un-gradient-${position}`,
             '--un-gradient-via-stops': `var(--un-gradient-position), var(--un-gradient-from) var(--un-gradient-from-position), var(--un-gradient-via) var(--un-gradient-via-position), var(--un-gradient-to) var(--un-gradient-to-position)`,
             '--un-gradient-stops': `var(--un-gradient-via-stops)`,
           }
@@ -90,6 +92,7 @@ function bgGradientColorResolver() {
         case 'to':
           yield {
             ...css,
+            [symbols.sort]: `--un-gradient-${position}`,
             '--un-gradient-stops': 'var(--un-gradient-via-stops, var(--un-gradient-position), var(--un-gradient-from) var(--un-gradient-from-position), var(--un-gradient-to) var(--un-gradient-to-position))',
           }
           break

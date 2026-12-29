@@ -91,5 +91,6 @@ export var regexScopePlaceholder /* const */
 export var splitWithVariantGroupRE /* const */
 export var symbols /* const */
 export var validateFilterRE /* const */
+export var VARIANT_SORT_SCALE /* const */
 export var VirtualKey /* const */
 // #endregion

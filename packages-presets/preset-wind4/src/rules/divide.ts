@@ -15,6 +15,7 @@ export const divides: Rule<Theme>[] = [
           [ctx.symbols.variants]: [
             notLastChildSelectorVariant(match[0]),
           ],
+          [ctx.symbols.sort]: 'divide-color',
           ...result[0] as CSSObject,
         }
         yield result[1]
@@ -23,6 +24,7 @@ export const divides: Rule<Theme>[] = [
             [ctx.symbols.variants]: [
               notLastChildSelectorVariant(match[0]),
             ],
+            [ctx.symbols.sort]: 'divide-color',
             ...result[2] as CSSObject,
           }
         }
@@ -75,6 +77,7 @@ export const divides: Rule<Theme>[] = [
         [symbols.variants]: [
           notLastChildSelectorVariant(match),
         ],
+        [symbols.sort]: 'divide-style',
         'border-style': style,
       }
     },
@@ -109,6 +112,9 @@ function* handlerDivide([m, d, s]: string[], { symbols, theme }: RuleContext<The
         [symbols.variants]: [
           notLastChildSelectorVariant(m),
         ],
+        [symbols.sort]: d === 'x'
+          ? 'divide-x-width'
+          : 'divide-y-width',
         [`--un-divide-${d}-reverse`]: 0,
         ...Object.fromEntries(results.flat()),
       }

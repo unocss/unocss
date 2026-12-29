@@ -10,8 +10,9 @@ export const variantSupports: VariantObject<Theme> = {
   matchHint: { startChars: 'sn', includes: 'supports-' },
   match(matcher, ctx) {
     const negated = matcher.startsWith('not-supports-')
+    const prefix = negated ? 'not-supports-' : 'supports-'
     const variant = variantGetParameter(
-      negated ? 'not-supports-' : 'supports-',
+      prefix,
       matcher,
       ctx.generator.config.separators,
     )
@@ -45,6 +46,12 @@ export const variantSupports: VariantObject<Theme> = {
 
         return {
           matcher: rest,
+          variantValue: {
+            kind: matcher.startsWith(`${prefix}[`)
+              ? 'arbitrary'
+              : 'named',
+            value: match,
+          },
           handle: (input, next) => next({
             ...input,
             parent: `${input.parent
@@ -54,6 +61,18 @@ export const variantSupports: VariantObject<Theme> = {
         }
       }
     }
+  },
+  multiPass: true,
+}
+
+/** the negated form sorts by the `not` variant's position, like Tailwind's compound `not-supports-*` */
+export const variantNotSupports: VariantObject<Theme> = {
+  name: 'not-supports',
+  matchHint: { prefix: 'not-supports-' },
+  match(matcher, ctx) {
+    if (!matcher.startsWith('not-supports-'))
+      return
+    return variantSupports.match(matcher, ctx)
   },
   multiPass: true,
 }

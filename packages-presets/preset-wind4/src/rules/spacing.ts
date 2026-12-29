@@ -78,6 +78,9 @@ export const spaces: Rule<Theme>[] = [
         [symbols.variants]: [
           notLastChildSelectorVariant(m),
         ],
+        [symbols.sort]: d === 'x'
+          ? 'row-gap'
+          : 'column-gap',
         [`--un-space-${d}-reverse`]: '1',
       }
       yield defineProperty(`--un-space-${d}-reverse`, { initialValue: 0 })
@@ -137,6 +140,9 @@ function* handlerSpace([m, d, s]: string[], { theme, symbols }: RuleContext<Them
         [symbols.variants]: [
           notLastChildSelectorVariant(m),
         ],
+        [symbols.sort]: d === 'x'
+          ? 'row-gap'
+          : 'column-gap',
         [`--un-space-${d}-reverse`]: '0',
         ...Object.fromEntries(results),
       }

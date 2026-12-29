@@ -167,9 +167,9 @@ describe('preset-mini', () => {
       .min-h-svh{min-height:100svh;}
       .data-\\[foo\\=x\\]\\:data-\\[bar\\=y\\]\\:text-green-600[data-bar=y][data-foo=x],
       .data-\\[foo\\=x\\]\\:text-green-600[data-foo=x]{--un-text-opacity:1;color:rgb(22 163 74 / var(--un-text-opacity));}
-      .hover\\:placeholder-op90:hover::placeholder{opacity:0.9;}
       .placeholder-op90::placeholder{opacity:0.9;}
       .placeholder-opacity-10::placeholder{opacity:0.1;}
+      .hover\\:placeholder-op90:hover::placeholder{opacity:0.9;}
       @supports (container-type:inline-size) and ( not (display:grid)){
       .supports-\\[\\(container-type\\:inline-size\\)and\\(not\\(display\\:grid\\)\\)\\]\\:block{display:block;}
       }
@@ -667,17 +667,6 @@ describe('preset-mini', () => {
 
     expect(prettified).toMatchInlineSnapshot(`
       "/* layer: default */
-      .group[data-state="collapsed"]
-        .group\\/x-y[data-variant="inset"][data-label="open"]
-        .group-data-\\[state\\=collapsed\\]\\:group-data-\\[variant\\=inset\\]\\/x-y\\:group-data-\\[label\\=open\\]\\/x-y\\:ml-2,
-      .group[data-state="collapsed"][data-variant="inset"]
-        .group\\/x-y[data-label="open"]
-        .group-data-\\[state\\=collapsed\\]\\:group-data-\\[variant\\=inset\\]\\:group-data-\\[label\\=open\\]\\/x-y\\:ml-2,
-      .group[data-state="collapsed"][data-variant="inset"][data-label="open"]
-        .group-data-\\[state\\=collapsed\\]\\:group-data-\\[variant\\=inset\\]\\:group-data-\\[label\\=open\\]\\:ml-2,
-      .group[data-variant="inset"]
-        .group\\/x-y[data-state="collapsed"][data-label="open"]
-        .group-data-\\[state\\=collapsed\\]\\/x-y\\:group-data-\\[variant\\=inset\\]\\:group-data-\\[label\\=open\\]\\/x-y\\:ml-2,
       .group\\/x-y[data-state="collapsed"]
         .group[data-variant="inset"][data-label="open"]
         .group-data-\\[state\\=collapsed\\]\\/x-y\\:group-data-\\[variant\\=inset\\]\\:group-data-\\[label\\=open\\]\\:ml-2,
@@ -688,7 +677,18 @@ describe('preset-mini', () => {
         .group-data-\\[state\\=collapsed\\]\\/x-y\\:group-data-\\[variant\\=inset\\]\\/x-y\\:group-data-\\[label\\=open\\]\\/x-y\\:ml-2,
       .group\\/x-y[data-variant="inset"]
         .group[data-state="collapsed"][data-label="open"]
-        .group-data-\\[state\\=collapsed\\]\\:group-data-\\[variant\\=inset\\]\\/x-y\\:group-data-\\[label\\=open\\]\\:ml-2 {
+        .group-data-\\[state\\=collapsed\\]\\:group-data-\\[variant\\=inset\\]\\/x-y\\:group-data-\\[label\\=open\\]\\:ml-2,
+      .group[data-state="collapsed"]
+        .group\\/x-y[data-variant="inset"][data-label="open"]
+        .group-data-\\[state\\=collapsed\\]\\:group-data-\\[variant\\=inset\\]\\/x-y\\:group-data-\\[label\\=open\\]\\/x-y\\:ml-2,
+      .group[data-state="collapsed"][data-variant="inset"]
+        .group\\/x-y[data-label="open"]
+        .group-data-\\[state\\=collapsed\\]\\:group-data-\\[variant\\=inset\\]\\:group-data-\\[label\\=open\\]\\/x-y\\:ml-2,
+      .group[data-state="collapsed"][data-variant="inset"][data-label="open"]
+        .group-data-\\[state\\=collapsed\\]\\:group-data-\\[variant\\=inset\\]\\:group-data-\\[label\\=open\\]\\:ml-2,
+      .group[data-variant="inset"]
+        .group\\/x-y[data-state="collapsed"][data-label="open"]
+        .group-data-\\[state\\=collapsed\\]\\/x-y\\:group-data-\\[variant\\=inset\\]\\:group-data-\\[label\\=open\\]\\/x-y\\:ml-2 {
         margin-left: 0.5rem;
       }
       "
@@ -759,7 +759,6 @@ describe('preset-mini', () => {
       .group[aria-label="open"][data-variant="inset"] .group-aria-\\[label\\=open\\]\\:group-data-\\[variant\\=inset\\]\\:ml-2,
       .group[data-variant="inset"] .has-aria-\\[label\\=open\\]\\:group-data-\\[variant\\=inset\\]\\:ml-2:has([aria-label="open"]),
       .has-aria-\\[label\\=open\\]\\:has-data-\\[variant\\=inset\\]\\:ml-2:has([data-variant="inset"]):has([aria-label="open"]),
-      .parent[aria-label="open"][data-variant="inset"] > .parent-aria-\\[label\\=open\\]\\:parent-data-\\[variant\\=inset\\]\\:ml-2,
       .parent[aria-label="open"]
         > .group[data-variant="inset"]
         .parent-aria-\\[label\\=open\\]\\:group-data-\\[variant\\=inset\\]\\:ml-2,
@@ -771,6 +770,7 @@ describe('preset-mini', () => {
       .parent[aria-label="open"]
         > .previous[data-variant="inset"]
         + .parent-aria-\\[label\\=open\\]\\:previous-data-\\[variant\\=inset\\]\\:ml-2,
+      .parent[aria-label="open"][data-variant="inset"] > .parent-aria-\\[label\\=open\\]\\:parent-data-\\[variant\\=inset\\]\\:ml-2,
       .parent[data-variant="inset"]
         > .has-aria-\\[label\\=open\\]\\:parent-data-\\[variant\\=inset\\]\\:ml-2:has([aria-label="open"]),
       .peer[aria-label="open"][data-variant="inset"] ~ .peer-aria-\\[label\\=open\\]\\:peer-data-\\[variant\\=inset\\]\\:ml-2,
@@ -783,8 +783,6 @@ describe('preset-mini', () => {
         ~ .previous[data-variant="inset"]
         + .peer-aria-\\[label\\=open\\]\\:previous-data-\\[variant\\=inset\\]\\:ml-2,
       .peer[data-variant="inset"] ~ .has-aria-\\[label\\=open\\]\\:peer-data-\\[variant\\=inset\\]\\:ml-2:has([aria-label="open"]),
-      .previous[aria-label="open"][data-variant="inset"]
-        + .previous-aria-\\[label\\=open\\]\\:previous-data-\\[variant\\=inset\\]\\:ml-2,
       .previous[aria-label="open"]
         + .group[data-variant="inset"]
         .previous-aria-\\[label\\=open\\]\\:group-data-\\[variant\\=inset\\]\\:ml-2,
@@ -796,6 +794,8 @@ describe('preset-mini', () => {
         ~ .previous-aria-\\[label\\=open\\]\\:peer-data-\\[variant\\=inset\\]\\:ml-2,
       .previous[aria-label="open"]
         + .previous-aria-\\[label\\=open\\]\\:has-data-\\[variant\\=inset\\]\\:ml-2:has([data-variant="inset"]),
+      .previous[aria-label="open"][data-variant="inset"]
+        + .previous-aria-\\[label\\=open\\]\\:previous-data-\\[variant\\=inset\\]\\:ml-2,
       .previous[data-variant="inset"]
         + .has-aria-\\[label\\=open\\]\\:previous-data-\\[variant\\=inset\\]\\:ml-2:has([aria-label="open"]) {
         margin-left: 0.5rem;

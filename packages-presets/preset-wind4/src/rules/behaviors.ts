@@ -52,7 +52,7 @@ export const outline: Rule<Theme>[] = [
   [
     'outline-hidden',
     [
-      { 'outline-style': 'none' },
+      { 'outline-style': 'none', [symbols.sort]: 'outline' },
       {
         [symbols.parent]: `@media (forced-colors: active)`,
         'outline': `2px solid transparent`,

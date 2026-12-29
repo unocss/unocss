@@ -182,6 +182,11 @@ describe('transformApply with presetWind4', async () => {
         inherits: false;
         initial-value: 100%;
       }
+      @property --un-bg-opacity {
+        syntax: "<percentage>";
+        inherits: false;
+        initial-value: 100%;
+      }
       @supports (color: color-mix(in lab, red, red)) {
         .greeting {
           color: color-mix(
@@ -195,11 +200,6 @@ describe('transformApply with presetWind4', async () => {
             transparent
           );
         }
-      }
-      @property --un-bg-opacity {
-        syntax: "<percentage>";
-        inherits: false;
-        initial-value: 100%;
       }"
     `)
   })

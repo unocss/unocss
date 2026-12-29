@@ -18,20 +18,20 @@ describe('sort rules', async () => {
     expect(await sort('pt-2 p-4 foo'))
       .toMatchInlineSnapshot('"foo p-4 pt-2"')
     expect(await sort('hover:focus:p1 hover:mt1 hover:m2 pt-2 p-4'))
-      .toMatchInlineSnapshot('"p-4 pt-2 hover:m2 hover:mt1 hover:focus:p1"')
+      .toMatchInlineSnapshot(`"p-4 pt-2 hover:m2 hover:mt1 hover:focus:p1"`)
     expect(await sort('hover:opacity-75 opacity-50 hover:scale-150 scale-125'))
-      .toMatchInlineSnapshot('"scale-125 opacity-50 hover:scale-150 hover:opacity-75"')
+      .toMatchInlineSnapshot(`"scale-125 opacity-50 hover:scale-150 hover:opacity-75"`)
     expect(await sort('lg:grid-cols-4 grid sm:grid-cols-3 grid-cols-2'))
-      .toMatchInlineSnapshot('"grid grid-cols-2 lg:grid-cols-4 sm:grid-cols-3"')
+      .toMatchInlineSnapshot(`"grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4"`)
     expect(await sort('items-center py1 bg-gray:20 pl3 pr2 rounded-full text-xs op50 hover:op100'))
-      .toMatchInlineSnapshot('"items-center rounded-full bg-gray:20 py1 pl3 pr2 text-xs op50 hover:op100"')
+      .toMatchInlineSnapshot(`"items-center rounded-full bg-gray:20 py1 pl3 pr2 text-xs op50 hover:op100"`)
   })
 
   it('variant group', async () => {
     expect(await sort('hover:pt-2 hover:p-4 foo'))
       .toMatchInlineSnapshot('"foo hover:p-4 hover:pt-2"')
     expect(await sort('hover:(pt-2 p-4) hover:text-red hover:focus:(m1 mx2) foo'))
-      .toMatchInlineSnapshot('"foo hover:(p-4 pt-2 text-red) hover:focus:(m1 mx2)"')
+      .toMatchInlineSnapshot('"foo hover:focus:(m1 mx2) hover:(p-4 pt-2 text-red)"')
   })
 
   it.each([
@@ -74,9 +74,9 @@ describe('sort rules with presetWind4', async () => {
 
   it.each([
     ['bg-(--primary)', 'bg-(--primary)'],
-    ['bg-(--primary) p-4', 'p-4 bg-(--primary)'],
+    ['p-4 bg-(--primary)', 'bg-(--primary) p-4'],
     ['bg-(red-500) bg-(--primary)', 'bg-(--primary) bg-(red-500)'],
-    ['hover:(bg-(--primary) p-4) m-2', 'm-2 hover:(p-4 bg-(--primary))'],
+    ['hover:(p-4 bg-(--primary)) m-2', 'm-2 hover:(bg-(--primary) p-4)'],
   ])('keeps css variable shorthand in %s', async (input, sorted) => {
     const output = await sortRules(input, uno)
     expect(output).toBe(sorted)

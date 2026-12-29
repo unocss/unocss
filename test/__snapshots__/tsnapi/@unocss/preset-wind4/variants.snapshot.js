@@ -6,8 +6,8 @@ export function variantBreakpoints() {}
 export function variantColorsMediaOrClass(_) {}
 export function variantImportant() {}
 export function variantMinBreakpoints() {}
-export function variantPseudoClassesAndElements() {}
-export function variantPseudoClassFunctions() {}
+export function variantPseudoClassesAndElements(_) {}
+export function variantPseudoClassFunctions(_) {}
 export function variants(_) {}
 export function variantTaggedPseudoClasses(_) {}
 // #endregion
@@ -32,6 +32,10 @@ export var variantLanguageDirections /* const */
 export var variantMotions /* const */
 export var variantNegative /* const */
 export var variantNoscript /* const */
+export var variantNotAria /* const */
+export var variantNotDark /* const */
+export var variantNotDataAttribute /* const */
+export var variantNotSupports /* const */
 export var variantOrientations /* const */
 export var variantPartClasses /* const */
 export var variantPointers /* const */

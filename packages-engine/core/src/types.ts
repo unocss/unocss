@@ -136,7 +136,7 @@ export interface ControlSymbolsValue {
   [SymbolParent]: string
   [SymbolSelector]: (selector: string) => string
   [SymbolLayer]: string
-  [SymbolSort]: number
+  [SymbolSort]: number | string
   [SymbolBody]: string
 }
 
@@ -214,8 +214,12 @@ export interface RuleMeta {
 
   /**
    * Fine tune sort
+   *
+   * A number only orders between the utilities of the same rule, as the last tiebreak after the
+   * token and the rule index. A property name anchors the utility to that property in
+   * `propertyOrder`, which places it anywhere in the layer.
    */
-  sort?: number
+  sort?: number | string
 
   /**
    * Templates to provide autocomplete suggestions
@@ -326,7 +330,8 @@ export interface VariantHandlerContext {
    */
   layer?: string
   /**
-   * Order in which the variant is sorted within single rule.
+   * Position the variant gives the utilities it applies to. It is kept apart from the rule's own
+   * `RuleMeta.sort`.
    */
   sort?: number
   /**
@@ -368,13 +373,25 @@ export interface VariantHandler {
    */
   parent?: string | [string, number] | undefined
   /**
-   * Order in which the variant is sorted within single rule.
+   * Position the variant gives the utilities it applies to. It is kept apart from the rule's own
+   * `RuleMeta.sort`.
    */
   sort?: number
+  /**
+   * The matched value of a functional variant (`aria-busy` → `busy`, `supports-[display:grid]` →
+   * `display:grid`). Values of one variant sort the way Tailwind sorts its parsed variants:
+   * named values before arbitrary ones, then by value text.
+   */
+  variantValue?: VariantValue
   /**
    * Override layer to the output css.
    */
   layer?: string | undefined
+}
+
+export interface VariantValue {
+  kind: 'named' | 'arbitrary'
+  value: string
 }
 
 export type VariantFunction<Theme extends object = object> = (matcher: string, context: Readonly<VariantContext<Theme>>) => Awaitable<string | VariantHandler | VariantHandler[] | undefined>
@@ -559,6 +576,25 @@ export interface ConfigBase<Theme extends object = object> {
    * Custom function to sort layers.
    */
   sortLayers?: (layers: string[]) => string[]
+
+  /**
+   * Order of CSS properties used to sort the generated CSS.
+   *
+   * A utility is placed by the properties it declares, not by where its rule is defined; a property
+   * missing from the list adds no position, and a utility that declares only unlisted properties is
+   * emitted last. Empty by default, so a preset opts in.
+   */
+  propertyOrder?: string[]
+
+  /**
+   * Whether carrying a variant moves a utility in the generated order.
+   *
+   * `true` orders utilities by the position of their variants in `config.variants`, the way
+   * Tailwind's variant mask works: two different variants have a defined order, and a utility with
+   * stacked variants lands after any of its members. Unset by default, so a preset opts in; `false`
+   * keeps the rule order of a preset that turns it on.
+   */
+  variantOrder?: boolean
 
   /**
    * Preprocess the incoming utilities, return falsy value to exclude
@@ -1028,7 +1064,7 @@ export interface UserConfig<Theme extends object = object> extends ConfigBase<Th
 export interface UserConfigDefaults<Theme extends object = object> extends ConfigBase<Theme>, UserOnlyOptions<Theme> { }
 
 export interface ResolvedConfig<Theme extends object = object> extends Omit<
-  RequiredByKey<UserConfig<Theme>, 'mergeSelectors' | 'theme' | 'rules' | 'variants' | 'layers' | 'extractors' | 'blocklist' | 'safelist' | 'preflights' | 'sortLayers' | 'variantApplyOrder'>,
+  RequiredByKey<UserConfig<Theme>, 'mergeSelectors' | 'theme' | 'rules' | 'variants' | 'layers' | 'extractors' | 'blocklist' | 'safelist' | 'preflights' | 'sortLayers' | 'variantApplyOrder' | 'propertyOrder'>,
   'rules' | 'shortcuts' | 'autocomplete' | 'presets'
 > {
   presets: Preset<Theme>[]
@@ -1133,6 +1169,7 @@ export interface UtilObject {
   entries: CSSEntries
   parent: string | undefined
   layer: string | undefined
+  /** Position contributed by the applied variant handlers, not the rule's `RuleMeta.sort`. */
   sort: number | undefined
   noMerge: boolean | undefined
 }

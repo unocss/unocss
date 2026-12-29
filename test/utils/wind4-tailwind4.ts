@@ -6,14 +6,21 @@ import { compile } from 'tailwindcss'
 
 export const tailwindTheme = readFile(new URL(import.meta.resolve('tailwindcss/theme.css')), 'utf8')
 
-export async function generate(candidates: string | string[]) {
+export interface GenerateOptions {
+  mergeSelectors?: boolean
+  presetOptions?: Parameters<typeof presetWind4>[0]
+}
+
+export async function generate(candidates: string | string[], options: GenerateOptions = {}) {
+  const { presetOptions, ...generatorOptions } = options
   const tokens = typeof candidates === 'string'
     ? [candidates]
     : candidates
   const uno = await createGenerator({
     presets: [
-      presetWind4(),
+      presetWind4(presetOptions),
     ],
+    ...generatorOptions,
   })
   const tailwind = await compile(`${await tailwindTheme}\n@tailwind utilities;`)
   return {
