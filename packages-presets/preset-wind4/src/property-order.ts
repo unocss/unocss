@@ -513,12 +513,7 @@ const wind4Additions: Record<string, string[]> = {
   '--un-gradient-to-position': ['--un-from-opacity', '--un-via-opacity', '--un-to-opacity'],
   'background-clip': ['-webkit-background-clip'],
   'object-position': ['image-rendering', '-ms-interpolation-mode'],
-  'mask-image': [
-    '--un-url',
-    '--un-mask-linear-stops',
-    '--un-mask-radial-stops',
-    '--un-mask-conic-stops',
-  ],
+  'mask-image': ['--un-url'],
   'fill': ['--un-fill-opacity'],
   'stroke-width': [
     'stroke-dasharray',

@@ -94,6 +94,16 @@ export const orderContracts: [family: string, candidates: string[], options?: Ge
     ],
   ],
   [
+    'mask edges before the linear and conic masks',
+    [
+      'mask-y-to-90%',
+      'mask-x-from-70%',
+      'mask-linear-from-4',
+      'mask-conic-from-55%',
+      'mask-radial-from-75%',
+    ],
+  ],
+  [
     'inset before its longhands',
     [
       'left-0',
