@@ -8,7 +8,8 @@ export const variantAria: VariantObject<Theme> = {
   matchHint: { startChars: 'an', includes: 'aria-' },
   match(matcher, ctx) {
     const negated = matcher.startsWith('not-aria-')
-    const variant = variantGetParameter(`${negated ? 'not-' : ''}aria-`, matcher, ctx.generator.config.separators)
+    const prefix = `${negated ? 'not-' : ''}aria-`
+    const variant = variantGetParameter(prefix, matcher, ctx.generator.config.separators)
     if (variant) {
       const [match, rest] = variant
       const aria = quoteAttributeValue(h.bracket(match, ctx.theme) ?? ctx.theme.aria?.[match] ?? '')
@@ -16,6 +17,12 @@ export const variantAria: VariantObject<Theme> = {
         const selector = `[aria-${aria}]`
         return {
           matcher: rest,
+          variantValue: {
+            kind: matcher.startsWith(`${prefix}[`)
+              ? 'arbitrary'
+              : 'named',
+            value: match,
+          },
           selector: s => `${s}${negated
             ? `:not(${selector})`
             : selector}`,
@@ -33,7 +40,8 @@ function taggedAria(tagName: string): Variant<Theme> {
     matchHint: { prefix: `${tagName}-`, includes: 'aria-' },
     match(matcher, ctx) {
       const negated = matcher.startsWith(`${tagName}-not-aria-`)
-      const variant = variantGetParameter(`${tagName}-${negated ? 'not-' : ''}aria-`, matcher, ctx.generator.config.separators)
+      const prefix = `${tagName}-${negated ? 'not-' : ''}aria-`
+      const variant = variantGetParameter(prefix, matcher, ctx.generator.config.separators)
       if (variant) {
         const [match, rest, label] = variant
         const ariaAttribute = quoteAttributeValue(h.bracket(match, ctx.theme) ?? ctx.theme.aria?.[match] ?? '')
@@ -56,6 +64,12 @@ function taggedAria(tagName: string): Variant<Theme> {
 
           return {
             matcher: rest,
+            variantValue: {
+              kind: matcher.startsWith(`${prefix}[`)
+                ? 'arbitrary'
+                : 'named',
+              value: match,
+            },
             handle: (input, next) => next({
               ...input,
               parent: `${input.parent

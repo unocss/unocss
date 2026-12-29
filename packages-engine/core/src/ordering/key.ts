@@ -16,7 +16,8 @@ export const VARIANT_SORT_SCALE = 1000
 /**
  * The order key of one utility: its property positions, its declaration count, the token as
  * written, and the positions of the variants that moved it, newest first — a pseudo class folds its
- * place in the pseudo table into that position.
+ * place in the pseudo table into that position, and a functional variant carries its matched value
+ * as a key beside it so two values of one variant order like Tailwind's parsed variants.
  *
  * A list that holds one entry is stored as that entry — 90% of the utilities declare one listed
  * property and 87% carry one variant — so the common case allocates no array at all.
@@ -25,11 +26,19 @@ export type SortKey = [
   order: number | number[],
   count: number,
   raw: string,
-  variants: number | number[],
+  variants: VariantPosition | VariantPosition[],
 ]
 
+/** a variant position with the value key of a functional variant, compared within its base position */
+export interface VariantValuePosition {
+  base: number
+  value: string
+}
+
+export type VariantPosition = number | VariantValuePosition
+
 const EMPTY_ORDER: number[] = []
-const EMPTY_VARIANTS: number[] = []
+const EMPTY_VARIANTS: VariantPosition[] = []
 
 export function createPropertyIndex(properties: string[]) {
   const index = new Map<string, number>()
@@ -38,12 +47,35 @@ export function createPropertyIndex(properties: string[]) {
   return index
 }
 
+/** the two positions compare by their base position first, then by the value key */
+export function compareVariantPosition(a: VariantPosition, b: VariantPosition) {
+  const ab = typeof a === 'number'
+    ? a
+    : a.base
+  const bb = typeof b === 'number'
+    ? b
+    : b.base
+  if (ab !== bb)
+    return ab - bb
+  const av = typeof a === 'number'
+    ? ''
+    : a.value
+  const bv = typeof b === 'number'
+    ? ''
+    : b.value
+  return av < bv
+    ? -1
+    : av > bv
+      ? 1
+      : 0
+}
+
 /** the comparison mirrors a bitmask: newest first, duplicates collapsed */
-export function normalizePositions(positions: number[]) {
-  positions.sort((a, b) => b - a)
+export function normalizePositions(positions: VariantPosition[]) {
+  positions.sort((a, b) => compareVariantPosition(b, a))
   let write = 1
   for (let read = 1; read < positions.length; read++) {
-    if (positions[read] !== positions[write - 1])
+    if (compareVariantPosition(positions[read], positions[write - 1]) !== 0)
       positions[write++] = positions[read]
   }
   if (write < positions.length)
@@ -52,7 +84,7 @@ export function normalizePositions(positions: number[]) {
 }
 
 /** the comparison mirrors a bitmask: duplicates collapse and the newest position comes first */
-function variantKey(variants: number[] | undefined): number | number[] {
+function variantKey(variants: VariantPosition[] | undefined): VariantPosition | VariantPosition[] {
   if (!variants?.length)
     return EMPTY_VARIANTS
   if (variants.length === 1)
@@ -78,19 +110,19 @@ function orderLength(order: number | number[]) {
 }
 
 /** a variant list holds its single entry directly; a missing entry sorts first (`-1`) */
-function variantAt(variants: number | number[], index: number) {
-  if (typeof variants === 'number') {
+function variantAt(variants: VariantPosition | VariantPosition[], index: number): VariantPosition | undefined {
+  if (!Array.isArray(variants)) {
     return index === 0
       ? variants
-      : -1
+      : undefined
   }
-  return variants[index] ?? -1
+  return variants[index]
 }
 
-function variantLength(variants: number | number[]) {
-  return typeof variants === 'number'
-    ? 1
-    : variants.length
+function variantLength(variants: VariantPosition | VariantPosition[]) {
+  return Array.isArray(variants)
+    ? variants.length
+    : 1
 }
 
 function hasVariants(key: SortKey | undefined) {
@@ -107,7 +139,7 @@ export function readSortKey(
   entries: CSSEntries,
   propertyIndex: Map<string, number> | undefined,
   raw: string,
-  variants: number[] | undefined,
+  variants: VariantPosition[] | undefined,
   anchor: string | undefined,
 ): SortKey {
   let count = 0
@@ -200,7 +232,15 @@ export function compareVariantPositions(a: SortKey[3] | undefined, b: SortKey[3]
     return 0
   const length = Math.max(variantLength(aVariants), variantLength(bVariants))
   for (let i = 0; i < length; i++) {
-    const diff = variantAt(aVariants, i) - variantAt(bVariants, i)
+    const av = variantAt(aVariants, i)
+    const bv = variantAt(bVariants, i)
+    if (av === undefined && bv === undefined)
+      return 0
+    if (av === undefined)
+      return -1
+    if (bv === undefined)
+      return 1
+    const diff = compareVariantPosition(av, bv)
     if (diff)
       return diff
   }

@@ -1,4 +1,4 @@
-import type { SortKey } from './ordering'
+import type { SortKey, VariantPosition } from './ordering'
 import type { ParentAncestry } from './ordering/blocks'
 import type { SortKeyCarrier, VariantIndexCarrier, VariantSortCarrier } from './ordering/symbols'
 import type { BlocklistMeta, BlocklistRule, BlocklistValue, ControlSymbols, ControlSymbolsEntry, CSSEntries, CSSEntriesInput, CSSEntry, CSSObject, CSSProcessorContext, CSSValueInput, DynamicRule, ExtendedTokenInfo, ExtractorContext, GenerateOptions, GenerateResult, ParsedUtil, PreflightContext, PreparedRule, RawUtil, ResolvedConfig, Rule, RuleContext, RuleMeta, SafeListContext, Shortcut, ShortcutInlineValue, ShortcutValue, StringifiedUtil, UserConfig, UserConfigDefaults, UtilObject, Variant, VariantContext, VariantHandler, VariantHandlerContext, VariantMatchedResult, VariantObject } from './types'
@@ -845,7 +845,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
         ? undefined
         : [only]
     }
-    let indices: number[] | undefined
+    let indices: VariantPosition[] | undefined
     for (let i = 0; i < handlers.length; i++) {
       const index = this.variantPositionOf(handlers[i])
       if (index !== undefined)
@@ -854,11 +854,20 @@ class UnoGeneratorInternal<Theme extends object = object> {
     return indices && normalizePositions(indices)
   }
 
-  private variantPositionOf(handler: VariantHandler) {
+  private variantPositionOf(handler: VariantHandler): VariantPosition | undefined {
     const index = this.tokenProcessor.getVariantIndex(handler)
-    return index === undefined
-      ? undefined
-      : index * VARIANT_SORT_SCALE + (handler.sort ?? 0)
+    if (index === undefined)
+      return undefined
+    const base = index * VARIANT_SORT_SCALE + (handler.sort ?? 0)
+    const matched = handler.variantValue
+    return matched === undefined
+      ? base
+      : {
+          base,
+          value: `${matched.kind === 'arbitrary'
+            ? '1'
+            : '0'}${matched.value}`,
+        }
   }
 
   /** the order of one layer — the blocks, and the flat rules between them when a preset asks for it */
@@ -3189,7 +3198,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
     expanded: (string | ShortcutInlineValue)[],
     meta: RuleMeta = { layer: this.config.shortcutsLayer },
   ): Promise<StringifiedUtil<Theme>[] | undefined> {
-    const layerMap = new BetterMap<string | undefined, TwoKeyMap<string, string | undefined, [[CSSEntries, boolean, number | undefined][], number, 0 | 1, number[] | undefined]>>()
+    const layerMap = new BetterMap<string | undefined, TwoKeyMap<string, string | undefined, [[CSSEntries, boolean, number | undefined][], number, 0 | 1, VariantPosition[] | undefined]>>()
 
     const parsed = (
       await Promise.all(uniq(expanded)
@@ -3277,7 +3286,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
     // before `.btn:hover`. Keep the blocks of one parent in variant sort order, as for the same
     // utilities used directly, by raising a block to the index of the block before it.
     for (const selectorMap of layerMap.values()) {
-      const blocksByParent = new BetterMap<string | undefined, { block: [unknown, number, 0 | 1, number[] | undefined], sort: number }[]>()
+      const blocksByParent = new BetterMap<string | undefined, { block: [unknown, number, 0 | 1, VariantPosition[] | undefined], sort: number }[]>()
       selectorMap.map((block, _, parent) => blocksByParent.getFallback(parent, []).push({
         block,
         sort: Math.max(...block[0].map(([, , sort]) => sort ?? 0)),

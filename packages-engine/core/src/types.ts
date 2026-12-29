@@ -378,9 +378,20 @@ export interface VariantHandler {
    */
   sort?: number
   /**
+   * The matched value of a functional variant (`aria-busy` → `busy`, `supports-[display:grid]` →
+   * `display:grid`). Values of one variant sort the way Tailwind sorts its parsed variants:
+   * named values before arbitrary ones, then by value text.
+   */
+  variantValue?: VariantValue
+  /**
    * Override layer to the output css.
    */
   layer?: string | undefined
+}
+
+export interface VariantValue {
+  kind: 'named' | 'arbitrary'
+  value: string
 }
 
 export type VariantFunction<Theme extends object = object> = (matcher: string, context: Readonly<VariantContext<Theme>>) => Awaitable<string | VariantHandler | VariantHandler[] | undefined>

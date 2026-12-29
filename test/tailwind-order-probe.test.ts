@@ -125,6 +125,18 @@ const groups: [name: string, candidates: string[], dark?: 'media'][] = [
     ],
   ],
   [
+    'aria and supports values',
+    [
+      'aria-busy:p-1',
+      'aria-hidden:p-1',
+      'aria-busy:aria-pressed:p-1',
+      'supports-grid:p-1',
+      'supports-[(display:grid)_and_(display:flex)]:p-1',
+      'supports-[display:grid]:p-1',
+      'supports-[not(display:grid)]:p-1',
+    ],
+  ],
+  [
     'stacked',
     [
       'hover:p-1',

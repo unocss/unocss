@@ -122,6 +122,25 @@ export const orderContracts: [family: string, candidates: string[], options?: Ge
     ],
   ],
   [
+    'aria values order by value and stacked after single',
+    [
+      'aria-busy:p-1',
+      'aria-hidden:p-1',
+      'aria-busy:aria-pressed:p-1',
+    ],
+    { mergeSelectors: false },
+  ],
+  [
+    'supports named values before arbitrary ones',
+    [
+      'supports-grid:block',
+      'supports-[(display:grid)_and_(display:flex)]:grid',
+      'supports-[display:grid]:grid',
+      'supports-[not(display:grid)]:block',
+    ],
+    { mergeSelectors: false },
+  ],
+  [
     'inset before its longhands',
     [
       'left-0',

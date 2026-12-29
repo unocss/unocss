@@ -1,4 +1,4 @@
-import type { Variant, VariantContext, VariantObject } from '@unocss/core'
+import type { Variant, VariantContext, VariantObject, VariantValue } from '@unocss/core'
 import type { Theme } from '../theme'
 import { quoteAttributeValue, variantGetParameter } from '@unocss/rule-utils'
 import { h } from '../utils'
@@ -7,9 +7,10 @@ import { h } from '../utils'
  * Match `${prefix}data-*` and its negated form `${prefix}not-data-*`,
  * returning the attribute selector, e.g. `[data-foo]` or `:not([data-foo])`.
  */
-function matchDataAttribute(prefix: string, matcher: string, ctx: Readonly<VariantContext<Theme>>): [selector: string, rest: string, label: string] | undefined {
+function matchDataAttribute(prefix: string, matcher: string, ctx: Readonly<VariantContext<Theme>>): [selector: string, rest: string, label: string, value: VariantValue] | undefined {
   const negated = matcher.startsWith(`${prefix}not-data-`)
-  const variant = variantGetParameter(`${prefix}${negated ? 'not-' : ''}data-`, matcher, ctx.generator.config.separators)
+  const paramPrefix = `${prefix}${negated ? 'not-' : ''}data-`
+  const variant = variantGetParameter(paramPrefix, matcher, ctx.generator.config.separators)
   if (variant) {
     const [match, rest, label] = variant
     // a bare name that is not in `theme.data` is a boolean attribute, like Tailwind v4's `data-active:`
@@ -24,6 +25,12 @@ function matchDataAttribute(prefix: string, matcher: string, ctx: Readonly<Varia
           : selector,
         rest,
         label,
+        {
+          kind: matcher.startsWith(`${paramPrefix}[`)
+            ? 'arbitrary'
+            : 'named',
+          value: match,
+        },
       ]
     }
   }
@@ -35,9 +42,10 @@ export const variantDataAttribute: VariantObject<Theme> = {
   match(matcher, ctx) {
     const variant = matchDataAttribute('', matcher, ctx)
     if (variant) {
-      const [selector, rest] = variant
+      const [selector, rest, , value] = variant
       return {
         matcher: rest,
+        variantValue: value,
         selector: s => `${s}${selector}`,
       }
     }
@@ -52,7 +60,7 @@ function taggedData(tagName: string): Variant<Theme> {
     match(matcher, ctx) {
       const variant = matchDataAttribute(`${tagName}-`, matcher, ctx)
       if (variant) {
-        const [selector, rest, label] = variant
+        const [selector, rest, label, value] = variant
         const tagSelectorMap: Record<string, string> = {
           group: `&:is(:where(.group${label
             ? `\\/${label}`
@@ -68,6 +76,7 @@ function taggedData(tagName: string): Variant<Theme> {
 
         return {
           matcher: rest,
+          variantValue: value,
           handle: (input, next) => next({
             ...input,
             parent: `${input.parent

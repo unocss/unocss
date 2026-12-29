@@ -326,6 +326,7 @@ export interface VariantHandler {
   body?: (_: CSSEntries) => CSSEntries | undefined;
   parent?: string | [string, number] | undefined;
   sort?: number;
+  variantValue?: VariantValue;
   layer?: string | undefined;
 }
 export interface VariantHandlerContext {
@@ -347,6 +348,10 @@ export interface VariantObject<Theme extends object = object> {
   multiPass?: boolean;
   autocomplete?: Arrayable<AutoCompleteFunction | AutoCompleteTemplate>;
   matchHint?: MatchHint;
+}
+export interface VariantValue {
+  kind: 'named' | 'arbitrary';
+  value: string;
 }
 // #endregion
 
