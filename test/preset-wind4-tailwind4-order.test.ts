@@ -141,6 +141,18 @@ export const orderContracts: [family: string, candidates: string[], options?: Ge
     { mergeSelectors: false },
   ],
   [
+    'arbitrary variants order by their selector',
+    [
+      '[&_&]:m-13',
+      '[&>*]:m-11',
+      '[&:nth-child(2)]:m-10',
+      '[&[open]]:m-14',
+      '[&[open]:readonly]:m-16',
+      '[&[readonly][disabled]]:m-15',
+    ],
+    { mergeSelectors: false },
+  ],
+  [
     'inset before its longhands',
     [
       'left-0',

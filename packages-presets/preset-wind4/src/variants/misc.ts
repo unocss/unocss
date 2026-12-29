@@ -109,6 +109,7 @@ export const variantVariables: Variant<Theme> = {
 
     return {
       matcher: newMatcher,
+      variantValue: { kind: 'arbitrary', value: variant },
       handle(input, next) {
         const updates = useParent
           ? {
