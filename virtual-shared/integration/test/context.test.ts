@@ -34,6 +34,21 @@ describe('createContext', () => {
     expect(ctx.filter('code', `${cwd}/app/src/${filename}`)).toBe(true)
   })
 
+  it('removes failed tasks when flushes overlap', async () => {
+    const ctx = createContext({ configFile: false })
+    await ctx.ready
+
+    ctx.tasks.push(Promise.resolve())
+    const first = ctx.flushTasks()
+    ctx.tasks.push(Promise.reject(new Error('failed')))
+    const second = ctx.flushTasks()
+
+    await expect(second).rejects.toThrow('failed')
+    await expect(first).resolves.toBeUndefined()
+    expect(ctx.tasks).toEqual([])
+    await expect(ctx.flushTasks()).resolves.toBeUndefined()
+  })
+
   it('resolves pipeline.include patterns against the root and process.cwd()', async () => {
     const cwd = process.cwd()
     const ctx = createContext({

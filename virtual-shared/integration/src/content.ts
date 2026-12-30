@@ -209,6 +209,13 @@ export async function setupContentExtractor(
         return entry.promise
       }
 
+      function addTask(task: Promise<void>) {
+        // `flushTasks` reports the error, but may run much later. Until then the
+        // rejection would count as unhandled and crash the process
+        task.catch(() => {})
+        tasks.push(task)
+      }
+
       watcher.on('all', (type, file) => {
         const absolutePath = resolve(root, file)
         if (type === 'unlink') {
@@ -217,9 +224,9 @@ export async function setupContentExtractor(
         else if (type === 'add' || type === 'change') {
           // a new file can also be reported as a change, e.g. right after the watcher is ready
           if (matched.has(absolutePath))
-            tasks.push(extractFile(absolutePath))
+            addTask(extractFile(absolutePath))
           else if (!unmatched.has(absolutePath))
-            tasks.push(matchNewFile(absolutePath))
+            addTask(matchNewFile(absolutePath))
         }
       })
     }

@@ -1,6 +1,6 @@
 import type { UnocssPluginContext } from '@unocss/core'
 import type { FSWatcher } from 'chokidar'
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
+import fs, { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join, relative } from 'node:path'
 import process from 'node:process'
@@ -174,17 +174,11 @@ describe('resolveFilesystemGlobs', () => {
 })
 
 describe('setupContentExtractor watcher', () => {
-  async function watchContent(dir: string, filesystem: string[], options: { failOn?: string } = {}) {
+  async function watchContent(dir: string, filesystem: string[]) {
     const extracted: string[] = []
-    const tasks: Promise<void>[] = []
-    // the build tools await these later; mark rejections as handled until then
-    tasks.push = (...promises) => {
-      promises.forEach(promise => promise.catch(() => {}))
-      return Array.prototype.push.apply(tasks, promises)
-    }
     const ctx = {
       root: dir,
-      tasks,
+      tasks: [],
       uno: {
         config: { transformers: [] },
       },
@@ -195,10 +189,7 @@ describe('setupContentExtractor watcher', () => {
       extract: async (_code: string, id?: string) => {
         if (!id)
           return
-        const file = relative(dir, id).replace(/\\/g, '/')
-        if (file === options.failOn)
-          throw new Error(`failed to extract ${file}`)
-        extracted.push(file)
+        extracted.push(relative(dir, id).replace(/\\/g, '/'))
       },
     } as unknown as UnocssPluginContext
 
@@ -211,7 +202,7 @@ describe('setupContentExtractor watcher', () => {
     await ready
 
     const count = (file: string) => extracted.filter(f => f === file).length
-    return { extracted, tasks, watcher, count }
+    return { extracted, watcher, count }
   }
 
   async function withDir(prefix: string, fn: (dir: string) => Promise<void>) {
@@ -289,30 +280,102 @@ describe('setupContentExtractor watcher', () => {
     })
   })
 
-  it('does not let a failed extraction hold back other new files', async () => {
+  // uses the real context, since the build tools report failed tasks through `flushTasks`
+  async function watchWithContext(dir: string) {
+    await mkdir(join(dir, 'content'), { recursive: true })
+    let failures = 0
+    const ctx = createContext({
+      configFile: false,
+      content: {
+        filesystem: ['content/**/*.md'],
+      },
+      rules: [
+        [
+          /^token-(\w+)$/,
+          ([, name]) => ({ content: name }),
+        ],
+      ],
+      extractors: [
+        {
+          name: 'test',
+          extract({ code }) {
+            if (code.includes('broken')) {
+              failures++
+              throw new Error('failed to extract')
+            }
+            return code.split(/\s+/)
+          },
+        },
+      ],
+    })
+    await ctx.ready
+
+    let watcher!: FSWatcher
+    let ready!: Promise<void>
+    await setupContentExtractor(ctx, true, (w) => {
+      watcher = w
+      ready = new Promise(resolve => w.once('ready', () => resolve()))
+    })
+    await ready
+
+    return {
+      ctx,
+      watcher,
+      failures: () => failures,
+    }
+  }
+
+  // lets late watcher events arrive, and unhandled rejections be reported
+  const settle = () => new Promise(resolve => setTimeout(resolve, 300))
+
+  it('reports a failed extraction once and recovers', async () => {
     await withDir('unocss-watch-error-', async (dir) => {
-      await mkdir(join(dir, 'content'), { recursive: true })
-
-      const { tasks, watcher, count } = await watchContent(dir, ['content/**/*.md'], { failOn: 'content/bad.md' })
+      const { ctx, watcher, failures } = await watchWithContext(dir)
       try {
-        await writeFile(join(dir, 'content', 'bad.md'), '# bad')
-        await writeFile(join(dir, 'content', 'good.md'), '# good')
-        await vi.waitFor(() => expect(count('content/good.md')).toBeGreaterThanOrEqual(1), { timeout: 5000 })
+        await writeFile(join(dir, 'content', 'bad.md'), 'broken')
+        await writeFile(join(dir, 'content', 'good.md'), 'token-good')
+        await vi.waitFor(() => {
+          expect(failures()).toBeGreaterThanOrEqual(1)
+          expect(ctx.tokens).toContain('token-good')
+        }, { timeout: 5000 })
+        await settle()
 
-        await writeFile(join(dir, 'content', 'later.md'), '# later')
-        await vi.waitFor(() => expect(count('content/later.md')).toBeGreaterThanOrEqual(1), { timeout: 5000 })
+        await expect(ctx.flushTasks()).rejects.toThrow('failed to extract')
+        await expect(ctx.flushTasks()).resolves.toBeUndefined()
 
-        // only the failed file's tasks reject
-        const results = await Promise.allSettled(tasks)
-        const errors = results.flatMap(result => result.status === 'rejected'
-          ? [
-              String(result.reason),
-            ]
-          : [])
-        expect(errors.length).toBeGreaterThanOrEqual(1)
-        expect(errors.every(error => error.includes('content/bad.md'))).toBe(true)
+        await writeFile(join(dir, 'content', 'bad.md'), 'token-fixed')
+        await vi.waitFor(() => expect(ctx.tokens).toContain('token-fixed'), { timeout: 5000 })
+        await expect(ctx.flushTasks()).resolves.toBeUndefined()
       }
       finally {
+        await watcher.close()
+      }
+    })
+  })
+
+  it('recovers when a new file disappears before it is read', async () => {
+    await withDir('unocss-watch-gone-', async (dir) => {
+      const { ctx, watcher } = await watchWithContext(dir)
+      const file = join(dir, 'content', 'gone.md')
+      const readFile = fs.readFile
+      const read = vi.spyOn(fs, 'readFile').mockImplementationOnce(async (...args) => {
+        await rm(file)
+        return readFile(...args)
+      })
+      try {
+        await writeFile(file, 'token-gone')
+        await vi.waitFor(() => expect(read).toHaveBeenCalled(), { timeout: 5000 })
+        await settle()
+
+        await expect(ctx.flushTasks()).rejects.toThrow('ENOENT')
+        await expect(ctx.flushTasks()).resolves.toBeUndefined()
+
+        await writeFile(file, 'token-back')
+        await vi.waitFor(() => expect(ctx.tokens).toContain('token-back'), { timeout: 5000 })
+        await expect(ctx.flushTasks()).resolves.toBeUndefined()
+      }
+      finally {
+        read.mockRestore()
         await watcher.close()
       }
     })

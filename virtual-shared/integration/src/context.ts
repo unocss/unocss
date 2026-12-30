@@ -159,9 +159,17 @@ export function createContext<Config extends UserConfig<any> = UserConfig<any>>(
 
   async function flushTasks() {
     const _tasks = [...tasks]
-    await Promise.all(_tasks)
-    if (tasks[0] === _tasks[0])
-      tasks.splice(0, _tasks.length)
+    const results = await Promise.allSettled(_tasks)
+    // Failed tasks are removed too, or every later flush would reject with the
+    // same error. Overlapping flushes may have removed some of them already.
+    for (const task of _tasks) {
+      const index = tasks.indexOf(task)
+      if (index !== -1)
+        tasks.splice(index, 1)
+    }
+    const failed = results.find(result => result.status === 'rejected')
+    if (failed)
+      throw failed.reason
   }
 
   /**
