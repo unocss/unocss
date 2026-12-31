@@ -189,7 +189,7 @@ function processThemeVariable(theme: Theme, themeKey: string, themeKeyPaths: str
 
 function bracketWithType(str: string, requiredType?: string, theme?: Theme) {
   // Tailwind v4 shorthand: `(--foo)` is an alias of `[--foo]`, `(length:--foo)` of `[length:--foo]`
-  const shorthand = str?.match(/^\((?:([a-z]+):)?--[^()]+\)$/i)
+  const shorthand = str?.match(/^\((?:([a-z-]+):)?--[^()]+\)$/i)
   if (shorthand && (!shorthand[1] || bracketTypeRe.test(`[${shorthand[1]}:`)))
     str = `[${str.slice(1, -1)}]`
 
@@ -311,7 +311,7 @@ export function bracketOfPosition(str: string, theme?: Theme) {
 }
 
 export function bracketOfFamily(str: string, theme?: Theme) {
-  return bracketWithType(str, 'family', theme)
+  return bracketWithType(str, 'family', theme) || bracketWithType(str, 'family-name', theme)
 }
 
 export function bracketOfNumber(str: string, theme?: Theme) {

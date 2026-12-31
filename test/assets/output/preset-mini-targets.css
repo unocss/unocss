@@ -925,8 +925,9 @@ unocss .scope-\[unocss\]\:block{display:block;}
 .font-stretch-\[ultra-expanded\]{font-stretch:ultra-expanded;}
 .font-stretch-1\/2{font-stretch:50%;}
 .font-\[\"custom_fontFamily_name\"\]{font-family:"custom fontFamily name";}
-.font-\[system-ui\]{font-family:system-ui;}
+.font-\[family-name\:var\(--font-name\)\],
 .font-\$font-name{font-family:var(--font-name);}
+.font-\[system-ui\]{font-family:system-ui;}
 .font-inherit{font-family:inherit;}
 .font-mono{font-family:ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,"Liberation Mono","Courier New",monospace;}
 .case-upper{text-transform:uppercase;}
