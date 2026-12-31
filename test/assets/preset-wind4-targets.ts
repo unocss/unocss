@@ -25,6 +25,9 @@ export const presetWind4Targets: string[] = [
   'font-[family:custom-family-name]',
   'font-[family:$variable]',
   'font-[family:--variable]',
+  'font-[family-name:custom-family-name]',
+  'font-[family-name:var(--variable)]',
+  'font-(family-name:--variable)',
 
   // font-weight
   'font-200',

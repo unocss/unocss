@@ -378,15 +378,19 @@
 .font-stretch-normal{font-stretch:normal;}
 .font-stretch-\[ultra-expanded\]{font-stretch:ultra-expanded;}
 .font-stretch-1\/2{font-stretch:50%;}
-.font-\[\"custom_fontFamily_name\"\]{font-family:"custom fontFamily name";}
-.font-\[custom-family-name\],
-.font-\[family\:custom-family-name\]{font-family:custom-family-name;}
+.font-\(family-name\:--variable\),
+.font-\[family-name\:var\(--variable\)\],
 .font-\[family\:--variable\],
 .font-\[family\:\$variable\]{font-family:var(--variable);}
+.font-\[\"custom_fontFamily_name\"\]{font-family:"custom fontFamily name";}
+.font-\[custom-family-name\],
+.font-\[family-name\:custom-family-name\],
+.font-\[family\:custom-family-name\]{font-family:custom-family-name;}
+.font-\[family-name\:var\(--font-name\)\],
+.font-\$font-name{font-family:var(--font-name);}
 .font-\[number\:--variable\],
 .font-\[number\:\$variable\]{--un-font-weight:var(--variable);font-weight:var(--variable);}
 .font-\[system-ui\]{font-family:system-ui;}
-.font-\$font-name{font-family:var(--font-name);}
 .group:hover .group-\[\:hover\]\:font-11{--un-font-weight:11;font-weight:11;}
 .group[data-attr] .group-\[\[data-attr\]\]\:font-12{--un-font-weight:12;font-weight:12;}
 .as-parent .group .group-\[\.as-parent_\&\]\:font-13{--un-font-weight:13;font-weight:13;}

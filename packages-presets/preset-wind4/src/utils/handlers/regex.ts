@@ -13,7 +13,7 @@ export const unitOnlyMap: Record<string, number> = {
   lvh: 100,
   lvw: 100,
 }
-export const bracketTypeRe = /^\[(color|image|length|size|width|position|quoted|string|number|family):/i
+export const bracketTypeRe = /^\[(color|image|length|size|width|position|quoted|string|number|family|family-name):/i
 export const splitComma = /,(?![^()]*\))/g
 export const remRE = /(-?[.\d]+)rem/g
 // After an operand, `---name` is a subtraction followed by `--name`, as in

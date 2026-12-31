@@ -922,6 +922,7 @@ export const presetMiniTargets: string[] = [
   // typography
   'font-mono',
   'font-[system-ui]',
+  'font-[family-name:var(--font-name)]',
   'font-550',
   'font-$font-name',
   'text-4xl',
