@@ -422,3 +422,58 @@ export default { rules: [['from-second', { color: 'blue' }]] }`)
     }
   })
 })
+
+describe('config defaults', () => {
+  it('drops options removed from the config file on reload', async () => {
+    const root = await realpath(await mkdtemp(join(tmpdir(), 'unocss-reload-removed-')))
+    const configFile = join(root, 'uno.config.ts')
+    await writeFile(configFile, `export default {
+  rules: [['probe', { color: 'red' }]],
+  shortcuts: { 'probe-shortcut': 'probe' },
+}`)
+
+    try {
+      const defaults = { envMode: 'build' as const }
+      const ctx = createContext(configFile, defaults)
+      await ctx.ready
+      expect((await ctx.uno.generate('probe-shortcut', { preflights: false })).css).toContain('.probe-shortcut{color:red;}')
+
+      await writeFile(configFile, `export default { rules: [['probe', { color: 'red' }]] }`)
+      await ctx.reloadConfig()
+
+      const { css } = await ctx.uno.generate('probe probe-shortcut', { preflights: false })
+      expect(css).toContain('.probe{color:red;}')
+      expect(css).not.toContain('probe-shortcut')
+      expect(await ctx.getConfig()).toHaveProperty('envMode', 'build')
+      expect(defaults).toEqual({ envMode: 'build' })
+    }
+    finally {
+      await rm(root, { recursive: true, force: true })
+    }
+  })
+
+  it('does not carry options over from the config of the previous root', async () => {
+    const first = await realpath(await mkdtemp(join(tmpdir(), 'unocss-root-first-')))
+    const second = await realpath(await mkdtemp(join(tmpdir(), 'unocss-root-second-')))
+    await writeFile(join(first, 'uno.config.ts'), `export default { safelist: ['probe'] }`)
+    await writeFile(join(second, 'uno.config.ts'), `export default { rules: [['probe', { color: 'red' }]] }`)
+    const cwd = vi.spyOn(process, 'cwd').mockReturnValue(first)
+
+    try {
+      const ctx = createContext()
+      await ctx.ready
+      cwd.mockReturnValue(second)
+      await ctx.updateRoot(second)
+
+      expect(ctx.getConfigFileList()).toEqual([
+        join(second, 'uno.config.ts'),
+      ])
+      expect((await ctx.uno.generate('', { preflights: false })).css).toBe('')
+    }
+    finally {
+      cwd.mockRestore()
+      await rm(first, { recursive: true, force: true })
+      await rm(second, { recursive: true, force: true })
+    }
+  })
+})

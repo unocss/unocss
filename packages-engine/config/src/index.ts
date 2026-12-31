@@ -74,7 +74,7 @@ export async function loadConfig<U extends UserConfig>(
     consola.error(`[@unocss/config] Config file not found in ${cyan(configOrPath)} - loading default config.`)
   }
 
-  result.config = Object.assign(defaults, inlineConfig, result.config ?? {})
+  result.config = Object.assign({}, defaults, inlineConfig, result.config ?? {})
 
   if (result.config.configDeps) {
     result.sources = [
