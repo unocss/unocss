@@ -159,9 +159,22 @@ export function createContext<Config extends UserConfig<any> = UserConfig<any>>(
 
   async function flushTasks() {
     const _tasks = [...tasks]
-    await Promise.all(_tasks)
-    if (tasks[0] === _tasks[0])
-      tasks.splice(0, _tasks.length)
+    try {
+      await Promise.all(_tasks)
+    }
+    catch (error) {
+      // Only wait for the rest on failure, `allSettled` is slower than `all`.
+      await Promise.allSettled(_tasks)
+      throw error
+    }
+    finally {
+      // Failed tasks are removed too, or every later flush would reject with the
+      // same error. Overlapping flushes may have removed some of them already, but
+      // only from the front, so what's left of them is still one block.
+      const start = _tasks.indexOf(tasks[0])
+      if (start !== -1)
+        tasks.splice(0, _tasks.length - start)
+    }
   }
 
   /**
