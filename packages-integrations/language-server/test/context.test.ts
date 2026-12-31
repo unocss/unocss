@@ -344,3 +344,24 @@ it('filters targets and context resolution with setFilter and updates bases on s
   await expect(manager.resolveClosestContext(scssCode, scssFile)).resolves.toBeUndefined()
   await expect(manager.resolveClosestContext(otherCode, otherFile)).resolves.toBeUndefined()
 })
+
+it('does not share config options between projects', async () => {
+  const tempDir = await createTempWorkspace()
+  const first = path.join(tempDir, 'first')
+  const second = path.join(tempDir, 'second')
+  const secondFile = path.join(second, 'src', 'App.tsx')
+
+  const firstCode = await writeSourceFile(path.join(first, 'src', 'App.tsx'))
+  const secondCode = await writeSourceFile(secondFile)
+  await writeFile(path.join(first, 'uno.config.mjs'), `export default { rules: [['probe', { color: 'red' }]] }\n`)
+  await writeFile(path.join(second, 'uno.config.mjs'), 'export default {}\n')
+
+  const manager = new ContextManager(tempDir, connection)
+  await manager.ready
+
+  const firstContext = await manager.resolveClosestContext(firstCode, path.join(first, 'src', 'App.tsx'))
+  const secondContext = await manager.resolveClosestContext(secondCode, secondFile)
+
+  expect(await firstContext!.uno.parseToken('probe')).toBeTruthy()
+  expect(await secondContext!.uno.parseToken('probe')).toBeFalsy()
+})
