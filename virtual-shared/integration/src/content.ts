@@ -155,7 +155,7 @@ export async function setupContentExtractor(
           : String(error)}`)
       })
 
-      interface Pending { promise: Promise<void>, resolve: () => void, reject: (error: unknown) => void }
+      interface Pending { resolve: () => void, reject: (error: unknown) => void }
 
       // whether a path matches doesn't change, so remember the ones that don't
       const unmatched = new Set<string>()
@@ -196,17 +196,12 @@ export async function setupContentExtractor(
       }
 
       function matchNewFile(file: string) {
-        let entry = pending.get(file)
-        if (!entry) {
-          let resolve!: () => void
-          let reject!: (error: unknown) => void
-          const promise = new Promise<void>((res, rej) => [resolve, reject] = [res, rej])
-          entry = { promise, resolve, reject }
-          pending.set(file, entry)
-        }
+        // its task is still queued, and `flushTasks` relies on each task being queued once
+        if (pending.has(file))
+          return
+        addTask(new Promise<void>((resolve, reject) => pending.set(file, { resolve, reject })))
         if (!matching)
           matchPending()
-        return entry.promise
       }
 
       function addTask(task: Promise<void>) {
@@ -226,7 +221,7 @@ export async function setupContentExtractor(
           if (matched.has(absolutePath))
             addTask(extractFile(absolutePath))
           else if (!unmatched.has(absolutePath))
-            addTask(matchNewFile(absolutePath))
+            matchNewFile(absolutePath)
         }
       })
     }

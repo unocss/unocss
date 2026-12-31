@@ -380,6 +380,33 @@ describe('setupContentExtractor watcher', () => {
       }
     })
   })
+
+  it('reports a later failure when a file changes again before it is matched', async () => {
+    await withDir('unocss-watch-repeated-', async (dir) => {
+      const { ctx, watcher } = await watchWithContext(dir)
+      // events are replayed on the closed watcher, so real ones can't add more tasks
+      const [onEvent] = watcher.listeners('all') as ((type: string, file: string) => void)[]
+      await watcher.close()
+
+      await writeFile(join(dir, 'content', 'a.md'), 'token-a')
+      await writeFile(join(dir, 'content', 'b.md'), 'token-b')
+      await writeFile(join(dir, 'content', 'c.md'), 'broken')
+
+      // `a` starts resolving the globs, so `b` and `c` wait for the next round
+      onEvent('add', 'content/a.md')
+      onEvent('add', 'content/b.md')
+      const first = ctx.flushTasks()
+      onEvent('change', 'content/b.md')
+      const second = ctx.flushTasks()
+      onEvent('add', 'content/c.md')
+
+      await Promise.all([first, second])
+      expect(ctx.tokens).toContain('token-a')
+      expect(ctx.tokens).toContain('token-b')
+      await expect(ctx.flushTasks()).rejects.toThrow('failed to extract')
+      await expect(ctx.flushTasks()).resolves.toBeUndefined()
+    })
+  })
 })
 
 describe('normalizeFilesystemGlob', () => {
