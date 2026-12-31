@@ -2742,3 +2742,21 @@ describe('tailwind v4 not-supports variants', () => {
     expect(css).toContain('@supports not ((content:"(") and (content:")")){')
   })
 })
+
+describe('preset-wind4 fraction utilities', () => {
+  it('does not generate CSS for a malformed fraction', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+    const { css } = await uno.generate(
+      ['w-1/2', 'w-1/0', 'w-1/2/3'],
+      { preflights: false },
+    )
+
+    expect(css).toContain('width:50%')
+    expect(css).not.toContain('Infinity')
+    expect(css).not.toContain(escapeSelector('w-1/2/3'))
+  })
+})
