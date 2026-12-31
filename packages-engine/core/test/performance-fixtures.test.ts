@@ -1,5 +1,6 @@
 import { createGenerator } from '@unocss/core'
 import { describe, expect, it } from 'vitest'
+import { compare } from '../src/utils/compare'
 import {
   cssSerializationProfile,
   cssSerializationTokens,
@@ -31,7 +32,7 @@ async function expectWorkloadResult(
   expect(result.css).toBe([
     '/* layer: default */',
     ...expectedTokens
-      .toSorted()
+      .toSorted(compare)
       .map(rule),
   ].join('\n'))
 }

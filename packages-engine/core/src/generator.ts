@@ -3,6 +3,7 @@ import { version } from '../package.json'
 import { resolveConfig } from './config'
 import { LAYER_DEFAULT, LAYER_PREFLIGHTS } from './constants'
 import { BetterMap, CountableSet, e, entriesToCss, expandVariantGroup, isCountableSet, isRawUtil, isStaticShortcut, isString, noop, normalizeCSSEntries, normalizeCSSValues, notNull, toArray, TwoKeyMap, uniq, VirtualKey, warnOnce } from './utils'
+import { compare } from './utils/compare'
 import { createNanoEvents } from './utils/events'
 import { getDynamicRuleDispatch, getShortcutDispatch } from './utils/rule-dispatch'
 import { getVariantDispatch, hasAnySeparator, matchesCompiledVariant } from './utils/variant-dispatch'
@@ -954,7 +955,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
 
     const sortLayers = (layers: string[]) => this.config.sortLayers(layers.sort((a, b) => ((this.config.layers[a] ?? 0) - (this.config.layers[b] ?? 0)) || (a === b
       ? 0
-      : a.localeCompare(b))))
+      : compare(a, b))))
     const layers = sortLayers(Array.from(layerSet))
     const rawLayerCache: Record<string, string> = {}
     const processedLayerCache: Record<string, string> = {}
@@ -1033,7 +1034,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
           const bKey = b[0] || ''
           return aKey === bKey
             ? 0
-            : aKey.localeCompare(bKey)
+            : compare(aKey, bKey)
         })
       }
 
@@ -1074,21 +1075,21 @@ class UnoGeneratorInternal<Theme extends object = object> {
             const aCur = a[5]?.currentSelector ?? ''
             const bCur = b[5]?.currentSelector ?? ''
             if (aCur !== bCur) {
-              const cmp = aCur.localeCompare(bCur)
+              const cmp = compare(aCur, bCur)
               if (cmp !== 0)
                 return cmp
             }
             const aSel = a[1] || ''
             const bSel = b[1] || ''
             if (aSel !== bSel) {
-              const cmp = aSel.localeCompare(bSel)
+              const cmp = compare(aSel, bSel)
               if (cmp !== 0)
                 return cmp
             }
             const aBody = a[2] || ''
             const bBody = b[2] || ''
             if (aBody !== bBody)
-              return aBody.localeCompare(bBody)
+              return compare(aBody, bBody)
             return 0
           })
         }
@@ -1113,32 +1114,23 @@ class UnoGeneratorInternal<Theme extends object = object> {
 
         let mergedRules: Set<PreparedRule> | null = null
         if (mergeSelectors && len > 1) {
-          const mergeIndex = new Map<string, [PreparedRule | undefined, PreparedRule | undefined]>()
+          // Merge only neighbours: a group keeps its earliest rule's position, so it must not cross another rule.
+          let candidate: PreparedRule | undefined
           for (let i = len - 1; i >= 0; i--) {
             const rule = sorted[i]
             const [selectorSortPair, body, noMerge] = rule
-            if (noMerge)
+            if (noMerge || !candidate || candidate[1] !== body || !!candidate[0] !== !!selectorSortPair) {
+              candidate = noMerge ? undefined : rule
               continue
+            }
 
-            const selectorIndex = selectorSortPair ? 1 : 0
-            let candidates = mergeIndex.get(body)
-            if (!candidates) {
-              candidates = [undefined, undefined]
-              mergeIndex.set(body, candidates)
+            if (selectorSortPair && candidate[0]) {
+              for (let k = 0; k < selectorSortPair.length; k++)
+                candidate[0].push(selectorSortPair[k])
             }
-            const candidate = candidates[selectorIndex]
-            if (candidate) {
-              if (selectorSortPair && candidate[0]) {
-                for (let k = 0; k < selectorSortPair.length; k++)
-                  candidate[0].push(selectorSortPair[k])
-              }
-              if (!mergedRules)
-                mergedRules = new Set()
-              mergedRules.add(rule)
-            }
-            else {
-              candidates[selectorIndex] = rule
-            }
+            if (!mergedRules)
+              mergedRules = new Set()
+            mergedRules.add(rule)
           }
         }
 
@@ -1170,7 +1162,7 @@ class UnoGeneratorInternal<Theme extends object = object> {
               const bStr = b[0] || ''
               return aStr === bStr
                 ? 0
-                : aStr.localeCompare(bStr)
+                : compare(aStr, bStr)
             })
             const selectors: string[] = []
             const seenSel = new Set<string>()
