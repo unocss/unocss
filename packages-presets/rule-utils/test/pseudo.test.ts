@@ -582,8 +582,8 @@ it('nth-child simple cases', async () => {
     .toMatchInlineSnapshot(`
       "/* layer: default */
       .nth-2\\:bg-blue:nth-child(2){background-color:blue;}
-      .first\\:bg-green:first-child{background-color:green;}
       .nth-3\\:text-red:nth-child(3){color:red;}
+      .first\\:bg-green:first-child{background-color:green;}
       .last\\:text-purple:last-child{color:purple;}"
     `)
 })

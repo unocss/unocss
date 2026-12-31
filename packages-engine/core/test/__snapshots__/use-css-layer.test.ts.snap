@@ -54,8 +54,8 @@ exports[`use-css-layer > static 1`] = `
 }
 /* layer: d */
 @layer d{
-/* RAW 4 */
 /* RAW 3 */
+/* RAW 4 */
 }
 /* layer: s */
 @layer s{

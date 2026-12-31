@@ -136,7 +136,7 @@ export interface ControlSymbolsValue {
   [SymbolParent]: string
   [SymbolSelector]: (selector: string) => string
   [SymbolLayer]: string
-  [SymbolSort]: number
+  [SymbolSort]: number | string
   [SymbolBody]: string
 }
 
@@ -214,8 +214,11 @@ export interface RuleMeta {
 
   /**
    * Fine tune sort
+   *
+   * A number orders within the same rule; a property name anchors the utility to that property in
+   * `propertyOrder`.
    */
-  sort?: number
+  sort?: number | string
 
   /**
    * Templates to provide autocomplete suggestions
@@ -326,7 +329,7 @@ export interface VariantHandlerContext {
    */
   layer?: string
   /**
-   * Order in which the variant is sorted within single rule.
+   * Position the variant gives the utilities it applies to, separate from `RuleMeta.sort`.
    */
   sort?: number
   /**
@@ -368,13 +371,22 @@ export interface VariantHandler {
    */
   parent?: string | [string, number] | undefined
   /**
-   * Order in which the variant is sorted within single rule.
+   * Position the variant gives the utilities it applies to, separate from `RuleMeta.sort`.
    */
   sort?: number
+  /**
+   * Matched value of a functional variant, used to order values of one variant like Tailwind.
+   */
+  variantValue?: VariantValue
   /**
    * Override layer to the output css.
    */
   layer?: string | undefined
+}
+
+export interface VariantValue {
+  kind: 'named' | 'arbitrary'
+  value: string
 }
 
 export type VariantFunction<Theme extends object = object> = (matcher: string, context: Readonly<VariantContext<Theme>>) => Awaitable<string | VariantHandler | VariantHandler[] | undefined>
@@ -559,6 +571,17 @@ export interface ConfigBase<Theme extends object = object> {
    * Custom function to sort layers.
    */
   sortLayers?: (layers: string[]) => string[]
+
+  /**
+   * Order of CSS properties used to sort the generated CSS. Utilities declaring unlisted properties
+   * are emitted last. Empty by default.
+   */
+  propertyOrder?: string[]
+
+  /**
+   * Order utilities by their variants' positions in `config.variants`. Unset by default.
+   */
+  variantOrder?: boolean
 
   /**
    * Preprocess the incoming utilities, return falsy value to exclude
@@ -1028,7 +1051,7 @@ export interface UserConfig<Theme extends object = object> extends ConfigBase<Th
 export interface UserConfigDefaults<Theme extends object = object> extends ConfigBase<Theme>, UserOnlyOptions<Theme> { }
 
 export interface ResolvedConfig<Theme extends object = object> extends Omit<
-  RequiredByKey<UserConfig<Theme>, 'mergeSelectors' | 'theme' | 'rules' | 'variants' | 'layers' | 'extractors' | 'blocklist' | 'safelist' | 'preflights' | 'sortLayers' | 'variantApplyOrder'>,
+  RequiredByKey<UserConfig<Theme>, 'mergeSelectors' | 'theme' | 'rules' | 'variants' | 'layers' | 'extractors' | 'blocklist' | 'safelist' | 'preflights' | 'sortLayers' | 'variantApplyOrder' | 'propertyOrder'>,
   'rules' | 'shortcuts' | 'autocomplete' | 'presets'
 > {
   presets: Preset<Theme>[]
@@ -1133,6 +1156,7 @@ export interface UtilObject {
   entries: CSSEntries
   parent: string | undefined
   layer: string | undefined
+  /** Position from applied variant handlers, not `RuleMeta.sort`. */
   sort: number | undefined
   noMerge: boolean | undefined
 }
