@@ -934,3 +934,19 @@ describe('preset-mini', () => {
     })
   })
 })
+
+describe('preset-mini fraction utilities', () => {
+  it('does not generate CSS for a malformed fraction', async () => {
+    const { css } = await uno.generate(
+      ['w-1/2', 'w-0/2', 'w-1/0', 'w-1/2/3'],
+      { preflights: false },
+    )
+
+    expect(css).toContain(`.${escapeSelector('w-1/2')}{width:50%;}`)
+    expect(css).toContain(`.${escapeSelector('w-0/2')}{width:0;}`)
+    // a zero denominator used to emit `width:Infinity%`, and the extra
+    // segment of `w-1/2/3` was silently dropped
+    expect(css).not.toContain('Infinity')
+    expect(css).not.toContain(escapeSelector('w-1/2/3'))
+  })
+})

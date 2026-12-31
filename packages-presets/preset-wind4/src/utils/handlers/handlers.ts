@@ -150,9 +150,11 @@ export function fraction(str: string) {
     return
   if (str === 'full')
     return '100%'
-  const [left, right] = str.split('/')
-  const num = Number.parseFloat(left) / Number.parseFloat(right)
-  if (!Number.isNaN(num)) {
+  const parts = str.split('/')
+  if (parts.length !== 2 || !numberRE.test(parts[0]) || !numberRE.test(parts[1]))
+    return
+  const num = Number.parseFloat(parts[0]) / Number.parseFloat(parts[1])
+  if (Number.isFinite(num)) {
     if (num === 0)
       return '0'
     return `${round(num * 100)}%`
