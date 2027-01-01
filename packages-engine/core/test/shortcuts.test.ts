@@ -403,4 +403,38 @@ describe('shortcuts', async () => {
     const { css: cssWind3Child } = await unoWind3.generate('[&>p,&>span]:childutil', { preflights: false })
     expect(cssWind3Child).toContain('.\\[\\&\\>p\\,\\&\\>span\\]\\:childutil>p > *,.\\[\\&\\>p\\,\\&\\>span\\]\\:childutil>span > *{')
   })
+
+  it.each([
+    ['wind3', presetWind3],
+    ['wind4', presetWind4],
+  ])('%s: hoists theme mode variants inside shortcuts to the top level (#4728)', async (_, preset) => {
+    const uno = await createGenerator({
+      presets: [
+        preset() as any,
+      ],
+      shortcuts: {
+        'custom-shortcut': 'text-lg text-red dark:text-blue light:text-green',
+        'nested-shortcut': 'group-hover:custom-shortcut',
+        'inline-dark': [
+          { color: 'red' },
+          'dark:inline-blue',
+        ],
+        'inline-blue': [
+          { color: 'blue' },
+        ],
+      },
+    })
+
+    const { css: directCss } = await uno.generate('group-hover:custom-shortcut', { preflights: false })
+    expect(directCss).toContain('.dark .group:hover .group-hover\\:custom-shortcut{')
+    expect(directCss).toContain('.light .group:hover .group-hover\\:custom-shortcut{')
+    expect(directCss).not.toContain('.group:hover .dark')
+    expect(directCss).not.toContain('.group:hover .light')
+
+    const { css: nestedCss } = await uno.generate('nested-shortcut group-hover:inline-dark', { preflights: false })
+    expect(nestedCss).toContain('.dark .group:hover .nested-shortcut{')
+    expect(nestedCss).toContain('.light .group:hover .nested-shortcut{')
+    expect(nestedCss).toContain('.dark .group:hover .group-hover\\:inline-dark{')
+    expect(nestedCss).not.toContain('.group:hover .dark')
+  })
 })

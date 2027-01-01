@@ -622,26 +622,62 @@ class TokenProcessor<Theme extends object> {
  * of the variants are never mutated, and as an own property so that it survives cloning.
  */
 const SymbolUtilityVariant: unique symbol = Symbol('unocss-utility-variant')
+const SymbolThemeModeVariant: unique symbol = Symbol('unocss-theme-mode-variant')
+const THEME_MODE_VARIANT_NAMES = new Set([
+  'dark',
+  'light',
+  '.dark',
+  '.light',
+  '@dark',
+  '@light',
+])
 
 interface UtilityVariantHandler extends VariantHandler {
   [SymbolUtilityVariant]?: true
+  [SymbolThemeModeVariant]?: true
 }
 
-function markUtilityVariant(handler: VariantHandler): VariantHandler {
-  return isUtilityVariant(handler)
-    ? handler
-    : { ...handler, [SymbolUtilityVariant]: true } as UtilityVariantHandler
+function markUtilityVariant(handler: VariantHandler, themeMode = false): VariantHandler {
+  if (isUtilityVariant(handler) && (!themeMode || isThemeModeVariant(handler)))
+    return handler
+  const marked: UtilityVariantHandler = {
+    ...handler,
+    [SymbolUtilityVariant]: true,
+  }
+  if (themeMode)
+    marked[SymbolThemeModeVariant] = true
+  return marked
 }
 
 function isUtilityVariant(handler: VariantHandler) {
   return (handler as UtilityVariantHandler)[SymbolUtilityVariant] === true
 }
 
+function isThemeModeVariant(handler: VariantHandler) {
+  return (handler as UtilityVariantHandler)[SymbolThemeModeVariant] === true
+}
+
 function unmarkUtilityVariant(handler: VariantHandler): VariantHandler {
-  if (!isUtilityVariant(handler))
+  if (!isUtilityVariant(handler) && !isThemeModeVariant(handler))
     return handler
-  const { [SymbolUtilityVariant]: _, ...rest } = handler as UtilityVariantHandler
+  const { [SymbolUtilityVariant]: _, [SymbolThemeModeVariant]: __, ...rest } = handler as UtilityVariantHandler
   return rest
+}
+
+function hoistShortcutThemeVariants(variants: VariantHandler[], leftToRight: boolean): VariantHandler[] {
+  if (variants.length <= 1 || !variants.some(isThemeModeVariant))
+    return variants
+  if (leftToRight) {
+    return [
+      ...variants.filter(h => !isUtilityVariant(h)),
+      ...variants.filter(isThemeModeVariant),
+      ...variants.filter(h => isUtilityVariant(h) && !isThemeModeVariant(h)),
+    ]
+  }
+  return [
+    ...variants.filter(h => !isThemeModeVariant(h)),
+    ...variants.filter(isThemeModeVariant),
+  ]
 }
 
 class UnoGeneratorInternal<Theme extends object = object> {
@@ -1651,9 +1687,10 @@ class UnoGeneratorInternal<Theme extends object = object> {
         return 'continue'
       handler = { matcher: handler }
     }
+    const isThemeMode = v.name != null && THEME_MODE_VARIANT_NAMES.has(v.name)
     handler = Array.isArray(handler)
-      ? handler.map(markUtilityVariant)
-      : markUtilityVariant(handler)
+      ? handler.map(h => markUtilityVariant(h, isThemeMode))
+      : markUtilityVariant(handler, isThemeMode)
 
     const [,, handlers, variants] = result
     if (Array.isArray(handler)) {
@@ -2822,11 +2859,14 @@ class UnoGeneratorInternal<Theme extends object = object> {
         ])
         return keys.size > 0 && [...keys].every(key => (a as Record<string, unknown>)[key] === (b as Record<string, unknown>)[key])
       }
-      const isDerived = (handler: VariantHandler) => utilityVariants.some(utility => utility === handler || sameHandler(handler, utility))
+      const findDerived = (handler: VariantHandler) => utilityVariants.find(utility => utility === handler || sameHandler(handler, utility))
       // a copy of a variant modified by a callback keeps its mark, drop it
-      variants = variants.map(handler => isDerived(handler)
-        ? markUtilityVariant(handler)
-        : unmarkUtilityVariant(handler))
+      variants = variants.map((handler) => {
+        const derived = findDerived(handler)
+        return derived
+          ? markUtilityVariant(handler, isThemeModeVariant(derived))
+          : unmarkUtilityVariant(handler)
+      })
 
       out.push([
         meta!.__index!,
@@ -3167,18 +3207,22 @@ class UnoGeneratorInternal<Theme extends object = object> {
       const shortcutVariants = isNoMerge
         ? []
         : parentVariants
+      const leftToRight = this.config.variantApplyOrder === 'left-to-right'
       // the variants of the shortcut wrap the ones of its utilities, the handlers injected by
       // the rules keep being applied before all of them
-      const variants = this.config.variantApplyOrder === 'left-to-right' && shortcutVariants.length
-        ? [
-            ...item[4].filter(h => !isUtilityVariant(h)),
-            ...shortcutVariants,
-            ...item[4].filter(isUtilityVariant),
-          ]
-        : [
-            ...item[4],
-            ...shortcutVariants,
-          ]
+      const variants = hoistShortcutThemeVariants(
+        leftToRight && shortcutVariants.length
+          ? [
+              ...item[4].filter(h => !isUtilityVariant(h)),
+              ...shortcutVariants,
+              ...item[4].filter(isUtilityVariant),
+            ]
+          : [
+              ...item[4],
+              ...shortcutVariants,
+            ],
+        leftToRight,
+      )
       for (const util of this.applyVariants(item, variants, raw)) {
         const { selector, entries, parent, sort, noMerge, layer } = util
         // find existing layer and merge
