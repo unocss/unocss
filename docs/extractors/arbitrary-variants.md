@@ -37,12 +37,12 @@ bun add -D @unocss/extractor-arbitrary-variants
 :::
 
 ```ts [uno.config.ts]
-import extractorArbitrary from '@unocss/extractor-arbitrary-variants'
+import { extractorArbitraryVariants } from '@unocss/extractor-arbitrary-variants'
 import { defineConfig } from 'unocss'
 
 export default defineConfig({
   extractors: [
-    extractorArbitrary(),
+    extractorArbitraryVariants(),
   ],
 })
 ```
