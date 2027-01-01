@@ -393,4 +393,46 @@ describe('wind4 / Tailwind composition contracts', () => {
     for (const root of [tailwind, wind])
       expect(declarations(root, candidate)['text-decoration-color']).toBe(value)
   })
+
+  it.each([
+    ['stroke-[none]', 'none'],
+    ['stroke-[url(#grad)]', 'url(#grad)'],
+    ['stroke-(--paint)', 'var(--paint)'],
+    ['stroke-[var(--paint)]', 'var(--paint)'],
+  ])('stroke assigns the non-color arbitrary value as is: %s', async (candidate, value) => {
+    const { wind, tailwind } = await generate(candidate)
+    for (const root of [tailwind, wind])
+      expect(declarations(root, candidate).stroke).toBe(value)
+  })
+
+  it.each([
+    ['stroke-[length:3px]', 'stroke-width', '3px'],
+    ['stroke-(length:--width)', 'stroke-width', 'var(--width)'],
+    ['stroke-[rgb(255_0_0)]/50', 'stroke', 'color-mix(in oklab, rgb(255 0 0) 50%, transparent)'],
+  ])('stroke keeps hinted lengths and color modifiers on the right path: %s', async (candidate, property, value) => {
+    const { wind, tailwind } = await generate(candidate)
+    for (const root of [tailwind, wind])
+      expect(declarations(root, candidate)[property]).toBe(value)
+  })
+
+  it('stroke keeps variable modifiers and color functions on the color resolver path', async () => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+    for (const [candidate, value] of [
+      ['stroke-$brand/50', 'color-mix(in oklab, var(--brand) 50%, transparent)'],
+      ['stroke-(--brand)/50', 'color-mix(in oklab, var(--brand) 50%, transparent)'],
+      ['stroke-[oklch(0.6_0.2_30)]', 'color-mix(in oklab, oklch(0.6 0.2 30) var(--un-stroke-opacity), transparent)'],
+      ['stroke-[rgb(255_0_0)]', 'color-mix(in oklab, rgb(255 0 0) var(--un-stroke-opacity), transparent)'],
+    ] as const) {
+      const root = parse((await uno.generate(candidate)).css)
+      expect(declarations(root, candidate).stroke).toBe(value)
+    }
+
+    const withOpacity = parse((await uno.generate(['stroke-[rgb(255_0_0)]', 'stroke-op-50'])).css)
+    expect(declarations(withOpacity, 'stroke-op-50')['--un-stroke-opacity']).toBe('50%')
+    expect(declarations(withOpacity, 'stroke-[rgb(255_0_0)]').stroke).toContain('var(--un-stroke-opacity)')
+  })
 })
