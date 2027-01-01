@@ -20,6 +20,9 @@ function resolveModifier(modifier?: string) {
   if (modifier) {
     if (modifier.startsWith('[') && modifier.endsWith(']')) {
       interpolationMethod = modifier.slice(1, -1)
+      // e.g. `in_hsl_longer_hue`
+      if (/^in(?:_[a-z\d-]+)+$/i.test(interpolationMethod))
+        interpolationMethod = interpolationMethod.replaceAll('_', ' ')
     }
     else {
       switch (modifier) {
