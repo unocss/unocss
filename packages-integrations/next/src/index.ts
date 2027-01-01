@@ -1,5 +1,5 @@
 import type { FilterPattern } from '@unocss/core'
-import type { NextConfigLike } from './types'
+import type { NextConfigInput, NextConfigLike } from './types'
 import { createRequire } from 'node:module'
 import process from 'node:process'
 import { loadConfig } from '@unocss/config'
@@ -9,11 +9,14 @@ import { defaultPipelineExclude, defaultPipelineInclude } from '#integration/def
 
 const require = /* @__PURE__ */ createRequire(import.meta.url)
 
-export function withUnoCSS<T extends object>(nextConfig: T = {} as T) {
-  return async (): Promise<T> => {
-    const config = nextConfig as NextConfigLike
+export function withUnoCSS<T extends object>(nextConfig: NextConfigInput<T> = {} as T) {
+  return async (phase?: any, context?: any): Promise<T> => {
+    const userConfig = await (typeof nextConfig === 'function'
+      ? nextConfig(phase, context)
+      : nextConfig)
+    const config = userConfig as NextConfigLike
     const root = process.cwd()
-    const { config: rawConfig } = await loadConfig(root)
+    const { config: rawConfig, sources } = await loadConfig(root)
 
     const resolvedConfig = await resolveConfig(rawConfig)
 
@@ -32,10 +35,14 @@ export function withUnoCSS<T extends object>(nextConfig: T = {} as T) {
       },
     ]
 
+    // `next build <dir>` keeps the original cwd, so the config might not be found here.
+    // The loaders look in the project root instead, so let them decide if there are transformers.
+    const maybeTransformers = !sources.length || resolvedConfig.transformers?.length
+
     // add source code loader only if any transformers exist
     // use raw content.pipeline to match logic inside applyTransformers
     const pipeline = rawConfig.content?.pipeline
-    if (pipeline !== false && resolvedConfig.transformers?.length) {
+    if (pipeline !== false && maybeTransformers) {
       const include = toConditions(pipeline?.include ?? defaultPipelineInclude, root)
       const exclude = toConditions(pipeline?.exclude ?? defaultPipelineExclude, root)
 
@@ -65,7 +72,7 @@ export function withUnoCSS<T extends object>(nextConfig: T = {} as T) {
     const userWebpack = config.webpack
 
     return {
-      ...nextConfig,
+      ...userConfig,
       turbopack: {
         ...turbopack,
         rules: mergeRules(ours, turbopack.rules),
@@ -115,13 +122,16 @@ function toConditions(pattern: FilterPattern, root: string) {
   }))
 }
 
-// turbopack expects relative path in globs
+// turbopack matches globs against paths starting with `./` or `../`, without normalizing either
 function toRelativeGlob(pattern: string, root: string) {
-  if (pattern.startsWith('./') || pattern.startsWith('**'))
+  if (pattern.startsWith('**'))
     return pattern
-  return `./${isAbsolute(pattern)
+  const path = isAbsolute(pattern)
     ? relative(root, pattern)
-    : pattern}`
+    : pattern
+  return /^\.\.?\//.test(path)
+    ? path
+    : `./${path}`
 }
 
 export default withUnoCSS

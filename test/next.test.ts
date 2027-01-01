@@ -423,6 +423,53 @@ describe('withUnoCSS', () => {
     expect(loadersOf((await resolveRules(`{ ${transformers}, content: { pipeline: false } }`))['**'])).toEqual(['loader-css'])
   })
 
+  it('adds the source loader when the config is not in the cwd', async () => {
+    const { withUnoCSS } = await import('@unocss/next')
+    const config: any = await withUnoCSS({})()
+    expect(loadersOf(config.turbopack.rules['**'])).toEqual(['loader-css', 'loader-source'])
+  })
+
+  it('accepts function and promise configs', async () => {
+    const { withUnoCSS } = await import('@unocss/next')
+    const fromFunction: any = await withUnoCSS((phase, { defaultConfig }) => ({
+      env: { phase, ...defaultConfig },
+    }))('build', {
+      defaultConfig: { a: 1 },
+    })
+    expect(fromFunction.env).toEqual({ phase: 'build', a: 1 })
+    expect(fromFunction.turbopack.rules).toHaveProperty('**')
+
+    const nested: any = await withUnoCSS(withUnoCSS({ distDir: 'nested' }))()
+    expect(nested.distDir).toBe('nested')
+
+    const fromPromise: any = await withUnoCSS(Promise.resolve({ distDir: 'promise' }))()
+    expect(fromPromise.distDir).toBe('promise')
+  })
+
+  it('converts pipeline globs to the form turbopack matches against', async () => {
+    const include = [
+      'app/**/*.tsx',
+      './src/**/*.tsx',
+      '../ui/**/*.tsx',
+      '**/*.jsx',
+      resolve(dir, 'lib/**/*.tsx'),
+      resolve(dir, '../shared/**/*.tsx'),
+    ]
+    const rules = await resolveRules(`{
+      transformers: [{ name: 'test', transform() {} }],
+      content: { pipeline: { include: ${JSON.stringify(include)} } },
+    }`)
+    const { any } = rules['**'][1].condition.all.find((condition: any) => condition.any)
+    expect(any.map((condition: any) => condition.path)).toEqual([
+      './app/**/*.tsx',
+      './src/**/*.tsx',
+      '../ui/**/*.tsx',
+      '**/*.jsx',
+      './lib/**/*.tsx',
+      '../shared/**/*.tsx',
+    ])
+  })
+
   it('keeps user rules', async () => {
     const svg = {
       loaders: ['svg-loader'],

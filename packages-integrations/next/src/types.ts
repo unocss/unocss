@@ -7,6 +7,8 @@ export interface LoaderContext {
   addContextDependency: (dir: string) => void
 }
 
+export type NextConfigInput<T> = T | Promise<T> | ((phase: string, context: { defaultConfig: any }) => T | Promise<T>)
+
 // importing from next brings in `next/types/global.d.ts` which breaks `import.meta.glob<T>()`
 export interface NextConfigLike {
   turbopack?: {

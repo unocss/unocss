@@ -101,7 +101,7 @@ export default defineConfig({
 
 #### Transforming `.js` or `.ts` files
 
-You will need to set `content.pipeline.include` for transformers to run in `.js` or `.ts` files.
+You will need to set `content.pipeline.include` for transformers to run in `.js` or `.ts` files. Unlike in Vite, adding a `@unocss-include` comment to the file is not enough.
 
 ```ts [uno.config.ts]
 export default defineConfig({
