@@ -1,7 +1,8 @@
 import { runInNewContext } from 'node:vm'
+import { createGenerator } from '@unocss/core'
 import { describe, expect, it } from 'vitest'
 import { LAYER_MARK_ALL } from '#integration/constants'
-import { getCssEscaperForJsContent, getLayerPlaceholder, LAYER_PLACEHOLDER_RE, resolveLayer } from '#integration/layers'
+import { getCssEscaperForJsContent, getDirectiveLayers, getLayerPlaceholder, LAYER_PLACEHOLDER_RE, resolveLayer } from '#integration/layers'
 
 describe('resolveLayer', () => {
   it('matches virtual CSS ids with query strings', async () => {
@@ -17,6 +18,31 @@ describe('resolveLayer', () => {
     expect(await resolveLayer(ctx, '/__uno.css?inline')).toBe(LAYER_MARK_ALL)
     expect(await resolveLayer(ctx, '/src/__uno.css?inline')).toBe(LAYER_MARK_ALL)
     expect(await resolveLayer(ctx, '/__uno_shortcuts.css?inline')).toBe('shortcuts')
+  })
+})
+
+describe('getDirectiveLayers', () => {
+  it.each([undefined, 'all', '!base'])('declares the layer order before the first layer block for %s', async (params) => {
+    const uno = await createGenerator({
+      outputToCssLayers: { allLayers: true },
+      layers: { components: -2, utilities: 1 },
+      rules: [
+        [
+          'foo',
+          { display: 'flex' },
+          { layer: 'utilities' },
+        ],
+      ],
+    })
+    const result = await uno.generate('foo', { preflights: false })
+    const emitted: string[] = []
+    const css = getDirectiveLayers(result, params, emitted)
+
+    const order = css.search(/@layer [^;{]*components,[^;{]*utilities;/)
+    expect(order).toBeGreaterThanOrEqual(0)
+    expect(order).toBeLessThan(css.search(/@layer utilities\s*\{/))
+    if (params)
+      expect(emitted).toContain('utilities')
   })
 })
 

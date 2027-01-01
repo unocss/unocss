@@ -84,6 +84,12 @@
       "@unocss/language-server/*": [
         "./packages-integrations/language-server/src/*"
       ],
+      "@unocss/next": [
+        "./packages-integrations/next/src/"
+      ],
+      "@unocss/next/*": [
+        "./packages-integrations/next/src/*"
+      ],
       "@unocss/nuxt": [
         "./packages-integrations/nuxt/src/"
       ],
