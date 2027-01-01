@@ -67,10 +67,14 @@ export function getDirectiveLayers(
     return ''
   }
 
-  const layers = ((!includes.length || includes.includes('all'))
+  const selectsAll = !includes.length || includes.includes('all')
+  const layers = (selectsAll
     ? result.layers
     : includes).filter(name => !excludes.includes(name))
   emitted.push(...layers)
+
+  if (selectsAll)
+    return result.getLayers(layers) // includes the `@layer a, b;` order statement
 
   return layers.map(name => result.getLayer(name)).filter(Boolean).join('\n')
 }

@@ -72,6 +72,7 @@ async function reloadIfConfigChanged(entry: CachedContext): Promise<LoadedContex
   if (changed) {
     await ctx.reloadConfig()
     entry.revision++
+    return reloadIfConfigChanged(entry) // record files added by the reload
   }
 
   return { ctx, revision: entry.revision }

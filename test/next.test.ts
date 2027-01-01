@@ -245,6 +245,32 @@ describe('next css loader', () => {
     }
   })
 
+  it('notices the first edit to a config dependency added by a reload', async () => {
+    const dir = await fs.mkdtemp(resolve(tmpdir(), 'unocss-next-'))
+    const config = resolve(dir, 'uno.config.ts')
+    const dep = resolve(dir, 'theme.json')
+    const run = () => runCssLoader('@unocss;', resolve(dir, 'globals.css'), dir)
+    try {
+      await fs.writeFile(resolve(dir, 'index.html'), '<div class="my-rule"></div>')
+      await fs.writeFile(dep, '{ "color": "red" }')
+      await fs.writeFile(config, `export default { rules: [['my-rule', { color: 'green' }]] }`)
+      expect(await run()).toContain('color:green')
+
+      await fs.writeFile(config, `import fs from 'node:fs'
+      const { color } = JSON.parse(fs.readFileSync(${JSON.stringify(dep)}, 'utf-8'))
+      export default { configDeps: ['theme.json'], rules: [['my-rule', { color }]] }`)
+      await fs.utimes(config, 1, 1)
+      expect(await run()).toContain('color:red')
+
+      await fs.writeFile(dep, '{ "color": "blue" }')
+      await fs.utimes(dep, 1, 1)
+      expect(await run()).toContain('color:blue')
+    }
+    finally {
+      await fs.rm(dir, { recursive: true, force: true })
+    }
+  })
+
   it('applies transformers to source, scanned files and css', async () => {
     const dir = resolve(import.meta.dirname, 'fixtures/next-transformers')
     const page = resolve(dir, 'page.tsx')
