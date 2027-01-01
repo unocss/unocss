@@ -299,16 +299,20 @@ describe('vue-scoped fixtures', () => {
     }
   })
 
-  it('ignores Vue sub-requests when @vitejs/plugin-vue uses an unanchored include regex', async () => {
+  it('ignores Vue sub-requests and Vite asset queries when @vitejs/plugin-vue uses an unanchored include regex', async () => {
     const dir = await mkdtemp(join(tmpdir(), 'unocss-vue-scoped-subrequest-'))
     try {
       await writeFile(join(dir, 'index.html'), '<script type="module" src="/main.ts"></script>')
       await writeFile(join(dir, 'main.ts'), `import { createApp } from 'vue'\nimport App from './App.vue'\ncreateApp(App).mount('#app')\n`)
+      const childRaw = `<template><div class="text-red">hello from child</div></template>`
+      await writeFile(join(dir, 'Child.vue'), childRaw)
       await writeFile(join(dir, 'App.vue'), [
         '<script setup lang="ts">',
+        'import raw from "./Child.vue?raw"',
+        'import url from "./Child.vue?url"',
         'const label: string = \'hello\'',
         '</script>',
-        '<template><div class="text-purple-500">{{ label }}</div></template>',
+        '<template><div class="text-purple-500">{{ label }}</div><div>{{ raw }} {{ url }}</div></template>',
       ].join('\n'))
 
       await build({
@@ -332,11 +336,17 @@ describe('vue-scoped fixtures', () => {
           rollupOptions: {
             external: ['vue'],
           },
+          assetsInlineLimit: 0, // to test ?url import
         },
       })
 
       const css = await getGlobContent(dir, 'dist/**/*.css')
       expect(css).contains('.text-purple-500[data-v-')
+      expect(css).not.contains('.text-red')
+
+      const js = await getGlobContent(dir, 'dist/**/*.js')
+      expect(js).contains(JSON.stringify(childRaw))
+      expect(js).contains('assets/Child-')
     }
     finally {
       await rm(dir, { recursive: true, force: true })

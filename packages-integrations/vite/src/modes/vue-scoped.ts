@@ -32,13 +32,21 @@ interface VuePluginApi {
   }
 }
 
-// Exclude Vue SFC sub-requests (e.g. `App.vue?vue&type=script&setup=true&lang.ts`).
-// Because `filterSFC` inherits `@vitejs/plugin-vue`'s raw `include` pattern, an unanchored
-// regex like `/\.vue/` would otherwise match generated sub-modules and append `<style scoped>`
-// to non-SFC code. Uses the same pattern as `@vitejs/plugin-vue`:
-// https://github.com/vitejs/vite-plugin-vue/blob/6aed9613af3749ff58503c59fcd7802fcb52469b/packages/plugin-vue/src/index.ts#L387
-function isVueSubRequest(id: unknown): boolean {
-  return typeof id === 'string' && /[?&]vue\b/.test(id)
+// Mimic `@vitejs/plugin-vue`'s request filtering: split the query string, skip
+// Vue sub-requests (`?vue`, for script/template/style blocks) and Vite asset
+// queries (`?raw`, `?url`), and match the inherited `include`/`exclude` filter
+// against the query-stripped filename, so that we don't transform these requests.
+// https://github.com/vitejs/vite-plugin-vue/blob/6aed9613af3749ff58503c59fcd7802fcb52469b/packages/plugin-vue/src/index.ts#L497-L508
+// https://github.com/vitejs/vite-plugin-vue/blob/6aed9613af3749ff58503c59fcd7802fcb52469b/packages/plugin-vue/src/utils/query.ts#L13-L38
+function parseVueRequest(id: string) {
+  const [filename, rawQuery] = id.split('?', 2)
+  if (!rawQuery)
+    return { filename, isIgnoredQuery: false }
+  const query = new URLSearchParams(rawQuery)
+  return {
+    filename,
+    isIgnoredQuery: query.has('vue') || query.has('raw') || query.has('url'),
+  }
 }
 
 export function VueScopedPlugin(ctx: UnocssPluginContext): Plugin {
@@ -246,7 +254,12 @@ export function VueScopedPlugin(ctx: UnocssPluginContext): Plugin {
         vuePlugin?.exclude ?? vuePlugin?.options?.exclude ?? [],
         bases,
       )
-      filterSFC = id => !isVueSubRequest(id) && matchesSFC(id)
+      filterSFC = (id) => {
+        if (typeof id !== 'string')
+          return false
+        const { filename, isIgnoredQuery } = parseVueRequest(id)
+        return !isIgnoredQuery && matchesSFC(filename)
+      }
     },
     transformIndexHtml: {
       order: 'pre',
