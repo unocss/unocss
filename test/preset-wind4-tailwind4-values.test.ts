@@ -212,6 +212,21 @@ describe('wind4 / Tailwind values and nested utilities', () => {
     expect(declarations(wind, '-bg-linear-(--angle)')['--un-gradient-position']).toBe('calc(var(--angle) * -1)')
   })
 
+  it.each([
+    ['bg-linear-to-r/[in_hsl_longer_hue]', 'to right in hsl longer hue'],
+    ['bg-linear-45/[in_oklch]', '45deg in oklch'],
+    ['bg-conic-90/[in_hsl_longer_hue]', 'from 90deg in hsl longer hue'],
+    ['bg-linear-to-r/[var(--gradient_mode)]', 'to right var(--gradient_mode)'],
+  ])('%s decodes arbitrary gradient interpolation modifier', async (candidate, position) => {
+    const { wind, tailwind } = await generate(candidate)
+    for (const [root, prefix] of [
+      [tailwind, 'tw'],
+      [wind, 'un'],
+    ] as const) {
+      expect(declarationPaths(root, `--${prefix}-gradient-position`, position)).toHaveLength(1)
+    }
+  })
+
   it.each(['linear', 'radial', 'conic'])('mask-%s from/to positions feed its gradient', async (gradient) => {
     const tokens = [`mask-${gradient}-from-[13px]`, `mask-${gradient}-to-[37px]`]
     const { wind, tailwind } = await generate(tokens)
