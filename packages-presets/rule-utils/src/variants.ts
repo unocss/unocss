@@ -2,7 +2,8 @@ import type { Arrayable, VariantContext, VariantHandlerContext, VariantObject } 
 import { toArray } from '@unocss/core'
 import { generateBreakpointMediaQuery, getBracket, resolveBreakpoints } from './utilities'
 
-const sizePseudo = /(max|min)-\[([^\]]*)\]:/
+// Not after `not-`: the negated query is handled by the preset that supports it.
+const sizePseudo = /(?<!not-)(max|min)-\[([^\]]*)\]:/
 const reLengthSize = /^(\d+(?:\.\d+)?|\.\d+)(px|r?em)$/
 
 function sizeToPx(size: string) {
