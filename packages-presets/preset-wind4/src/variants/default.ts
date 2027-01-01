@@ -23,6 +23,7 @@ import {
   variantVariables,
 } from './misc'
 import { variantNegative } from './negative'
+import { variantNotQueries } from './not'
 import { placeholderModifier } from './placeholder'
 import { variantPartClasses, variantPseudoClassesAndElements, variantPseudoClassFunctions, variantTaggedPseudoClasses } from './pseudo'
 import { variantStartingStyle } from './startingstyle'
@@ -40,6 +41,7 @@ export function variants(options: PresetWind4Options): Variant<Theme>[] {
     variantStartingStyle,
     variantImportant(),
     variantSupports,
+    variantNotQueries(),
     variantNoscript,
     variantScripting,
     variantPrint,

@@ -2742,3 +2742,70 @@ describe('tailwind v4 not-supports variants', () => {
     expect(css).toContain('@supports not ((content:"(") and (content:")")){')
   })
 })
+
+describe('tailwind v4 not- media and container query variants', () => {
+  async function generate(input: string | string[]) {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+    const { css } = await uno.generate(input, { preflights: false })
+    return css
+  }
+
+  it.each([
+    ['not-print:flex', '@media not print'],
+    ['not-noscript:flex', '@media not (scripting: none)'],
+    ['not-motion-reduce:flex', '@media not (prefers-reduced-motion: reduce)'],
+    ['not-contrast-more:flex', '@media not (prefers-contrast: more)'],
+    ['not-portrait:flex', '@media not (orientation: portrait)'],
+    ['not-forced-colors:flex', '@media not (forced-colors: active)'],
+    ['not-inverted-colors:flex', '@media not (inverted-colors: inverted)'],
+    ['not-pointer-coarse:flex', '@media not (pointer: coarse)'],
+    ['not-any-pointer-fine:flex', '@media not (any-pointer: fine)'],
+    ['not-sm:flex', '@media not (min-width: 40rem)'],
+    ['not-min-sm:flex', '@media not (min-width: 40rem)'],
+    ['not-max-sm:flex', '@media not (max-width: calc(40rem - 0.1px))'],
+    ['not-at-sm:flex', '@media not ((min-width: 40rem) and (max-width: calc(48rem - 0.1px)))'],
+    ['not-min-[300px]:flex', '@media not (min-width: 300px)'],
+    ['not-max-[300px]:flex', '@media not (max-width: 300px)'],
+    ['not-@sm:flex', '@container not (width >= 24rem)'],
+    ['not-@max-sm:flex', '@container not (width < 24rem)'],
+    ['not-@[300px]:flex', '@container not (width >= 300px)'],
+    ['not-@sm/main:flex', '@container main not (width >= 24rem)'],
+  ])('%s', async (input, parent) => {
+    const css = await generate(input)
+    expect(css).toContain(`${parent}{\n.${escapeSelector(input)}{display:flex;}\n}`)
+  })
+
+  it('stacks with other variants', async () => {
+    expect(await generate('sm:not-md:flex')).toContain('@media (min-width: 40rem){@media not (min-width: 48rem){')
+    expect(await generate('not-sm:not-print:flex')).toContain('@media not (min-width: 40rem){@media not print{')
+    expect(await generate('hover:not-sm:flex')).toContain(`@media not (min-width: 40rem){\n.${escapeSelector('hover:not-sm:flex')}:hover{display:flex;}`)
+    expect(await generate('hover:not-min-[300px]:flex')).toContain(`@media not (min-width: 300px){\n.${escapeSelector('hover:not-min-[300px]:flex')}:hover{display:flex;}`)
+  })
+
+  it('only negates the variant it is attached to', async () => {
+    const css = await generate('not-hover:min-[300px]:flex')
+    expect(css).toContain(`@media (min-width: 300px){\n.${escapeSelector('not-hover:min-[300px]:flex')}:not(:hover){display:flex;}`)
+  })
+
+  it('is ordered after plain utilities and before the other breakpoints', async () => {
+    const order = [
+      'flex',
+      'not-@sm:flex',
+      'not-max-md:flex',
+      'not-max-sm:flex',
+      'not-sm:flex',
+      'not-md:flex',
+      '@sm:flex',
+      'max-sm:flex',
+      'sm:flex',
+    ]
+    const css = await generate([...order].reverse())
+    const positions = order.map(i => css.indexOf(`.${escapeSelector(i)}{`))
+    expect(positions).not.toContain(-1)
+    expect(positions).toEqual([...positions].sort((a, b) => a - b))
+  })
+})

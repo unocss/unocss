@@ -6,6 +6,7 @@ export declare function variantBreakpoints(): VariantObject<Theme>;
 export declare function variantColorsMediaOrClass(_?: PresetWind4Options): Variant<Theme>[];
 export declare function variantImportant(): VariantObject<Theme>;
 export declare function variantMinBreakpoints(): VariantObject<Theme>;
+export declare function variantNotQueries(): VariantObject<Theme>;
 export declare function variantPseudoClassesAndElements(): VariantObject<Theme>[];
 export declare function variantPseudoClassFunctions(): VariantObject<Theme>;
 export declare function variants(_: PresetWind4Options): Variant<Theme>[];
