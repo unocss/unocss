@@ -1,10 +1,10 @@
-import type { UnocssPluginContext } from '@unocss/core'
+import type { FilterPattern, UnocssPluginContext } from '@unocss/core'
 import type { ModuleNode, Plugin, ResolvedConfig, ViteDevServer } from 'vite'
 import type { VitePluginConfig } from '../types'
 import process from 'node:process'
 import { LAYER_PREFLIGHTS } from '@unocss/core'
 import { createPipelineFilter } from '#integration/context'
-import { defaultPipelineExclude } from '#integration/defaults'
+import { defaultPipelineExclude, defaultPipelineInclude } from '#integration/defaults'
 import { getHash } from '#integration/hash'
 import { stripExtractIgnored } from '#integration/utils'
 import { fromViteVirtualId, toViteClientPath, toViteVirtualId } from '../virtual'
@@ -21,9 +21,38 @@ interface ScopedStyleEntry {
   hash: string
 }
 
+// `@vitejs/plugin-vue` v6 exposes `include`/`exclude` directly on `api`,
+// while v5 exposed them under `api.options`.
+interface VuePluginApi {
+  include?: FilterPattern
+  exclude?: FilterPattern
+  options?: {
+    include?: FilterPattern
+    exclude?: FilterPattern
+  }
+}
+
+// Mimic `@vitejs/plugin-vue`'s request filtering: split the query string, skip
+// Vue sub-requests (`?vue`, for script/template/style blocks) and Vite asset
+// queries (`?raw`, `?url`), and match the inherited `include`/`exclude` filter
+// against the query-stripped filename, so that we don't transform these requests.
+// https://github.com/vitejs/vite-plugin-vue/blob/6aed9613af3749ff58503c59fcd7802fcb52469b/packages/plugin-vue/src/index.ts#L497-L508
+// https://github.com/vitejs/vite-plugin-vue/blob/6aed9613af3749ff58503c59fcd7802fcb52469b/packages/plugin-vue/src/utils/query.ts#L13-L38
+function parseVueRequest(id: string) {
+  const [filename, rawQuery] = id.split('?', 2)
+  if (!rawQuery)
+    return { filename, isIgnoredQuery: false }
+  const query = new URLSearchParams(rawQuery)
+  return {
+    filename,
+    isIgnoredQuery: query.has('vue') || query.has('raw') || query.has('url'),
+  }
+}
+
 export function VueScopedPlugin(ctx: UnocssPluginContext): Plugin {
   // Set in `configResolved()`, which Vite calls before any transform.
   let filter: (id: unknown) => boolean = () => false
+  let filterSFC: (id: unknown) => boolean = () => false
   let globalLayers: string[] = []
   let globalStylesInjected = false
   let styleOrder: 'before' | 'after' = 'after'
@@ -196,6 +225,7 @@ export function VueScopedPlugin(ctx: UnocssPluginContext): Plugin {
     },
     async configResolved(viteConfig: ResolvedConfig) {
       const { config } = await ctx.ready
+      const vuePlugin = viteConfig.plugins.find(p => p.name === 'vite:vue')?.api as VuePluginApi | undefined
       isServe = viteConfig.command === 'serve'
       styleOrder = (config as VitePluginConfig).vueScoped?.styleOrder ?? 'after'
 
@@ -205,18 +235,31 @@ export function VueScopedPlugin(ctx: UnocssPluginContext): Plugin {
       // served as shared, unscoped CSS modules instead (#4825).
       globalLayers = resolveGlobalLayers()
 
+      const bases = [
+        viteConfig.root,
+        process.cwd(),
+      ]
       filter = config.content?.pipeline === false
         ? () => false
         : createPipelineFilter(
             // Same fallback rule as `createContext`: only a real pattern list
             // replaces the default; an empty list is a real list.
-            config.content?.pipeline?.include || [/\.vue$/],
+            config.content?.pipeline?.include || defaultPipelineInclude,
             config.content?.pipeline?.exclude || defaultPipelineExclude,
-            [
-              viteConfig.root,
-              process.cwd(),
-            ],
+            bases,
           )
+      const matchesSFC = createPipelineFilter(
+        vuePlugin?.include ?? vuePlugin?.options?.include ?? [/\.vue$/],
+        // No default exclude here because `filter` already applies `defaultPipelineExclude`.
+        vuePlugin?.exclude ?? vuePlugin?.options?.exclude ?? [],
+        bases,
+      )
+      filterSFC = (id) => {
+        if (typeof id !== 'string')
+          return false
+        const { filename, isIgnoredQuery } = parseVueRequest(id)
+        return !isIgnoredQuery && matchesSFC(filename)
+      }
     },
     transformIndexHtml: {
       order: 'pre',
@@ -305,7 +348,7 @@ export function VueScopedPlugin(ctx: UnocssPluginContext): Plugin {
       },
     },
     async transform(code, id) {
-      if (!filter(id) || !id.endsWith('.vue'))
+      if (!filter(id) || !filterSFC(id))
         return
       const css = await transformSFC(code, id)
 
@@ -318,7 +361,7 @@ export function VueScopedPlugin(ctx: UnocssPluginContext): Plugin {
     },
     handleHotUpdate(ctx) {
       const read = ctx.read
-      if (filter(ctx.file)) {
+      if (filter(ctx.file) && filterSFC(ctx.file)) {
         ctx.read = async () => {
           const code = await read()
           return await transformSFC(code, ctx.file) || code
