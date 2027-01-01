@@ -331,6 +331,22 @@ describe('preset-wind4', () => {
     expect(blocks).toEqual([...blocks].sort((a, b) => a - b))
   })
 
+  it.each([
+    ['hover:@min-[300px]:flex', '@container (width >= 300px)', ':hover'],
+    ['hover:@max-[300px]:flex', '@container (width < 300px)', ':hover'],
+    ['not-first:@max-[20rem]:flex', '@container (width < 20rem)', ':not(:first-child)'],
+    ['md:@min-[300px]:flex', '@media (min-width: 48rem){@container (width >= 300px)', ''],
+    ['@sm:hover:@max-[600px]:flex', '@container (width >= 24rem){@container (width < 600px)', ':hover'],
+  ])('supports an arbitrary container size behind another variant: %s', async (input, parent, pseudo) => {
+    const uno = await createGenerator({
+      presets: [
+        presetWind4(),
+      ],
+    })
+    const { css } = await uno.generate(input, { preflights: false })
+    expect(css).toContain(`${parent}{\n.${escapeSelector(input)}${pseudo}{display:flex;}`)
+  })
+
   it('keeps max-[...] as a media query when container queries are matched first', async () => {
     const uno = await createGenerator({
       presets: [

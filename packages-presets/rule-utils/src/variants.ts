@@ -2,7 +2,8 @@ import type { Arrayable, VariantContext, VariantHandlerContext, VariantObject } 
 import { toArray } from '@unocss/core'
 import { generateBreakpointMediaQuery, getBracket, resolveBreakpoints } from './utilities'
 
-const sizePseudo = /(max|min)-\[([^\]]*)\]:/
+// Not after `@`: `@min-[...]` and `@max-[...]` are container queries.
+const sizePseudo = /(?<!@)(max|min)-\[([^\]]*)\]:/
 const reLengthSize = /^(\d+(?:\.\d+)?|\.\d+)(px|r?em)$/
 
 function sizeToPx(size: string) {
