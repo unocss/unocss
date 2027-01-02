@@ -1,7 +1,7 @@
 import type { UserConfig } from '@unocss/core'
 import { mkdtemp, realpath, rm, utimes, writeFile } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, normalize } from 'node:path'
 import { escapeSelector } from '@unocss/core'
 import postcssPlugin from '@unocss/postcss'
 import presetWind from '@unocss/preset-wind'
@@ -379,6 +379,36 @@ export default {
     }
     finally {
       delete globals.__unoPostcssConfigLoads
+      await rm(cwd, { recursive: true, force: true })
+    }
+  })
+
+  it('emits dir-dependency messages for filesystem globs and dependency for config sources', async () => {
+    const cwd = await realpath(await mkdtemp(join(tmpdir(), 'unocss-postcss-deps-')))
+    const configFile = join(cwd, 'uno.config.ts')
+    const from = join(cwd, 'style.css')
+    await writeFile(configFile, configSource('red'))
+    await writeFile(join(cwd, 'index.html'), '<div class="probe"></div>')
+    const processor = postcss(postcssPlugin({ cwd }))
+
+    try {
+      const result = await processor.process('@unocss;', { from })
+      expect(result.messages).toContainEqual({
+        type: 'dir-dependency',
+        plugin: 'unocss',
+        dir: normalize(cwd),
+        glob: '*.html',
+        parent: from,
+      })
+      expect(result.messages).toContainEqual({
+        type: 'dependency',
+        plugin: 'unocss',
+        file: normalize(configFile),
+        parent: from,
+      })
+    }
+    finally {
+      delete (globalThis as { __unoPostcssConfigLoads?: number }).__unoPostcssConfigLoads
       await rm(cwd, { recursive: true, force: true })
     }
   })

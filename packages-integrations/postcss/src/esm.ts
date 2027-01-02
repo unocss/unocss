@@ -4,7 +4,7 @@ import type { UnoGenerator } from '@unocss/core'
 import type { Result, Root } from 'postcss'
 import type { UnoPostcssPluginOptions } from './types'
 import { readFile, stat } from 'node:fs/promises'
-import { normalize } from 'node:path'
+import { normalize, resolve } from 'node:path'
 import process from 'node:process'
 import { createRecoveryConfigLoader } from '@unocss/config'
 import { createGenerator } from '@unocss/core'
@@ -16,6 +16,30 @@ import { groupFilesystemGlobs, nodeModulesGlobIgnore, normalizeFilesystemGlob } 
 import { parseApply } from './apply'
 import { parseScreen } from './screen'
 import { parseTheme } from './theme'
+
+const GLOB_MAGIC_RE = /[*?[\]{}()!]/
+
+function resolveGlobDirDependency(cwd: string, pattern: string): { dir: string, glob: string } | undefined {
+  if (pattern.startsWith('!'))
+    return undefined
+  const clean = pattern.startsWith('./')
+    ? pattern.slice(2)
+    : pattern
+  const segments = clean.split('/')
+  const staticSegments: string[] = []
+  let i = 0
+  while (i < segments.length && !GLOB_MAGIC_RE.test(segments[i])) {
+    if (segments[i])
+      staticSegments.push(segments[i])
+    i++
+  }
+  if (i >= segments.length)
+    return undefined
+  return {
+    dir: normalize(resolve(cwd, ...staticSegments)),
+    glob: segments.slice(i).join('/'),
+  }
+}
 
 export function createPlugin(options: UnoPostcssPluginOptions) {
   const {
@@ -89,6 +113,14 @@ export function createPlugin(options: UnoPostcssPluginOptions) {
 
     try {
       const cfg = await config
+      for (const source of cfg.sources) {
+        result.messages.push({
+          type: 'dependency',
+          plugin: directiveMap.unocss,
+          file: normalize(source),
+          parent: from,
+        })
+      }
       if (cfg.sources.length) {
         const config_mtime = Math.floor((await stat(cfg.sources[0])).mtimeMs)
         if (config_mtime > last_config_mtime) {
@@ -105,6 +137,21 @@ export function createPlugin(options: UnoPostcssPluginOptions) {
     const globs = (uno.config.content?.filesystem ?? defaultFilesystemGlobs).map(normalizeFilesystemGlob)
     const globGroups = groupFilesystemGlobs(globs)
     const plainContent = uno.config.content?.inline ?? []
+
+    if (isScanTarget) {
+      for (const pattern of globs) {
+        const dep = resolveGlobDirDependency(cwd, pattern)
+        if (dep) {
+          result.messages.push({
+            type: 'dir-dependency',
+            plugin: directiveMap.unocss,
+            dir: dep.dir,
+            glob: dep.glob,
+            parent: from,
+          })
+        }
+      }
+    }
 
     async function globEntries(patterns: string[], ignore?: string) {
       if (!patterns.length)
