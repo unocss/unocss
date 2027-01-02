@@ -230,6 +230,106 @@ function skipRegexLiteral(source: string, start: number, attrQuote?: string): nu
   return start + 1
 }
 
+function isArrowHead(source: string, pos: number): boolean {
+  while (pos < source.length && isWhitespace(source.charCodeAt(pos)))
+    pos++
+  return source.startsWith('=>', pos)
+}
+
+function matchTypeArgsEnd(source: string, start: number): number {
+  const len = source.length
+  let depth = 1
+  let bracketDepth = 0
+  let pos = start + 1
+  if (pos >= len || source[pos] === '>')
+    return -1
+
+  while (pos < len) {
+    const ch = source[pos]
+    if (ch === '\'' || ch === '"') {
+      pos = skipQuotedString(source, pos, ch)
+      continue
+    }
+    if (ch === '`') {
+      pos++
+      while (pos < len) {
+        if (source[pos] === '\\') {
+          pos += 2
+          continue
+        }
+        if (source[pos] === '`') {
+          pos++
+          break
+        }
+        pos++
+      }
+      continue
+    }
+    if (ch === '(' || ch === '[' || ch === '{') {
+      bracketDepth++
+      pos++
+      continue
+    }
+    if (ch === ')' || ch === ']' || ch === '}') {
+      if (bracketDepth === 0)
+        return -1
+      bracketDepth--
+      pos++
+      continue
+    }
+    if (ch === ';' && bracketDepth === 0)
+      return -1
+    if (ch === '=' && pos + 1 < len && source[pos + 1] === '>') {
+      pos += 2
+      continue
+    }
+    if (ch === '=')
+      return -1
+    if (source.startsWith('&&', pos) || source.startsWith('||', pos) || source.startsWith('!=', pos))
+      return -1
+    if (ch === '<') {
+      if (source.startsWith('<<', pos) || source.startsWith('<=', pos))
+        return -1
+      depth++
+      pos++
+      continue
+    }
+    if (ch === '>') {
+      if (pos + 1 < len && source[pos + 1] === '=')
+        return -1
+      depth--
+      pos++
+      if (depth === 0) {
+        while (pos < len && isWhitespace(source.charCodeAt(pos)))
+          pos++
+        if (pos === len)
+          return pos
+        const next = source[pos]
+        if (
+          next === '('
+          || next === '.'
+          || next === '['
+          || next === '`'
+          || next === '?'
+          || next === ':'
+          || next === ','
+          || next === ')'
+          || next === ']'
+          || next === '}'
+          || next === ';'
+        ) {
+          return pos
+        }
+        return -1
+      }
+      continue
+    }
+    pos++
+  }
+
+  return -2
+}
+
 function matchingOpener(closer: string): '(' | '[' | '{' {
   if (closer === ')')
     return '('
@@ -262,6 +362,7 @@ export function findTernaryColons(source: string): Set<number> {
   let inTag = false
   let afterTagClose = false
   let lastWord = ''
+  let noGenericAfter = len
   let i = 0
 
   const currentAttrQuote = (): string | undefined => attrQuotes.length > 0
@@ -508,6 +609,17 @@ export function findTernaryColons(source: string): Set<number> {
         afterTagClose = false
         i = tagAfterName
         continue
+      }
+      if (!frame.expectOperand && i < noGenericAfter) {
+        const typeArgsEnd = matchTypeArgsEnd(source, i)
+        if (typeArgsEnd >= 0) {
+          afterTagClose = false
+          frame.afterDot = false
+          i = typeArgsEnd
+          continue
+        }
+        if (typeArgsEnd === -2)
+          noGenericAfter = i
       }
       afterTagClose = false
       frame.afterDot = false
@@ -781,6 +893,7 @@ export function findTernaryColons(source: string): Set<number> {
         continue
       }
       const word = source.slice(wordStart, i)
+      const prevWord = lastWord
       lastWord = word
       if (frame.expectOperand) {
         if (TYPE_PREFIX_KEYWORDS.has(word)) {
@@ -798,6 +911,10 @@ export function findTernaryColons(source: string): Set<number> {
       }
       else if (BINARY_KEYWORDS.has(word)) {
         frame.expectOperand = true
+      }
+      else if (prevWord === 'async' && isArrowHead(source, i)) {
+        // Single-parameter async arrow head (e.g. `ok ? async item => item.label:(fallback)`)
+        frame.expectOperand = false
       }
       else {
         // Two adjacent operands with no JS operator between them (e.g. `a?b hover:(p-1)`)

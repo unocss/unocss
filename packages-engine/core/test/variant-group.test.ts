@@ -299,6 +299,15 @@ describe('variant-group', () => {
       ['<div class="{ok ? (\'a}b\').c:(fallback)} hover:(p-1 m-1)"></div>', '<div class="{ok ? (\'a}b\').c:(fallback)} hover:p-1 hover:m-1"></div>'],
       ['<div class="{ok ? active:(fallback)}" data-x="hover:(p-1 m-1)"></div>', '<div class="{ok ? active:(fallback)}" data-x="hover:p-1 hover:m-1"></div>'],
       ['<div data-x="{" class="hover:(p-1 m-1)"></div>', '<div data-x="{" class="hover:p-1 hover:m-1"></div>'],
+      // Generic type arguments with commas inside ternary consequents
+      ['const x = ok ? lookup<A,B>().value:(new Date)', 'const x = ok ? lookup<A,B>().value:(new Date)'],
+      ['const x = ok ? lookup<Record<string, (x: number) => void>, B>().value:(new Date); hover:(p-1 m-1)', 'const x = ok ? lookup<Record<string, (x: number) => void>, B>().value:(new Date); hover:p-1 hover:m-1'],
+      ['const x = ok ? a < b, c > d : e', 'const x = ok ? a < b, c > d : e'],
+      ['const x = ok ? a < b, c > d:(foo) hover:(p-1 m-1)', 'const x = ok ? a < b, c > d:foo hover:p-1 hover:m-1'],
+      // Single-parameter async arrow heads inside ternary consequents
+      ['const x = ok ? async item => item.label:(new Date)', 'const x = ok ? async item => item.label:(new Date)'],
+      ['const x = ok ? async item => item.label:(new Date); hover:(p-1 m-1)', 'const x = ok ? async item => item.label:(new Date); hover:p-1 hover:m-1'],
+      ['const x = ok ? async hover:(p-1 m-1)', 'const x = ok ? async hover:p-1 hover:m-1'],
     ]
     for (const [input, expected] of cases)
       expect(expand(input), input).toBe(expected)
